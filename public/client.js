@@ -20,12 +20,17 @@ const persist = () => localStorage.setItem('shogun', JSON.stringify(saved));
 socket.on('toast', toast);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 
-socket.on('static', d => { MAP = d.map; FACTIONS = d.factions; CARDS = d.cards; buildBoard(); if (S) render(); });
+socket.on('static', d => { MAP = d.map; FACTIONS = d.factions; CARDS = d.cards; buildBoard(); renderHomeMons(); if (S) render(); });
+function renderHomeMons() {
+  $('#homeMons').innerHTML = Object.values(FACTIONS).map(f => `<span class="hm" style="--clan:${f.color}" title="${f.name}">${f.mon}</span>`).join('') + '<span class="hm ninja" title="Kage no Kuni, la nazione ninja">忍</span>';
+}
+// ritratto dell'eroe di ogni clan nella scelta delle fazioni
+const HERO_ART = { kurogane: 'samurai', hayabusa: 'yabusame', shiranami: 'ronin', kitsune: 'sohei', asagiri: 'shinobi', onikuma: 'naginata' };
 socket.on('rooms', rooms => {
   const ul = $('#rooms'); ul.innerHTML = '';
-  if (!rooms.length) ul.innerHTML = '<li style="cursor:default"><i>Nessuna stanza: creane una!</i></li>';
+  if (!rooms.length) ul.innerHTML = '<li class="none"><i>Nessuna stanza aperta: creane una!</i></li>';
   for (const r of rooms) {
-    const li = html(`<li><span class="code">${r.code}</span> ${r.phase === 'lobby' ? 'in attesa' : 'in corso'} · ${r.players.map(esc).join(', ')}</li>`);
+    const li = html(`<li><span class="code">${r.code}</span><span class="rp">${r.players.map(esc).join(', ')}</span><span class="rs ${r.phase === 'lobby' ? 'open' : ''}">${r.phase === 'lobby' ? 'in attesa' : 'in corso'}</span></li>`);
     li.onclick = () => { $('#code').value = r.code; join(); };
     ul.appendChild(li);
   }
@@ -42,6 +47,7 @@ $('#btnCreate').onclick = () => socket.emit('create', { name: myName() });
 $('#btnTutorial').onclick = () => socket.emit('tutorial', { name: myName() });
 const join = () => socket.emit('join', { code: $('#code').value, name: myName() });
 $('#btnJoin').onclick = join;
+document.querySelector('.lh-code').onclick = () => { navigator.clipboard?.writeText(S?.code || ''); toast('Codice copiato: condividilo con gli altri daimyo.'); };
 $('#btnLeave').onclick = () => socket.emit('leave');
 $('#btnStart').onclick = () => socket.emit('start');
 $('#btnEnd').onclick = () => act('end');
@@ -66,20 +72,26 @@ function render() {
 
 function renderLobby() {
   $('#lobbyCode').textContent = S.code;
-  $('#lobbyPlayers').innerHTML = S.players.map(p => `<span class="pchip" style="border-color:${p.faction ? FACTIONS[p.faction].color : '#999'}">${p.host ? '👑 ' : ''}${esc(p.name)}${p.me ? ' (tu)' : ''} · ${p.faction ? FACTIONS[p.faction].name : '<i>sceglie…</i>'}</span>`).join('');
+  $('#lobbyPlayers').innerHTML = S.players.map(p => { const f = p.faction && FACTIONS[p.faction]; return `<span class="pchip" style="--clan:${f ? f.color : '#6b6252'}"><span class="pm">${f ? f.mon : '?'}</span><span><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${p.host ? ' <i title="Ha creato la stanza">主</i>' : ''}<br><small>${f ? f.name : 'sta scegliendo…'}</small></span></span>`; }).join('');
   const grid = $('#factionGrid'); grid.innerHTML = '';
   for (const [id, f] of Object.entries(FACTIONS)) {
     const owner = S.players.find(p => p.faction === id);
-    const d = html(`<div class="faction ${owner?.me ? 'mine' : owner ? 'taken' : ''}">
-      ${owner ? `<span class="owner">${esc(owner.name)}</span>` : ''}
-      <div class="mon" style="background:${f.color}">${f.mon}</div><h3>${f.name}</h3><div class="motto">«${f.motto}»</div>
-      <p>${f.desc}</p><p class="hero"><b>Eroe: ${f.hero.name}</b> (forza +${f.hero.power}). ${f.hero.desc}</p></div>`);
+    const d = html(`<div class="faction ${owner?.me ? 'mine' : owner ? 'taken' : ''}" style="--clan:${f.color}">
+      <div class="fa-art">${unitArt(HERO_ART[id])}<div class="fa-shade"></div>
+        <div class="fa-mon">${f.mon}</div>
+        ${owner ? `<div class="fa-owner">${owner.me ? '✔ Il tuo clan' : esc(owner.name)}</div>` : ''}
+        <div class="fa-name"><h3>${f.name}</h3><div class="motto">«${f.motto}»</div></div>
+      </div>
+      <div class="fa-body">
+        <p>${f.desc}</p>
+        <div class="fa-hero"><span class="fh-k">英</span><div><b>${f.hero.name}</b><span class="pw">力 +${f.hero.power}</span><br><small>${f.hero.desc}</small></div></div>
+      </div></div>`);
     d.onclick = () => socket.emit('faction', id);
     grid.appendChild(d);
   }
   const host = me()?.host;
   $('#btnStart').disabled = !host || S.players.some(p => !p.faction);
-  $('#btnStart').textContent = host ? 'Inizia la partita' : 'In attesa dell\'host…';
+  $('#btnStart').innerHTML = host ? '<span class="bk">戦</span>Inizia la partita' : 'In attesa di chi ha creato la stanza…';
 }
 
 // ---------- mappa ----------
