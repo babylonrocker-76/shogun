@@ -944,3 +944,4 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .order-mark.mov circle { stroke: #ffd76a; } .order-mark.exp circle { stroke: #cfe8ff; } .order-mark.atk circle { stroke: #ff5a4a; }
 @keyframes orderPing { from { r: 6; opacity: 1; } to { r: 30; opacity: 0; } }
 #cardMenu button small { color: var(--dim); margin-left: auto; font-size: 11px; }
+.bk-done { color: #9fdc7c; }

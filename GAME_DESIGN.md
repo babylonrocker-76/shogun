@@ -38,7 +38,7 @@ Nella scheda Mercato si comprano e vendono i materiali in koku, 1 o 5 alla volta
 | Cosa | Costo | Prerequisiti |
 |---|---|---|
 | Castello | 10 koku, 8 pietra, 6 legname, 3 oro | tuo territorio |
-| Recluta armata (+2 truppe) | 3 koku, 1 ferro | tuo castello |
+| Recluta armata (+1 truppa) | 2 koku, 1 ferro | tuo castello |
 | Milizia | 1 koku, 1 legname | — |
 | Ashigaru | 2 koku, 1 legname, 1 ferro | — |
 | Arcieri | 2 koku, 2 legname | — |
@@ -49,13 +49,15 @@ Nella scheda Mercato si comprano e vendono i materiali in koku, 1 o 5 alla volta
 | Arcieri a cavallo | 4 koku, 2 legname, 1 ferro, 1 oro | una pianura, prestigio 8 |
 | Samurai a cavallo | 5 koku, 2 ferro, 2 oro | una pianura, prestigio 15 |
 
-Nella caserma ogni tipo costa uguale sia come 2 truppe di guarnigione (solo milizia, ashigaru, arcieri, naginata, samurai) sia come carta truppa in mano.
+Nella caserma il costo indicato è quello della carta truppa in mano; 1 truppa di guarnigione (solo milizia, ashigaru, arcieri, naginata, samurai) costa la metà, arrotondata per eccesso.
+
+**Produzione del castello**: reclutare, addestrare la guarnigione e forgiare carte truppa non costano azioni, ma ogni castello produce al massimo **una truppa per turno** del giocatore (una sola fra recluta, addestra e forgia).
 - **Prestigio**: si ottiene esplorando per primi, sottomettendo, conquistando e con alcune carte; si perde razziando.
   Bonus a ogni turno: +1 ogni 6 territori, +1 se controlli Kyōto.
 
 ## Turno
 1. Rendita di koku e prestigio, pesca 1 carta.
-2. **3 azioni** fra: Muovi (gratis se resta nelle proprie terre), Esplora, Razzia, Sottometti, Conquista, Recluta, Costruisci castello.
+2. **3 azioni** fra: Muovi (gratis se resta nelle proprie terre), Esplora, Razzia, Sottometti, Conquista, Costruisci castello. La produzione del castello (recluta, addestra, forgia) non costa azioni: 1 truppa per castello a turno.
 3. Comprare, giocare, equipaggiare e scartare carte non costa azioni.
 4. A fine turno puoi tenere al massimo 5 carte (7 per gli Asagiri).
 
@@ -67,9 +69,9 @@ Nella caserma ogni tipo costa uguale sia come 2 truppe di guarnigione (solo mili
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
 | Conquista | adiacente alla pedina | al meglio di 3 assalti (5 se c'è un castello): attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
-| Recluta | tuo territorio con castello, 3 koku e 1 ferro | +2 truppe (o nuova armata, max 4 pedine) |
+| Recluta (senza azioni) | tuo territorio con castello, 2 koku e 1 ferro; 1 produzione per castello a turno | +1 truppa (o nuova armata, max 4 pedine) |
 | Castello | tuo territorio, 10 koku + 8 pietra + 6 legname + 3 oro | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
-| Addestra guarnigione | tuo castello non assediato | +2 truppe di guarnigione del tipo scelto (costi in «Costi di produzione»); massimo 10 truppe |
+| Addestra guarnigione (senza azioni) | tuo castello non assediato; 1 produzione per castello a turno | +1 truppa di guarnigione del tipo scelto (metà del costo della carta); massimo 10 truppe |
 | Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano (costi in «Costi di produzione»): milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
 
 ## Clan guidati dall'IA
@@ -135,7 +137,7 @@ Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo 
 | Shiranami | 波 | Aki | in mare muovono a metà costo, si fermano e attaccano dal mare; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
 | Kitsune-in | 狐 | Kaga | sottomettere costa metà, +1 prestigio extra | Abate Genshin: +3 forza, immune ai ninja |
 | Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: carte −1 koku, mano 7 |
-| Onikuma | 熊 | Rikuchū | reclutamento 3 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
+| Onikuma | 熊 | Rikuchū | reclutamento 2 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
 
 L'eroe sconfitto e rimasto senza truppe fugge in un territorio del proprio clan confinante e libero da nemici (preferendo un castello; l'attaccante può anche restare dov'è se il territorio è suo). Se non ha via di fuga, un dado decide il suo destino:
 - **1-3 catturato**: chi lo ha sconfitto guadagna +2 prestigio. Il proprietario può liberarlo in qualsiasi momento del proprio turno pagando un **riscatto in koku** (6 + 1 ogni 3 round + 1 ogni 10 prestigio, senza consumare azioni), che va al clan che lo tiene prigioniero; l'eroe torna subito nella capitale o in un castello. Se nessuno paga, evade da solo dopo 5 turni.

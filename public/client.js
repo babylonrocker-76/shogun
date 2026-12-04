@@ -410,7 +410,8 @@ function hexActions(id, pawn) {
   }
   if (h.land && !t.fog && t.o === myI) {
     const B = S.barracks || {};
-    if (t.c) add('募', 'Recluta', costHTML(B.recruit, m), () => act('recruit', { hex: id }), canPay(m, B.recruit) && !noAp, noAp ? apWhy : costWhy(B.recruit, m));
+    const done = (B.produced || []).includes(id);
+    if (t.c) add('募', 'Recluta', costHTML(B.recruit, m), () => act('recruit', { hex: id }), canPay(m, B.recruit) && !done, done ? 'Questo castello ha già prodotto una truppa in questo turno' : costWhy(B.recruit, m));
     else add('城', 'Castello', costHTML(B.castle, m), () => act('castle', { hex: id }), canPay(m, B.castle) && !noAp, noAp ? apWhy : costWhy(B.castle, m));
   }
   // il clic destro esegue subito la prima azione «di pedina» disponibile (conquista, esplora, muovi)
@@ -471,18 +472,19 @@ function renderSelection() {
 }
 
 function barracksEl(t, m, noAp) {
-  const B = S.barracks, besieged = S.pawns.some(x => x.hex === selHex && x.o !== myIdx());
+  const B = S.barracks, besieged = S.pawns.some(x => x.hex === selHex && x.o !== myIdx()), done = (B.produced || []).includes(selHex);
   const units = [...new Set([...B.forge, ...B.train])];
-  const box = html(`<div class="barracks"><div class="bk-head"><span class="bk-k">営</span><div><b>Caserma del castello</b><small>1 azione ciascuno · guarnigione ${t.g}/${B.max}</small></div></div></div>`);
+  const box = html(`<div class="barracks"><div class="bk-head"><span class="bk-k">営</span><div><b>Caserma del castello</b><small>${done ? '<span class="bk-done">✓ ha già prodotto in questo turno</span>' : '1 truppa per turno · senza azioni'} · guarnigione ${t.g}/${B.max}</small></div></div></div>`);
   for (const u of units) {
     const id = UNIT_OF[u], c = CARDS[id], info = B.cost[u]; if (!c || !info) continue;
     const ok = canPay(m, info.cost), miss = info.miss || [];
-    const why = besieged ? 'Il castello è assediato' : miss.length ? miss.join(', ') : noAp ? 'Non hai più azioni in questo turno' : !ok ? costWhy(info.cost, m) : '';
+    const why = besieged ? 'Il castello è assediato' : done ? 'Il castello ha già prodotto una truppa in questo turno: riprova al prossimo' : miss.length ? miss.join(', ') : !ok ? costWhy(info.cost, m) : '';
+    const whyT = besieged || done || miss.length ? why : !canPay(m, info.train) ? costWhy(info.train, m) : '';
     const row = html(`<div class="bk-row ${miss.length ? 'locked' : ''}"><span class="bk-kj">${c.kanji}</span><div class="bk-mid"><span class="bk-nm">${UNIT_SHORT[u] || c.name} <small>攻${c.atk} 防${c.def}</small></span><span class="bk-cost">${costHTML(info.cost, m)}${miss.length ? `<em>🔒 ${miss.join(', ')}</em>` : ''}</span></div></div>`);
     const go = !why;
-    const mk = (label, title, enabled, fn) => { const b = html(`<button class="bk-btn" title="${title}">${label}</button>`); b.disabled = !enabled; if (!enabled) b.title = why || title; b.onclick = fn; return b; };
+    const mk = (label, title, enabled, fn, w = why) => { const b = html(`<button class="bk-btn" title="${title}">${label}</button>`); b.disabled = !enabled; if (!enabled) b.title = w || title; b.onclick = fn; return b; };
     const btns = html('<div class="bk-btns"></div>');
-    if (B.train.includes(u)) btns.appendChild(mk(`守 +2`, `Aggiunge 2 ${c.name} alla guarnigione (forza +${Math.ceil(2 * (B.rate[u] || 1))})`, go && t.g < B.max, () => act('train', { hex: selHex, unit: u })));
+    if (B.train.includes(u)) btns.appendChild(mk(`守 +1`, `Aggiunge 1 ${c.name} alla guarnigione (forza +${B.rate[u] || 1}). Costo: ${Object.entries(info.train).map(([k, v]) => `${v} ${k === 'koku' ? 'koku' : RES[k][1].toLowerCase()}`).join(', ')}`, !whyT && t.g < B.max, () => act('train', { hex: selHex, unit: u }), whyT || 'Guarnigione al completo'));
     btns.appendChild(mk('札 Carta', 'Crea la carta truppa e la mette in mano', go, () => act('forge', { hex: selHex, unit: u })));
     row.appendChild(btns);
     row.addEventListener('mouseenter', () => showPreview(id, row)); row.addEventListener('mouseleave', hidePreview);

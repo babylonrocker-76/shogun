@@ -34,7 +34,7 @@ const FACTIONS = {
   onikuma: {
     name: 'Clan Onikuma', motto: 'Il nord non dimentica', color: '#27ae60', mon: '熊',
     home: [140.9, 39.8], // Rikuchū
-    desc: 'Guerrieri brutali del Tōhoku. Reclutare dà 3 truppe invece di 2; le razzie non costano prestigio; +1 forza in attacco.',
+    desc: 'Guerrieri brutali del Tōhoku. Reclutare dà 2 truppe invece di 1; le razzie non costano prestigio; +1 forza in attacco.',
     hero: { name: 'Gorō lo Spezzaossa', power: 4, desc: '+4 forza: il guerriero più temuto del Giappone.' },
   },
 };
@@ -151,8 +151,9 @@ const CAPITAL_YIELD = { oro: 2 };    // Kyōto: tributi della corte
 const GOODS_BASE = { legna: 2, pietra: 3, ferro: 4, oro: 6 };
 const START_RES = { legna: 2, pietra: 0, ferro: 1, oro: 0 };
 const CASTLE_BUILD = { koku: 10, pietra: 8, legna: 6, oro: 3 }; // alla portata solo di un clan già un po' sviluppato
-const RECRUIT_COST = { koku: 3, ferro: 1 };
-// Caserma del castello: costo di ogni tipo di truppa (2 truppe di guarnigione oppure una carta truppa) e prerequisiti
+// reclutare nel castello: 1 truppa (2 Onikuma) in una nuova armata o in quella presente
+const RECRUIT_COST = { koku: 2, ferro: 1 };
+// Caserma del castello: costo di una carta truppa di ogni tipo (1 truppa di guarnigione costa la metà, arrotondata per eccesso) e prerequisiti
 const UNIT_COST = {
   milizia:    { cost: { koku: 1, legna: 1 } },
   fanteria:   { cost: { koku: 2, legna: 1, ferro: 1 } },

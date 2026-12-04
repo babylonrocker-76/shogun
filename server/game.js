@@ -703,22 +703,25 @@ class Game {
     return y;
   }
 
+  // ogni castello produce al massimo una truppa per turno (recluta, addestra o forgia) e non costa azioni
+  castleProduce(p, hex) {
+    const t = this.castleReady(p, hex);
+    if ((p.flags.prod || []).includes(hex)) fail('Questo castello ha già prodotto una truppa in questo turno.');
+    return t;
+  }
+  markProduced(p, hex) { (p.flags.prod ||= []).push(hex); }
+  trainCost(unit) { return Object.fromEntries(Object.entries(UNIT_COST[unit].cost).map(([k, v]) => [k, Math.ceil(v / 2)])); }
   do_recruit(p, { hex }) {
-    this.needLand(hex);
-    const t = this.terr[hex];
-    if (t.owner !== p.token || !t.castle) fail('Puoi reclutare solo in un tuo territorio con castello.');
-    if (this.enemyPawnsAt(hex, p.token).length) fail('Il castello è assediato.');
+    this.castleProduce(p, hex);
     this.needPay(p, RECRUIT_COST);
-    const n = p.faction === 'onikuma' ? 3 : 2;
+    const n = p.faction === 'onikuma' ? 2 : 1;
     const here = this.pawns.find(x => x.owner === p.token && x.hex === hex);
     if (!here && this.pawns.filter(x => x.owner === p.token).length >= MAX_PAWNS) fail(`Hai già ${MAX_PAWNS} pedine.`);
-    this.spendAP(p); this.pay(p, RECRUIT_COST);
+    this.pay(p, RECRUIT_COST); this.markProduced(p, hex);
     if (here) here.troops += n;
     else this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex, troops: n, hero: false, moved: true });
-    this.addLog(`${p.name} recluta ${n} truppe a ${HEX[hex].name}.`);
+    this.addLog(`${p.name} recluta ${n} ${n === 1 ? 'truppa' : 'truppe'} a ${HEX[hex].name}.`);
   }
-
-  // caserma del castello: addestra 2 truppe di guarnigione del tipo scelto
   castleReady(p, hex) {
     this.needLand(hex);
     const t = this.terr[hex];
@@ -733,28 +736,28 @@ class Game {
     if (r.prestige && p.prestige < r.prestige) miss.push(`serve prestigio ${r.prestige}`);
     return miss;
   }
-  checkUnit(p, unit) {
+  checkUnit(p, unit, cost) {
     if (!UNIT_COST[unit]) fail('Questa truppa non si produce nel castello.');
     const miss = this.unitReq(p, unit);
     if (miss.length) fail(`${CARDS[UNIT_CARD[unit]].name}: ${miss.join(', ')}.`);
-    this.needPay(p, UNIT_COST[unit].cost);
+    this.needPay(p, cost || UNIT_COST[unit].cost);
   }
   do_train(p, { hex, unit }) {
-    const t = this.castleReady(p, hex);
+    const t = this.castleProduce(p, hex);
     if (!CASTLE_GARRISON.includes(unit)) fail('Questa truppa non si addestra come guarnigione.');
     if (t.garrison >= GARRISON_MAX) fail(`La guarnigione è al completo (${GARRISON_MAX} truppe).`);
-    this.checkUnit(p, unit);
-    this.spendAP(p); this.pay(p, UNIT_COST[unit].cost);
-    const n = Math.min(2, GARRISON_MAX - t.garrison);
+    this.checkUnit(p, unit, this.trainCost(unit));
+    this.pay(p, this.trainCost(unit)); this.markProduced(p, hex);
+    const n = 1;
     const mix = this.garrisonMix(hex); mix[unit] = (mix[unit] || 0) + n; this.setMix(hex, mix);
     this.addLog(`${p.name} addestra ${n} ${CARDS[UNIT_CARD[unit]].name} nella guarnigione di ${HEX[hex].name}.`);
   }
   // caserma del castello: forgia una carta truppa che va in mano
   do_forge(p, { hex, unit }) {
-    this.castleReady(p, hex);
+    this.castleProduce(p, hex);
     if (!CASTLE_CARDS.includes(unit)) fail('Questa carta non si forgia nel castello.');
     this.checkUnit(p, unit);
-    this.spendAP(p); this.pay(p, UNIT_COST[unit].cost);
+    this.pay(p, UNIT_COST[unit].cost); this.markProduced(p, hex);
     const id = UNIT_CARD[unit]; p.hand.push(id);
     this.addLog(`${p.name} arruola nel castello di ${HEX[hex].name}: la carta «${CARDS[id].name}» entra nella mano.`);
   }
@@ -939,7 +942,7 @@ class Game {
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved, marched: x.owner === me ? !!x.marched : undefined, mp: x.owner === me ? this.mpOf(this.players.find(q => q.token === x.owner), x) : undefined, mpMax: x.owner === me ? this.moveRange(this.players.find(q => q.token === x.owner), x) : undefined }));
     base.market = this.market;
     // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
-    if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, req: c.req || null, miss: this.unitReq(meP, u) }])), castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
+    if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, train: this.trainCost(u), req: c.req || null, miss: this.unitReq(meP, u) }])), produced: meP.flags?.prod || [], castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
     base.yields = TERRAIN_YIELD; base.capitalYield = CAPITAL_YIELD;
     base.goods = Object.fromEntries(Object.keys(GOODS_BASE).map(k => [k, { base: GOODS_BASE[k], buy1: this.goodsQuote(k, 1, 'buy'), buy5: this.goodsQuote(k, 5, 'buy'), sell1: this.goodsQuote(k, 1, 'sell'), sell5: this.goodsQuote(k, 5, 'sell') }]));
     // resoconti delle battaglie in cui il giocatore è coinvolto
