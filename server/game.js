@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST } = require('./data');
+const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE } = require('./data');
 const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
@@ -65,7 +65,7 @@ class Game {
   // ---------- salvataggio ----------
   // Stato completo e serializzabile in JSON (i Set diventano array); onChange e connessioni non si salvano.
   toJSON() {
-    const keys = ['code', 'tutorial', 'difficulty', 'battles', 'phase', 'hostToken', 'log', 'pawns', 'nextPawnId', 'round', 'turnIdx', 'winner', 'terr', 'deck', 'discard', 'market', 'ninja', 'offers'];
+    const keys = ['code', 'tutorial', 'difficulty', 'battles', 'phase', 'hostToken', 'log', 'pawns', 'nextPawnId', 'round', 'turnIdx', 'winner', 'terr', 'deck', 'discard', 'market', 'ninja', 'offers', 'prices'];
     const o = Object.fromEntries(keys.map(k => [k, this[k]]));
     o.players = this.players.map(p => ({ ...p, connected: false, explored: [...p.explored] }));
     return o;
@@ -272,6 +272,7 @@ class Game {
     this.turnIdx++;
     if (this.turnIdx >= this.players.length) {
       this.turnIdx = 0; this.round++;
+      this.driftPrices();
       for (const t of this.terr) if (t.devastated) t.devastated--;
       if (this.round > MAX_ROUNDS) {
         const best = [...this.players].sort((a, b) => b.prestige - a.prestige)[0];
@@ -638,6 +639,36 @@ class Game {
     if (!this.heroBack(p, at => p.heroDown.state === 'prigioniero' ? `${name} evade dalla prigionia e raggiunge ${at}.` : `Un erede raccoglie la spada di ${name} e prende il comando a ${at}.`)) p.heroDown.turns = 1;
   }
 
+  // ---------- mercato delle merci ----------
+  goodsPrice(k) { return Math.max(1, Math.round((this.prices ||= { ...GOODS_BASE })[k] ?? GOODS_BASE[k])); }
+  goodsSell(k) { return Math.max(1, Math.floor(this.goodsPrice(k) / 2)); }
+  driftPrices() { const pr = (this.prices ||= { ...GOODS_BASE }); for (const k of Object.keys(GOODS_BASE)) pr[k] += (GOODS_BASE[k] - pr[k]) * 0.3; }
+  do_goods(p, { res, qty, side }) {
+    if (!GOODS_BASE[res]) fail('Merce sconosciuta.');
+    const n = Math.max(1, Math.min(10, Math.floor(+qty || 1)));
+    const pr = (this.prices ||= { ...GOODS_BASE }), r = this.res(p);
+    let total = 0;
+    if (side === 'buy') {
+      // il prezzo sale del 15% della base per ogni unità comprata
+      const sim = pr[res]; let x = sim;
+      for (let i = 0; i < n; i++) { total += Math.max(1, Math.round(x)); x = Math.min(GOODS_BASE[res] * 3, x + GOODS_BASE[res] * 0.15); }
+      if (p.koku < total) fail(`Servono ${total} koku.`);
+      p.koku -= total; r[res] += n; pr[res] = x;
+      this.addLog(`${p.name} compra ${n} ${RESOURCES[res][1].toLowerCase()} ${RESOURCES[res][0]} al mercato per ${total} koku.`);
+    } else if (side === 'sell') {
+      if ((r[res] || 0) < n) fail(`Hai solo ${r[res] || 0} ${RESOURCES[res][1].toLowerCase()}.`);
+      let x = pr[res];
+      for (let i = 0; i < n; i++) { total += Math.max(1, Math.floor(Math.round(x) / 2)); x = Math.max(GOODS_BASE[res] / 2, x - GOODS_BASE[res] * 0.15); }
+      r[res] -= n; p.koku += total; pr[res] = x;
+      this.addLog(`${p.name} vende ${n} ${RESOURCES[res][1].toLowerCase()} ${RESOURCES[res][0]} al mercato per ${total} koku.`);
+    } else fail('Operazione non valida.');
+  }
+  goodsQuote(k, n, side) {
+    const b = GOODS_BASE[k]; let x = (this.prices ||= { ...GOODS_BASE })[k], t = 0;
+    for (let i = 0; i < n; i++) { if (side === 'buy') { t += Math.max(1, Math.round(x)); x = Math.min(b * 3, x + b * 0.15); } else { t += Math.max(1, Math.floor(Math.round(x) / 2)); x = Math.max(b / 2, x - b * 0.15); } }
+    return t;
+  }
+
   // ---------- risorse ----------
   res(p) { return (p.res ||= { ...START_RES }); }
   canPay(p, cost) { return Object.entries(cost).every(([k, v]) => (k === 'koku' ? p.koku : this.res(p)[k] || 0) >= v); }
@@ -890,6 +921,7 @@ class Game {
     // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
     if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, req: c.req || null, miss: this.unitReq(meP, u) }])), castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
     base.yields = TERRAIN_YIELD; base.capitalYield = CAPITAL_YIELD;
+    base.goods = Object.fromEntries(Object.keys(GOODS_BASE).map(k => [k, { base: GOODS_BASE[k], buy1: this.goodsQuote(k, 1, 'buy'), buy5: this.goodsQuote(k, 5, 'buy'), sell1: this.goodsQuote(k, 1, 'sell'), sell5: this.goodsQuote(k, 5, 'sell') }]));
     // resoconti delle battaglie in cui il giocatore è coinvolto
     base.battles = (this.battles || []).filter(b => b.tokens.includes(me)).map(({ tokens, ...b }) => b);
     // domini dei clan: informazione pubblica, usata per l'alone colorato sulla mappa

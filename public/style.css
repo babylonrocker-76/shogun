@@ -905,3 +905,17 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .bk-row.locked .bk-kj, .bk-row.locked .bk-nm { opacity: .55; }
 .bk-btns { display: flex; flex-direction: column; gap: 3px; }
 .bk-btn { font-size: 11.5px; padding: 2px 7px; }
+
+/* ===== v16 · mercato delle merci ===== */
+.sec-sub { font-family: var(--brush); color: var(--gold); font-size: 15px; letter-spacing: 1px; margin: 6px 0 6px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.sec-sub small { font-family: 'Shippori Mincho', serif; color: var(--dim); font-size: 11px; letter-spacing: 0; flex: 1; }
+.gq { display: inline-flex; gap: 3px; } .gq button { padding: 1px 8px; font-size: 12px; background: #2a201a; color: var(--txt); border-color: #5c4a30; } .gq button.on { background: var(--gold); color: #15110e; }
+#goods { margin-bottom: 10px; }
+.good { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 6px; padding: 5px 4px; border-bottom: 1px dotted #c9a13b33; }
+.good > i { font-style: normal; font-family: var(--brush); width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+.good.r-legna > i { background: #7a4a22; } .good.r-pietra > i { background: #7d7a72; } .good.r-ferro > i { background: #3e5266; } .good.r-oro > i { background: #c9a13b; color: #15110e; }
+.gn b { font-size: 13.5px; font-weight: normal; display: block; } .gn small { color: var(--dim); font-size: 11px; }
+.gn .up { color: #f08a74; } .gn .dn { color: #8fd07a; }
+.good button { font-size: 11.5px; padding: 3px 7px; white-space: nowrap; background: #2a201a; color: var(--txt); border-color: #5c4a30; }
+.good button em { font-style: normal; color: #ffd76a; }
+.good button.gb:not(:disabled) { border-color: var(--gold); }

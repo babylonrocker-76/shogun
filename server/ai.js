@@ -62,6 +62,10 @@ function aiStep(g, p, HEX, MAP) {
   // 3) recluta o costruisci
   const castles = g.owned(p).filter(h => g.terr[h].castle);
   if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
+  // mercato delle merci: vende i materiali in eccesso, compra ciò che manca per un castello se è ricco
+  { const { CASTLE_BUILD, GOODS_BASE } = require('./data'), r = g.res(p);
+    for (const k of Object.keys(GOODS_BASE)) if (r[k] > 25 && tryAct({ type: 'goods', res: k, qty: 5, side: 'sell' })) return true;
+    if (p.koku >= 30 && castles.length < 4) for (const k of Object.keys(GOODS_BASE)) { const need = (CASTLE_BUILD[k] || 0) - r[k]; if (need > 0 && g.goodsQuote(k, Math.min(5, need), 'buy') <= p.koku - CASTLE_BUILD.koku - 4) { if (tryAct({ type: 'goods', res: k, qty: Math.min(5, need), side: 'buy' })) return true; } } }
   if (g.canPay(p, require('./data').CASTLE_BUILD)) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
   // caserma: rinforza la guarnigione dei castelli sguarniti e forgia carte truppa per l'eroe
   // sceglie il tipo migliore che può permettersi (dall'ultimo, il più forte), lasciando qualche koku di riserva

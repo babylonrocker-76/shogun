@@ -531,6 +531,8 @@ function renderCards() {
     eq.appendChild(d);
   }
   $('#equipCount').innerHTML = `<small>${m.equip.length}/${slots}</small>`;
+  // mercato delle merci: compra e vendi materiali in koku (non consuma azioni)
+  renderGoods(m, mine);
   // mercato nella barra laterale
   const mk = $('#market'); mk.innerHTML = '';
   S.market.forEach((id, idx) => {
@@ -541,6 +543,23 @@ function renderCards() {
     if (!afford) d.classList.add('disabled');
     mk.appendChild(d);
   });
+}
+let goodsQty = 1;
+function renderGoods(m, mine) {
+  const box = $('#goods'); if (!S.goods) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="sec-sub">市 Merci <small>· in koku, senza azioni · comprare alza i prezzi, vendere li abbassa</small>
+    <span class="gq">${[1, 5].map(q => `<button data-q="${q}" class="${goodsQty === q ? 'on' : ''}">×${q}</button>`).join('')}</span></div>`;
+  for (const b of box.querySelectorAll('.gq button')) b.onclick = e => { e.stopPropagation(); goodsQty = +b.dataset.q; renderGoods(m, mine); };
+  for (const [k, [kj, nm]] of Object.entries(RES)) {
+    const g = S.goods[k], have = (m.res || {})[k] || 0;
+    const buy = goodsQty === 5 ? g.buy5 : g.buy1, sell = goodsQty === 5 ? g.sell5 : g.sell1;
+    const trend = g.buy1 > g.base ? '<b class="up" title="Più caro del solito">▲</b>' : g.buy1 < g.base ? '<b class="dn" title="Più economico del solito">▼</b>' : '';
+    const row = html(`<div class="good r-${k}"><i>${kj}</i><div class="gn"><b>${nm}</b><small>ne hai ${have} · prezzo ${g.buy1}石 ${trend}</small></div></div>`);
+    const mk = (cls, label, ok, why, fn) => { const b = html(`<button class="${cls}">${label}</button>`); b.disabled = !ok; b.title = ok ? '' : why; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+    row.appendChild(mk('gs', `Vendi ${goodsQty} <em>+${sell}石</em>`, mine && have >= goodsQty, !mine ? 'Puoi commerciare nel tuo turno' : `Hai solo ${have} ${nm.toLowerCase()}`, () => act('goods', { res: k, qty: goodsQty, side: 'sell' })));
+    row.appendChild(mk('gb', `Compra ${goodsQty} <em>−${buy}石</em>`, mine && m.koku >= buy, !mine ? 'Puoi commerciare nel tuo turno' : `Servono ${buy} koku`, () => act('goods', { res: k, qty: goodsQty, side: 'buy' })));
+    box.appendChild(row);
+  }
 }
 function openMenu(anchor, c, opts) {
   hidePreview();

@@ -76,7 +76,7 @@
     { k: '市', title: 'Il mercato', task: true, target: '#pane-market',
       onEnter: b => { setTab('market'); b.h = me().hand.length; b.k = me().koku; },
       done: b => me().koku < b.k && me().hand.length >= b.h,
-      text: `Nella scheda <b>市 Mercato</b> a destra puoi comprare carte con i koku. Non costa azioni e la carta va in mano.<br><br>
+      text: `Nella scheda <b>市 Mercato</b> a destra puoi comprare carte con i koku: non costa azioni e la carta va in mano. In cima ci sono le <b>merci</b>: legname, pietra, ferro e oro si comprano e si vendono in koku, e i prezzi salgono quando si compra e scendono quando si vende.<br><br>
         Prova ad acquistarne una. I tesori più rari non si comprano: si trovano esplorando, conquistando i ninja o scambiando.` },
     { k: '策', title: 'Le carte azione', task: true, target: () => handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)),
       onEnter: b => { b.n = handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length; },

@@ -147,6 +147,8 @@ const TERRAIN_YIELD = {
   costa: { oro: 1, legna: 1 },        // commerci e cantieri navali
 };
 const CAPITAL_YIELD = { oro: 2 };    // Kyōto: tributi della corte
+// mercato delle merci: prezzo base in koku; comprare alza il prezzo, vendere lo abbassa, poi a ogni round torna verso la base
+const GOODS_BASE = { legna: 2, pietra: 3, ferro: 4, oro: 6 };
 const START_RES = { legna: 2, pietra: 0, ferro: 1, oro: 0 };
 const CASTLE_BUILD = { koku: 10, pietra: 8, legna: 6, oro: 3 }; // alla portata solo di un clan già un po' sviluppato
 const RECRUIT_COST = { koku: 3, ferro: 1 };
@@ -172,4 +174,4 @@ const GARRISON_BY_TERRAIN = {
 const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
 const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST };
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE };

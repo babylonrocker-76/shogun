@@ -31,6 +31,9 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 
   Si parte con 2 legname e 1 ferro. Esplorando si possono trovare depositi abbandonati (2-3 materiali del terreno). I materiali servono per castelli, reclutamento e caserma; le carte del mercato (mercenari) si pagano solo in koku.
 
+### Mercato delle merci
+Nella scheda Mercato si comprano e vendono i materiali in koku, 1 o 5 alla volta, senza consumare azioni, solo nel proprio turno. Prezzi base: legname 2, pietra 3, ferro 4, oro 6. Ogni unità comprata alza il prezzo del 15% della base (fino a 3 volte la base); ogni unità venduta lo abbassa del 15% (fino a metà della base). Si vende a metà del prezzo corrente. A ogni round i prezzi tornano del 30% verso la base. I prezzi sono comuni a tutti i giocatori.
+
 ### Costi di produzione
 | Cosa | Costo | Prerequisiti |
 |---|---|---|
