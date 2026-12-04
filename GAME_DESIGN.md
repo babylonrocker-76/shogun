@@ -55,14 +55,14 @@ Nella caserma ogni tipo costa uguale sia come 2 truppe di guarnigione (solo mili
 
 ## Turno
 1. Rendita di koku e prestigio, pesca 1 carta.
-2. **3 azioni** fra: Muovi, Esplora, Razzia, Sottometti, Conquista, Recluta, Costruisci castello.
+2. **3 azioni** fra: Muovi (gratis se resta nelle proprie terre), Esplora, Razzia, Sottometti, Conquista, Recluta, Costruisci castello.
 3. Comprare, giocare, equipaggiare e scartare carte non costa azioni.
 4. A fine turno puoi tenere al massimo 5 carte (7 per gli Asagiri).
 
 ## Azioni sui territori
 | Azione | Requisiti | Effetto |
 |---|---|---|
-| Muovi | territori esplorati, liberi, tuoi o indipendenti | 2 esagoni (3 Hayabusa), una volta per pedina |
+| Muovi | territori esplorati, liberi, tuoi o indipendenti | 2 punti movimento per turno (3 Hayabusa), divisibili in più spostamenti. Uno spostamento tutto dentro i propri territori non costa azioni. Una marcia fuori dalle proprie terre (o una conquista, che costa 1 movimento) chiude il movimento esterno: col movimento rimasto ci si sposta solo nelle proprie terre |
 | Esplora | esagono adiacente alla pedina | rivela; evento: tesoro, koku, carta, imboscata ninja; +1 prestigio al primo esploratore |
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |

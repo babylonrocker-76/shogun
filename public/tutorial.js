@@ -17,7 +17,7 @@
         Gli esagoni con l'alone colorato sono i domini dei clan. Quelli coperti di <b>nuvole</b> sono ancora inesplorati. <b>忍</b> indica un villaggio ninja.` },
     { k: '石', title: 'Il tuo clan', target: ['#meCard', '#topbar'],
       text: `Qui vedi i <b>koku</b> (riso e denaro), il <b>prestigio</b> verso lo Shōgunato e le <b>lanterne</b>: ogni turno hai <b>3 azioni</b>. Sotto ci sono i materiali: <b>木 legname</b>, <b>岩 pietra</b>, <b>鉄 ferro</b> e <b>金 oro</b>, con quanto ne raccogli a ogni turno.<br><br>
-        Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione. Giocare carte e comprare al mercato no.` },
+        Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione; spostarsi dentro le proprie terre no, consuma solo movimento. Giocare carte e comprare al mercato no.` },
     { k: '札', title: 'Le tue carte', target: ['#cardBar', '#handFan'], onEnter: () => { document.body.classList.remove('tray-closed'); },
       text: `In alto c'è ciò che l'eroe porta con sé:<br>
         <b>兵 Esercito</b>: fino a 8 truppe al suo seguito.<br>
@@ -49,9 +49,9 @@
         const good = reach.filter(r => fogNear(r).length);
         return { hexes: good.length ? good : reach };
       },
-      done: () => myHero()?.moved,
+      done: () => myHero()?.moved || myHero()?.marched || (myHero()?.mp ?? 9) < (myHero()?.mpMax ?? 0),
       text: () => selPawn ? `Gli esagoni <b>tratteggiati in giallo</b> sono raggiungibili. Quelli che pulsano confinano con le nuvole.<br><br>
-        Fai <b>clic destro</b> su uno di questi per marciare subito. In alternativa cliccalo con il sinistro e premi <b>進 Muovi</b> nel pannello a destra.`
+        Fai <b>clic destro</b> su uno di questi per marciare subito: il movimento del turno si può dividere in più spostamenti, e quelli nelle tue terre (bordo verde) sono gratis. In alternativa cliccalo con il sinistro e premi <b>進 Muovi</b> nel pannello a destra.`
         : `Prima riseleziona l'eroe cliccando la sua pedina.` },
     { k: '探', title: 'Esplora l\'ignoto', task: true,
       onEnter: b => { b.fog = fogCount(); },

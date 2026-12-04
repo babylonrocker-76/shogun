@@ -48,6 +48,8 @@ label { display: flex; flex-direction: column; gap: 4px; }
 .hex.foreign:hover { stroke: #000 !important; stroke-opacity: .18; stroke-width: 1; }
 .hex.sel { stroke: #ff3b2f !important; stroke-width: 3.5; stroke-opacity: 1; }
 .hex.reach { stroke: #ffd54a !important; stroke-width: 2.5; stroke-opacity: 1; stroke-dasharray: 6 4; }
+.hex.reach.reach-free { stroke: #d8ffb8 !important; stroke-dasharray: 3 3; fill: #c8ff9a !important; fill-opacity: .3 !important; animation: freePulse 1.6s ease-in-out infinite alternate; }
+@keyframes freePulse { from { fill-opacity: .14; } to { fill-opacity: .36; } }
 #labelLayer text { pointer-events: none; text-anchor: middle; dominant-baseline: central; }
 .glyph { font-size: 15px; font-weight: bold; }
 .glyph.fog { fill: #7a5a1e; opacity: .55; font-size: 13px; }

@@ -232,7 +232,7 @@ class Game {
     const p = this.current();
     // a livello facile i clan dell'IA hanno 2 azioni per turno invece di 3
     p.ap = p.ai && this.difficulty === 'facile' ? 2 : 3; p.flags = {};
-    for (const pw of this.pawns) if (pw.owner === p.token) pw.moved = false;
+    for (const pw of this.pawns) if (pw.owner === p.token) { pw.moved = false; pw.marched = false; pw.mp = this.moveRange(p, pw); }
     this.heroReturn(p);
     const terrs = this.owned(p);
     const gather = {};
@@ -298,25 +298,42 @@ class Game {
 
   do_move(p, { pawnId, hex }) {
     const pawn = this.myPawn(p, pawnId);
-    if (pawn.moved) fail('Questa pedina si è già mossa in questo turno.');
-    const reach = this.reachable(p, pawn);
-    if (!reach.includes(hex)) fail('Destinazione non raggiungibile (deve essere esplorata, libera da nemici e non di proprietà altrui).');
-    this.spendAP(p);
-    pawn.hex = hex; pawn.moved = true;
-    this.addLog(`${this.pawnName(p, pawn)} marcia verso ${HEX[hex].name}.`);
+    if (pawn.moved) fail('Questa pedina ha esaurito il movimento di questo turno.');
+    const { all, inner } = this.movePaths(p, pawn);
+    if (pawn.marched && !inner.has(hex)) fail('Questa pedina ha già marciato fuori dalle sue terre: in questo turno può solo spostarsi dentro i tuoi territori.');
+    if (!all.has(hex) || hex === pawn.hex || !(HEX[hex].land || p.faction === 'shiranami')) fail('Destinazione non raggiungibile (deve essere esplorata, libera da nemici e non di proprietà altrui).');
+    // dentro i propri territori lo spostamento non costa azioni: consuma solo movimento
+    const free = inner.has(hex);
+    if (!free) this.spendAP(p);
+    pawn.mp = Math.max(0, this.mpOf(p, pawn) - (free ? inner.get(hex) : all.get(hex)));
+    // una marcia fuori dalle proprie terre chiude il movimento esterno del turno
+    if (!free) pawn.marched = true;
+    pawn.hex = hex; pawn.moved = pawn.mp <= 0 || (pawn.marched && !this.movePaths(p, pawn).inner.size);
+    this.addLog(`${this.pawnName(p, pawn)} ${free ? 'si sposta nelle sue terre fino a' : 'marcia verso'} ${HEX[hex].name}.`);
   }
+  mpOf(p, pawn) { return pawn.moved ? 0 : pawn.mp ?? this.moveRange(p, pawn); }
   // Si attraversa il mare (1 movimento per esagono, 0,5 per gli Shiranami) ma solo gli Shiranami possono fermarsi in mare.
-  reachable(p, pawn) {
-    const pirate = p.faction === 'shiranami';
+  // Il movimento di un turno si può dividere in più spostamenti; quelli tutti dentro i propri territori non costano azioni.
+  movePaths(p, pawn) {
+    const pirate = p.faction === 'shiranami', mp = this.mpOf(p, pawn);
     const cost = id => {
       const h = HEX[id];
       if (h.foreign || !p.explored.has(id) || this.enemyPawnsAt(id, p.token).length) return null;
       if (h.sea) return pirate ? 0.5 : 1;
       return this.terr[id].owner === null || this.terr[id].owner === p.token ? 1 : null;
     };
-    const res = [...paths(pawn.hex, this.moveRange(p, pawn), cost).keys()];
-    return res.filter(id => id !== pawn.hex && (HEX[id].land || pirate));
+    const own = this.terr[pawn.hex]?.owner === p.token;
+    const all = paths(pawn.hex, mp, cost);
+    const inner = own ? paths(pawn.hex, mp, id => HEX[id].land && this.terr[id].owner === p.token && !this.enemyPawnsAt(id, p.token).length ? 1 : null) : new Map();
+    inner.delete(pawn.hex);
+    return { all, inner };
   }
+  reachable(p, pawn) {
+    if (pawn.moved) return [];
+    const pirate = p.faction === 'shiranami', mp = this.movePaths(p, pawn);
+    return [...(pawn.marched ? mp.inner : mp.all).keys()].filter(id => id !== pawn.hex && (HEX[id].land || pirate));
+  }
+  reachFree(p, pawn) { return pawn.moved ? [] : [...this.movePaths(p, pawn).inner.keys()]; }
   needLand(hex) { if (!HEX[hex] || !HEX[hex].land) fail('Serve un territorio di terraferma.'); }
 
   do_explore(p, { pawnId, hex }) {
@@ -539,7 +556,8 @@ class Game {
       for (const d of defenders) { if (!d.hero) rep.notes.push('L\'armata in difesa viene distrutta.'); this.routPawn(d, hex, p, rep); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
       Object.assign(t, { owner: p.token, garrison: 0, gtype: 'milizia', mix: null, devastated: 0 });
-      pawn.hex = hex; pawn.moved = true;
+      // entrare nel territorio conquistato costa 1 movimento: se ne resta, la pedina può ancora spostarsi
+      pawn.hex = hex; pawn.mp = Math.max(0, this.mpOf(p, pawn) - 1); pawn.marched = true; pawn.moved = pawn.mp <= 0 || !this.movePaths(p, pawn).inner.size;
       let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
       const before = p.prestige; p.prestige += pr;
       rep.loot.prestige = p.prestige - before; rep.loot.territory = HEX[hex].name;
@@ -823,7 +841,7 @@ class Game {
       p.army.push(id);
       pawn.troops += c.troops;
       const out = [`+${c.troops} truppe`, ...this.applyGains(p, c)];
-      if (c.ready && pawn.moved) { pawn.moved = false; out.push('la pedina può muovere di nuovo'); }
+      if (c.ready && (pawn.moved || (pawn.mp ?? 9) < this.moveRange(p, pawn))) { pawn.moved = false; pawn.marched = false; pawn.mp = this.moveRange(p, pawn); out.push('la pedina può muovere di nuovo'); }
       if (c.scout1) { for (const h of bfs(pawn.hex, 2).keys()) p.explored.add(h); out.push('esplora i dintorni'); }
       if (c.sabotage) {
         let n = 0;
@@ -918,7 +936,7 @@ class Game {
       ? { o: idx(t.owner), g: t.garrison, gt: this.garrisonType(i), gm: this.garrisonMix(i), c: t.castle ? 1 : 0, d: t.devastated }
       : { fog: 1 });
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
-      .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
+      .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved, marched: x.owner === me ? !!x.marched : undefined, mp: x.owner === me ? this.mpOf(this.players.find(q => q.token === x.owner), x) : undefined, mpMax: x.owner === me ? this.moveRange(this.players.find(q => q.token === x.owner), x) : undefined }));
     base.market = this.market;
     // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
     if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, req: c.req || null, miss: this.unitReq(meP, u) }])), castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
@@ -931,6 +949,7 @@ class Game {
     base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));
     if (meP && this.current() === meP) {
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
+      base.reachFree = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachFree(meP, x)]));
       base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null && HEX[i].land && !HEX[i].capital ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));
       base.cardCosts = this.market.map(id => this.cardCost(meP, id));
     }
