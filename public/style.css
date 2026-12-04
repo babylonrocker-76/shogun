@@ -53,7 +53,7 @@ label { display: flex; flex-direction: column; gap: 4px; }
 .glyph.fog { fill: #7a5a1e; opacity: .55; font-size: 13px; }
 .glyph.capital { fill: #b3140c; font-size: 20px; paint-order: stroke; stroke: #fff6dc; stroke-width: 3px; }
 .glyph.ninja { fill: #f1e6cc; font-size: 18px; }
-.castle { font-size: 15px; }
+.castle { pointer-events: none; }
 .hexname { font-size: 6.5px; fill: #fffbe9; paint-order: stroke; stroke: #1d1a16cc; stroke-width: 2px; letter-spacing: .3px; display: none; }
 #board.zoomed .hexname { display: inline; }
 .pawn { cursor: pointer; } .pawn text { pointer-events: none; text-anchor: middle; dominant-baseline: central; }

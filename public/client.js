@@ -141,7 +141,7 @@ function buildBoard() {
     let glyph = null, castle = null, name = null;
     if (h.land) {
       glyph = el('text', { x: h.x, y: h.y + 3, class: 'glyph' }, labels);
-      castle = el('text', { x: h.x, y: h.y - 12, class: 'castle' }, labels);
+      castle = el('use', { href: '#castleSym', x: h.x - 13, y: h.y - 34, width: 26, height: 30, class: 'castle' }, labels); castle.style.display = 'none';
       name = el('text', { x: h.x, y: h.y + 16, class: 'hexname' }, labels); name.textContent = h.name;
     }
     return { poly, glyph, castle, name };
@@ -219,21 +219,36 @@ function renderMap() {
     E.poly.setAttribute('fill', fill); E.poly.setAttribute('fill-opacity', op);
     E.poly.classList.toggle('sel', selHex === i);
     E.poly.classList.toggle('reach', reach.has(i));
-    E.poly.classList.toggle('owned', h.land && !t.fog && t.o != null && t.o !== 'ninja');
-    if (E.poly.classList.contains('owned')) E.poly.style.stroke = colorOf(t.o); else E.poly.style.stroke = '';
     if (!h.land) return;
     E.glyph.textContent = t.fog ? '' : h.capital ? '京' : t.o === 'ninja' ? '忍' : '';
     E.glyph.setAttribute('class', 'glyph' + (t.fog ? ' fog' : h.capital ? ' capital' : t.o === 'ninja' ? ' ninja' : ''));
-    E.castle.textContent = !t.fog && t.c ? '🏯' : '';
+    E.castle.style.display = !t.fog && t.c ? '' : 'none';
     E.name.style.display = t.fog ? 'none' : '';
   });
-  // alone colorato dei domini di ogni clan
-  const halo = $('#haloLayer'); halo.innerHTML = '';
+  // alone colorato dei domini di ogni clan: solo lungo il contorno esterno, sfumato verso l'esterno
+  const halo = $('#haloLayer'), cut = $('#haloCut'); halo.innerHTML = ''; cut.innerHTML = ''; const lines = $('#domLines'); lines.innerHTML = '';
+  const ownerOf = new Map(S.domains || []);
   const byOwner = {};
   for (const [h, o] of S.domains || []) (byOwner[o] ||= []).push(h);
+  const R = MAP.R, vtx = (h, i) => { const a = Math.PI / 180 * (60 * i - 30); return [h.x + R * Math.cos(a), h.y + R * Math.sin(a)]; };
   for (const [o, list] of Object.entries(byOwner)) {
-    const g = el('g', { opacity: 0.4, fill: colorOf(+o) }, halo);
-    for (const h of list) el('polygon', { points: hexPoints(MAP.hexes[h].x, MAP.hexes[h].y, MAP.R * 1.25) }, g);
+    let d = '';
+    for (const id of list) {
+      const h = MAP.hexes[id];
+      el('polygon', { points: hexPoints(h.x, h.y, R + 0.6) }, cut);
+      // lato i (tra i vertici i e i+1) confina con l'esagono nella direzione 60*i gradi
+      const side = Array(6).fill(null);
+      for (const n of h.adj) { const m = MAP.hexes[n]; const ang = Math.atan2(m.y - h.y, m.x - h.x) * 180 / Math.PI; side[((Math.round(ang / 60) % 6) + 6) % 6] = n; }
+      for (let i = 0; i < 6; i++) {
+        if (side[i] != null && String(ownerOf.get(side[i])) === String(o)) continue;
+        const [x1, y1] = vtx(h, i), [x2, y2] = vtx(h, i + 1);
+        d += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+    }
+    const c = colorOf(+o);
+    el('path', { d, stroke: c, 'stroke-width': 26, 'stroke-linecap': 'round', fill: 'none', opacity: 0.55, filter: 'url(#halo)' }, halo);
+    el('path', { d, stroke: c, 'stroke-width': 7, 'stroke-linecap': 'round', fill: 'none', opacity: 0.8 }, halo);
+    el('path', { d, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', 'stroke-opacity': 0.95 }, lines);
   }
   // pedine
   const pl = $('#pawnLayer'); pl.innerHTML = '';
