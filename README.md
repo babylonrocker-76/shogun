@@ -27,7 +27,7 @@ npm start
 - `server/data.js` – fazioni, eroi, carte
 - `server/game.js` – regole di gioco (autoritative sul server)
 - `server/index.js` – Express + Socket.io (stanze, sincronizzazione in tempo reale)
-- `public/` – client web (SVG, nessun framework)
+- `public/` – client web (SVG, nessun framework); font Yuji Syuku e Shippori Mincho (SIL OFL) in `public/fonts/`, ridotti con `tools/subset_fonts.py`
 - `server/selftest.js` – test con 4 giocatori simulati (`npm test` con il server avviato)
 
 Le partite sono in memoria: riavviando il container si perdono.

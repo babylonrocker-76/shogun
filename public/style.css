@@ -1,6 +1,9 @@
+@font-face { font-family: 'Yuji Syuku'; src: url('fonts/YujiSyuku-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Shippori Mincho'; src: url('fonts/ShipporiMincho-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Shippori Mincho'; src: url('fonts/ShipporiMincho-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 :root { --ink:#1d1a16; --paper:#f1e6cc; --paper2:#e6d6b0; --red:#a8261c; --gold:#c9a13b; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; font-family: Georgia, 'Noto Serif', serif; color: var(--ink); background: #142538; overflow: hidden; }
+html, body { margin: 0; height: 100%; font-family: 'Shippori Mincho', Georgia, serif; color: var(--ink); background: #142538; overflow: hidden; }
 .hidden { display: none !important; }
 button { font: inherit; padding: 6px 14px; border: 1px solid var(--ink); background: var(--paper2); border-radius: 3px; cursor: pointer; }
 button:hover:not(:disabled) { background: #fff3d6; }
@@ -67,7 +70,7 @@ label { display: flex; flex-direction: column; gap: 4px; }
 @keyframes glow { 50% { box-shadow: 0 0 0 1px var(--gold) inset, 0 0 14px #ff5a3c88; } }
 
 /* ---------- barra laterale: lacca nera e oro ---------- */
-:root { --side: 390px; --jp: 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', serif; --lacquer: #171311; --panel: #221b16; --line: #c9a13b55; --txt: #efe3c8; --dim: #a8987c; }
+:root { --side: 390px; --jp: 'Yuji Syuku', 'Shippori Mincho', serif; --brush: 'Yuji Syuku', serif; --lacquer: #171311; --panel: #221b16; --line: #c9a13b55; --txt: #efe3c8; --dim: #a8987c; }
 #side { position: absolute; top: 0; right: 0; bottom: 0; width: var(--side); color: var(--txt); font-size: 14px; display: flex; flex-direction: column; overflow: hidden;
   background: radial-gradient(120% 60% at 100% 0%, #3a1a14 0%, transparent 60%), linear-gradient(180deg, #1d1714, var(--lacquer));
   border-left: 2px solid var(--gold); box-shadow: -8px 0 24px #0009; }
@@ -76,7 +79,7 @@ label { display: flex; flex-direction: column; gap: 4px; }
 #side > * { position: relative; }
 .sec-title { font-family: var(--jp); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin: 4px 0 8px; display: flex; align-items: center; gap: 8px; }
 .sec-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
-.sec-title small { text-transform: none; letter-spacing: 0; color: var(--dim); font-family: Georgia, serif; }
+.sec-title small { text-transform: none; letter-spacing: 0; color: var(--dim); font-family: 'Shippori Mincho', serif; }
 
 /* il mio clan */
 #meCard { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, var(--clan, #555) -40%, transparent 70%); }
@@ -253,3 +256,26 @@ label { display: flex; flex-direction: column; gap: 4px; }
 
 .compendio { color: var(--red); font-weight: bold; text-decoration: none; } .compendio:hover { text-decoration: underline; }
 .card .price ~ .face .ribbon { padding-right: calc(var(--w) * .22); }
+
+/* ---- font e carte senza intestazioni ---- */
+h1, h2, h3, .me-head h3, .terr-head h3, .pl .who b, #turnInfo, .tm-box h3, #btnEnd, .faction h3, .card .nm, #winner { font-family: var(--brush); font-weight: normal; }
+button, input, select { font-family: 'Shippori Mincho', Georgia, serif; }
+.card .ribbon { display: none; }
+.card .face { padding-top: calc(var(--w) * .04); }
+.card .badge, .card .badge2 { position: absolute; z-index: 3; top: calc(var(--w) * -.05); left: calc(var(--w) * -.05); width: calc(var(--w) * .24); height: calc(var(--w) * .24); border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--brush); font-size: calc(var(--w) * .13); color: #fff; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #ffffff40, transparent 60%), linear-gradient(160deg, var(--c1), var(--c2)); border: 2px solid var(--acc); box-shadow: 0 2px 5px #000a; }
+.card .badge2 { left: calc(var(--w) * .16); width: calc(var(--w) * .17); height: calc(var(--w) * .17); font-size: calc(var(--w) * .09); top: calc(var(--w) * -.02); background: #3d5068; border-color: #a9c3dd; }
+.card { border: calc(var(--w) * .012) solid var(--acc); padding: calc(var(--w) * .045); }
+.card .nm { font-size: calc(var(--w) * .095); letter-spacing: -.04em; word-spacing: -.08em; line-height: 1.08; margin-top: calc(var(--w) * .02); }
+.card .art .kj { font-family: var(--brush); font-weight: normal; font-size: calc(var(--w) * .32); }
+.card .art .kj.long { font-size: calc(var(--w) * .22); }
+.card.has-art .art { height: calc(var(--w) * .7); }
+.card .seal { font-family: var(--brush); }
+.card .st { font-size: calc(var(--w) * .085); padding: calc(var(--w) * .006) calc(var(--w) * .045); cursor: help; }
+.card .stats { margin: calc(var(--w) * .04) 0 calc(var(--w) * .02); }
+.card .tx { font-size: calc(var(--w) * .082); font-style: italic; }
+.card .fl { font-family: 'Shippori Mincho', serif; }
+.mon, .terr-icon, .act .ai, .coin i, .glyph, #tabs .tk, .sec-title, .logo, .slot, .empty-sel .big, .tradeBtn, .of-title { font-family: var(--brush) !important; }
+.pawn text { font-family: var(--brush); }
+h1, h2, h3, .me-head h3, .terr-head h3, .pl .who b, #turnInfo, .tm-box h3, #btnEnd, .faction h3 { letter-spacing: -.03em; }
