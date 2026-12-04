@@ -280,6 +280,8 @@ function onPawnClick(pw) {
 
 // ---------- pannelli ----------
 // ---------- pannelli ----------
+const TDEF = { montagna: 2, foresta: 1, colline: 1 };
+const UNIT_OF = new Proxy({}, { get: (_, u) => CARDS && Object.keys(CARDS).find(k => CARDS[k].unit === u) });
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
 let tab = 'market', lastLogLen = 0;
@@ -368,8 +370,8 @@ function renderSelection() {
     body = `<div class="chips">
       <span class="chip"><span class="dot" style="background:${oc || 'transparent'};border:1px solid #0005"></span>${ownerLabel(t.o)}</span>
       <span class="chip" title="Rendita">石 ${h.value} koku</span>
-      <span class="chip" title="Difensori">兵 guarnigione ${t.g}</span>
-      ${t.c ? '<span class="chip">🏯 castello +2</span>' : ''}${h.coastal ? '<span class="chip">⚓ costiero</span>' : ''}
+      <span class="chip" title="Difensori: tipo di truppa e numero">${t.g ? `${CARDS[UNIT_OF[t.gt]]?.kanji || '兵'} ${t.o === 'ninja' ? 'guerrieri ombra' : CARDS[UNIT_OF[t.gt]]?.name || 'guarnigione'} ×${t.g}` : '兵 nessuna guarnigione'}</span>
+      ${t.c ? '<span class="chip" title="+3 mura e +50% alla forza delle truppe che lo difendono">🏯 castello</span>' : ''}${TDEF[h.terrain] ? `<span class="chip" title="Difesa del terreno">地 ${h.terrain} +${TDEF[h.terrain]}</span>` : ''}${h.coastal ? '<span class="chip">⚓ costiero</span>' : ''}
       ${t.d ? `<span class="chip warn">🔥 devastato (${t.d})</span>` : ''}</div>`;
   }
   const title = !h.land ? h.name : t.fog ? 'Terra inesplorata' : h.name;

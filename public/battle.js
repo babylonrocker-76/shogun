@@ -26,7 +26,7 @@
     : /^Castello/.test(l) ? '城' : /^Tattica/.test(l) ? '策' : /^Re delle Maree/.test(l) ? '波' : /^Furia/.test(l) ? '熊' : /^Il ferro/.test(l) ? '鉄' : '装';
   function tokens(ls) {
     if (!ls.length) return '<span class="bt-tok zero" title="Nessuna difesa"><i>無</i>0</span>';
-    return ls.map(([l, v]) => `<span class="bt-tok ${v ? '' : 'zero'}" title="${esc(l)}: ${v > 0 ? '+' : ''}${v}"><i>${ICON(l)}</i>${v}</span>`).join('');
+    return ls.map(([l, v, ic]) => `<span class="bt-tok ${v ? '' : 'zero'} ${ic === '利' ? 'adv' : ic === '城' || ic === '壁' ? 'wall' : ''}" title="${esc(l)}: ${v > 0 ? '+' : ''}${v}"><i>${ic || ICON(l)}</i>${v}</span>`).join('');
   }
   function cardsTip(u) { return [...(u.army || []), ...(u.equip || [])].map(id => CARDS[id]?.name).filter(Boolean).join(', '); }
   function badge(i, hero, kind) {

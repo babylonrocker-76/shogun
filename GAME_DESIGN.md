@@ -11,7 +11,7 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 - Mappa realistica del Giappone generata da dati reali di rilievo e fondali marini (montagne, pianure, fosse oceaniche).
 - **Tutta la mappa è coperta da esagoni** (circa 1.700): ~235 di terra giapponese (i territori), ~1.300 di mare, e il continente (Corea, Siberia) fuori dal gioco.
 - Ogni territorio ha il nome di una provincia storica, una regione, un terreno ricavato dalla quota reale (pianura, costa, colline, foresta, montagna) e un valore in koku (1–3).
-- Kyōto (京) è la capitale: guarnigione 6, castello, valore 4. Non si può sottomettere, solo conquistare.
+- Kyōto (京) è la capitale: 6 samurai di guarnigione, castello, valore 4. Non si può sottomettere, solo conquistare.
 - **Mare**: tutti possono attraversarlo (1 movimento per esagono) ma solo gli Shiranami possono fermarsi in mare, muovendo a metà costo e attaccando le coste dalle navi. Le battaglie navali sono un'idea per il futuro.
 - Nebbia di guerra: le terre inesplorate sono coperte da nuvole dorate; mare e continente sono sempre visibili.
 - Zoomando compaiono i nomi delle province.
@@ -34,9 +34,9 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Esplora | esagono adiacente alla pedina | rivela; evento: tesoro, koku, carta, imboscata ninja; +1 prestigio al primo esploratore |
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
-| Conquista | adiacente alla pedina | forza + d6 contro guarnigione + castello (+2) + armate + d6; vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
+| Conquista | adiacente alla pedina | attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
 | Recluta | tuo territorio con castello, 3 koku | +2 truppe (o nuova armata, max 4 pedine) |
-| Castello | tuo territorio, 6 koku | +2 difesa, punto di reclutamento, +1 prestigio |
+| Castello | tuo territorio, 6 koku | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
 
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
@@ -53,6 +53,32 @@ Accetta gli scambi solo se ci guadagna.
 | Vantaggio minimo per attaccare | +5 | +4 | +3 |
 | Armate massime / conquiste per turno | 3 / 1 | 5 / 1 | 8 / 3 |
 | Acquisti al mercato | mai | solo con 22 koku di scorta | con 10 koku di scorta |
+
+## Battaglie
+**Attacco** = per ogni carta truppa dell'eroe il suo valore 攻 + 1 per ogni truppa senza carta (armate senza eroe: 1 per truppa) + potere dell'eroe + armi + poteri di clan e tattiche.
+**Difesa** = guarnigione (numero + bonus del tipo) + valore 防 delle carte truppa degli eroi in difesa + truppe senza carta + eroe ed equipaggiamento (difesa e forza) + castello + terreno.
+
+| Tipo | 兵 | 攻 | 防 | ▲ Forte contro | ▼ Debole contro |
+|---|---|---|---|---|---|
+| Milizia contadina | 1 | 1 | 2 | Shinobi | Cav. leggera, Samurai, Samurai a cavallo, Rōnin |
+| Fanteria leggera ashigaru | 2 | 2 | 3 | Cav. leggera, Samurai a cavallo | Arcieri, Samurai |
+| Fanteria pesante con naginata | 3 | 4 | 3 | Cav. leggera, Samurai a cavallo, Arcieri a cavallo | Arcieri |
+| Arcieri | 2 | 2 | 4 | Ashigaru, Naginata, Samurai | Cav. leggera, Arcieri a cavallo, Samurai a cavallo, Ninja, Shinobi |
+| Cavalleria leggera | 2 | 4 | 1 | Arcieri, Milizia | Ashigaru, Naginata |
+| Samurai | 4 | 5 | 5 | Milizia, Ashigaru, Rōnin | Arcieri, Arcieri a cavallo, Wu jen |
+| Arcieri a cavallo | 3 | 5 | 2 | Arcieri, Samurai | Naginata |
+| Samurai a cavallo | 5 | 7 | 4 | Arcieri, Milizia, Rōnin | Ashigaru, Naginata, Wu jen |
+| Rōnin errante | 3 | 4 | 2 | Milizia, Sōhei | Samurai, Samurai a cavallo |
+| Ninja | 1 | 2 | 1 | Arcieri, Wu jen | Sōhei |
+| Shinobi sabotatori | 1 | 2 | 1 | Arcieri, Wu jen | Milizia, Sōhei |
+| Wu jen, il mago | 1 | 3 | 3 | Samurai, Samurai a cavallo | Ninja, Shinobi, Sōhei |
+| Monaci guerrieri sōhei | 2 | 3 | 3 | Wu jen, Ninja, Shinobi | Rōnin |
+
+- **Vantaggio**: ogni carta che è forte ▲ contro almeno un tipo schierato dal nemico (carte dell'eroe avversario o tipo della guarnigione) aggiunge **+2**. Vale per entrambe le parti.
+- **Castello**: +3 di mura e +50% (arrotondato per eccesso) alla forza di guarnigione e truppe in difesa. La cavalleria non ha vantaggi contro un castello.
+- **Terreno**: colline e foreste +1 alla difesa, montagne +2.
+- **Guarnigioni indipendenti**: 2-4 truppe secondo il valore del territorio (+1 in montagna), di un tipo che dipende dal terreno, con un bonus: milizia +0, ashigaru/arcieri/rōnin +1, sōhei +2, samurai +3. Pianure: milizia o ashigaru; coste: milizia, rōnin o arcieri; colline: ashigaru, arcieri o samurai; foreste: arcieri, rōnin o sōhei; montagne: sōhei, arcieri o samurai. Ninja: guerrieri ombra (+2).
+- Il tipo di guarnigione si vede nel riquadro del territorio dopo averlo esplorato. Esempio: eroe iniziale (3 truppe + eroe 2 = attacco 5) contro una guarnigione mediana (difesa 6): servono truppe prima di attaccare.
 
 ## Pannello della battaglia
 Ogni conquista produce un resoconto mostrato in un pop-up a tutti i giocatori coinvolti (attaccante e difensore, anche quando attacca l'IA): le due parti con colori e mon del clan, eroe, carte dell'esercito e speciali, la forza voce per voce (truppe, eroe, equipaggiamento, poteri di fazione, tattiche, guarnigione, castello), il lancio dei dadi animato, l'esito dal punto di vista del giocatore (Vittoria, Sconfitta, Difesa riuscita, Territorio perduto), perdite, carte cadute e bottino (prestigio, territorio, prestigio tolto al difensore, tesoro dei ninja, Kyōto). Suoni: tamburi all'avvio, fanfara di vittoria o lamento di sconfitta all'esito, monete e campanelli per il bottino. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.

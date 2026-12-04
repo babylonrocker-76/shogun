@@ -2,9 +2,20 @@
 const TYPE = { equip: ['装', 'Arsenale'], truppa: ['兵', 'Truppa'], tattica: ['策', 'Tattica'], tesoro: ['宝', 'Tesoro'] };
 const TIER = { 1: ['並', 'comune'], 2: ['稀', 'raro'], 3: ['伝', 'leggendario'] };
 // icone delle statistiche: [testo, spiegazione]
+// nomi brevi dei tipi di truppa, per forze e debolezze
+const UNIT_SHORT = { milizia: 'Milizia', fanteria: 'Ashigaru', naginata: 'Naginata', arcieri: 'Arcieri', cavleggera: 'Cav. leggera', samurai: 'Samurai', yabusame: 'Arcieri a cavallo', samcavallo: 'Samurai a cavallo', ronin: 'Rōnin', ninja: 'Ninja', shinobi: 'Shinobi', wujen: 'Wu jen', sohei: 'Sōhei' };
+const UNIT_KJ = { milizia: '民', fanteria: '槍', naginata: '薙', arcieri: '矢', cavleggera: '騎', samurai: '侍', yabusame: '鏑', samcavallo: '武', ronin: '浪', ninja: '忍', shinobi: '影', wujen: '術', sohei: '僧' };
+function matchupHTML(c) {
+  if (!c.unit) return '';
+  const k = (list, cls) => list.map(u => `<b class="${cls}" title="${UNIT_SHORT[u]}">${UNIT_KJ[u]}</b>`).join('');
+  const s = c.strong || [], w = c.weak || [];
+  return `<div class="mu" title="${s.length ? 'Forte contro: ' + s.map(u => UNIT_SHORT[u]).join(', ') + ' (+2 forza). ' : ''}${w.length ? 'Debole contro: ' + w.map(u => UNIT_SHORT[u]).join(', ') + ' (il nemico prende +2).' : ''}">${s.length ? `<span class="mu-s">▲${k(s, 's')}</span>` : ''}${w.length ? `<span class="mu-w">▼${k(w, 'w')}</span>` : ''}</div>`;
+}
 function cardStats(c) {
   const st = [];
   if (c.troops) st.push([`兵 ${c.troops}`, `+${c.troops} truppe alla pedina`]);
+  if (c.atk) st.push([`攻 ${c.atk}`, `Attacco ${c.atk}: forza quando l'eroe attacca`]);
+  if (c.def) st.push([`防 ${c.def}`, `Difesa ${c.def}: forza quando l'eroe è attaccato`]);
   if (c.power) st.push([`⚔ ${c.power}`, `+${c.power} forza all'eroe`]);
   if (c.defense) st.push([`🛡 ${c.defense}`, `+${c.defense} difesa all'eroe`]);
   if (c.move) st.push([`🐎 ${c.move}`, `+${c.move} movimento all'eroe`]);
@@ -33,6 +44,7 @@ function cardHTML(id, c, opts = {}) {
       <div class="art">${art}${c.unit ? `<span class="seal">${c.kanji}</span>` : ''}</div>
       <div class="nm">${c.name}</div>
       ${st.length ? `<div class="stats">${st.map(([t, d]) => `<span class="st" title="${d}">${t}</span>`).join('')}</div>` : ''}
+      ${matchupHTML(c)}
       ${c.text ? `<div class="tx">${c.text}</div>` : ''}
       <div class="fl">«${c.flavor}»</div>
     </div>

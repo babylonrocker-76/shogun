@@ -44,8 +44,8 @@ function aiStep(g, p, HEX, MAP) {
       const enemies = g.enemyPawnsAt(h, p.token);
       if (!canHit(t.owner) || enemies.some(e => !canHit(e.owner))) continue;
       if (HEX[h].capital && g.round < D.kyoto) continue;
-      let def = t.garrison + (t.castle ? 2 : 0) + enemies.reduce((s, e) => s + e.troops + (e.hero ? 3 : 0), 0);
-      const margin = strength(pw) - def;
+      const calc = g.battleCalc(p, pw, h);
+      const margin = calc.att - calc.def;
       const value = (HEX[h].capital ? 10 : 0) + HEX[h].value + (t.owner && t.owner !== 'ninja' ? 2 : 0) + (t.owner === 'ninja' ? 3 : 0);
       if (margin >= D.margin && (!best || value > best.value)) best = { h, value };
     }
@@ -68,13 +68,13 @@ function aiStep(g, p, HEX, MAP) {
     const reach = g.reachable(p, pw);
     if (!reach.length) continue;
     let target;
-    if (g.round >= D.kyoto && (strength(pw) >= 12 || (p.prestige >= 20 && strength(pw) >= 9))) target = MAP.kyoto;
+    if (g.round >= D.kyoto && (() => { const c = g.battleCalc(p, pw, MAP.kyoto); return c.att - c.def >= (p.prestige >= 20 ? D.margin - 2 : D.margin); })()) target = MAP.kyoto;
     else {
       let bd = Infinity;
       for (const h of HEX) {
         if (!h.land) continue;
         const t = g.terr[h.id];
-        const interesting = !p.explored.has(h.id) || (t.owner === null && !h.capital) || (t.owner && t.owner !== p.token && t.owner !== 'ninja' && canHit(t.owner) && strength(pw) >= t.garrison + 4);
+        const interesting = !p.explored.has(h.id) || (t.owner === null && !h.capital) || (t.owner && t.owner !== p.token && t.owner !== 'ninja' && canHit(t.owner) && strength(pw) >= t.garrison * 2 + 4);
         if (!interesting) continue;
         const d = dist(pw.hex, h.id);
         if (d < bd && d > 0) { bd = d; target = h.id; }

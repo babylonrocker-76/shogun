@@ -380,7 +380,7 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .minis::-webkit-scrollbar { height: 4px; } .minis::-webkit-scrollbar-thumb { background: #c9a13b55; border-radius: 2px; }
 .minis .card { --w: 50px; flex: none; padding: 3px; border-width: 1px; cursor: pointer; }
 .minis .card .face { padding-top: 0; justify-content: center; }
-.minis .card .nm, .minis .card .stats, .minis .card .tx, .minis .card .fl, .minis .card .cbar, .minis .card .seal, .minis .card .badge2 { display: none; }
+.minis .card .nm, .minis .card .stats, .minis .card .mu, .minis .card .tx, .minis .card .fl, .minis .card .cbar, .minis .card .seal, .minis .card .badge2 { display: none; }
 .minis .card .art, .minis .card.has-art .art { height: 100%; margin: 0; flex: 1; }
 .minis .card .art .kj { font-size: 24px; } .minis .card .art .kj.long { font-size: 17px; }
 .minis .card .art svg:not(.unit-art) { width: 40px; height: 40px; }
@@ -805,3 +805,13 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .bt-verdict, .bt-spoils, .bt-fallen { transition: opacity .4s .15s; }
 #battle .tot { transition: opacity .3s, transform .3s; }
 @media (max-width: 640px) { .bt-arena { grid-template-columns: 1fr 84px 1fr; } .bt-seal { width: 76px; height: 76px; font-size: 42px; } .bt-score .tot { font-size: 40px; } }
+
+/* ===== v11 · forze e debolezze sulle carte truppa ===== */
+.card .mu { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--w) * .025); font-size: calc(var(--w) * .06); line-height: 1; cursor: help; }
+.card .mu span { display: inline-flex; align-items: center; gap: calc(var(--w) * .006); }
+.card .mu-s { color: #2f6a2a; } .card .mu-w { color: #a8261c; }
+.card .mu b { font-family: var(--brush); font-weight: normal; width: calc(var(--w) * .105); height: calc(var(--w) * .105); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: calc(var(--w) * .068); }
+.card .mu b.s { background: #2f6a2a; } .card .mu b.w { background: #a8261c; }
+.minis .card .mu { display: none; }
+.bt-tok.adv { border-color: #7fd36b; background: #1f3a1acc; } .bt-tok.adv i { background: #7fd36b; }
+.bt-tok.wall { border-color: #d9d2c0; } .bt-tok.wall i { background: #d9d2c0; }

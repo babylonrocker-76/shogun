@@ -60,19 +60,19 @@ const CARDS = {
   sashimono:  { name: 'Stendardo sashimono', type: 'equip', kanji: '旗', flavor: 'Lo stendardo sulla schiena dice a tutti chi ha vinto.', cost: 3, copies: 2, glory: 1, text: '' },
 
   // ---- Truppe ----
-  milizia:    { name: 'Milizia contadina', type: 'truppa', unit: 'milizia', kanji: '民', cost: 1, copies: 4, troops: 1, text: '', flavor: 'Falci e forconi: il riso si difende con ciò che si ha.' },
-  fanteria:   { name: 'Fanteria leggera ashigaru', type: 'truppa', unit: 'fanteria', kanji: '槍', cost: 3, copies: 4, troops: 2, text: '', flavor: 'Una selva di lance sotto i cappelli di ferro.' },
-  naginata:   { name: 'Fanteria pesante con naginata', type: 'truppa', unit: 'naginata', kanji: '薙', cost: 5, copies: 3, troops: 3, text: '', flavor: 'La lama ricurva falcia cavalli e cavalieri.' },
-  arcieri:    { name: 'Arcieri', type: 'truppa', unit: 'arcieri', kanji: '矢', cost: 4, copies: 3, troops: 2, gAmbush: 2, text: '', flavor: 'Il cielo si oscura prima della carica.' },
-  cavleggera: { name: 'Cavalleria leggera', type: 'truppa', unit: 'cavleggera', kanji: '騎', cost: 5, copies: 3, troops: 2, ready: true, text: '', flavor: 'Arrivano con il vento, ripartono con la polvere.' },
-  samurai:    { name: 'Samurai', type: 'truppa', unit: 'samurai', kanji: '侍', cost: 7, copies: 3, troops: 4, text: '', flavor: 'Servire. Combattere. Morire senza rimpianti.' },
-  yabusame:   { name: 'Arcieri a cavallo', type: 'truppa', unit: 'yabusame', kanji: '鏑', cost: 8, copies: 2, troops: 3, ready: true, gAmbush: 2, text: '', flavor: 'Tre bersagli, tre frecce, un solo galoppo.' },
-  samcavallo: { name: 'Samurai a cavallo', type: 'truppa', unit: 'samcavallo', kanji: '武', cost: 10, copies: 2, troops: 5, ready: true, text: '', flavor: 'Quando la terra trema, i ponti si svuotano.' },
-  ronin:      { name: 'Rōnin errante', type: 'truppa', unit: 'ronin', kanji: '浪', cost: 4, copies: 3, troops: 3, text: '', flavor: 'Senza padrone, ma non senza prezzo.' },
-  ninja:      { name: 'Ninja', type: 'truppa', unit: 'ninja', kanji: '忍', cost: 4, copies: 2, troops: 1, scout1: true, text: '', flavor: 'Ciò che non si vede non si può fermare.' },
-  shinobi:    { name: 'Shinobi sabotatori', type: 'truppa', unit: 'shinobi', kanji: '影', cost: 5, copies: 2, troops: 1, sabotage: 2, text: '', flavor: 'Il castello cade da dentro, prima che da fuori.' },
-  wujen:      { name: 'Wu jen, il mago', type: 'truppa', unit: 'wujen', kanji: '術', cost: 8, copies: 1, troops: 1, gPrestige: 2, gAmbush: 3, text: '', flavor: 'Parla con le volpi e comanda al fulmine.' },
-  sohei:      { name: 'Monaci guerrieri sōhei', type: 'truppa', unit: 'sohei', kanji: '僧', cost: 4, copies: 2, troops: 2, gPrestige: 1, text: '', flavor: 'Pregano all\'alba, combattono al tramonto.' },
+  milizia:    { name: 'Milizia contadina', type: 'truppa', unit: 'milizia', kanji: '民', cost: 1, copies: 4, troops: 1, atk: 1, def: 2, strong: ['shinobi'], text: '', flavor: 'Falci e forconi: il riso si difende con ciò che si ha.' },
+  fanteria:   { name: 'Fanteria leggera ashigaru', type: 'truppa', unit: 'fanteria', kanji: '槍', cost: 3, copies: 4, troops: 2, atk: 2, def: 3, strong: ['cavleggera', 'samcavallo'], text: '', flavor: 'Una selva di lance sotto i cappelli di ferro.' },
+  naginata:   { name: 'Fanteria pesante con naginata', type: 'truppa', unit: 'naginata', kanji: '薙', cost: 5, copies: 3, troops: 3, atk: 4, def: 3, strong: ['cavleggera', 'samcavallo', 'yabusame'], text: '', flavor: 'La lama ricurva falcia cavalli e cavalieri.' },
+  arcieri:    { name: 'Arcieri', type: 'truppa', unit: 'arcieri', kanji: '矢', cost: 4, copies: 3, troops: 2, atk: 2, def: 4, strong: ['fanteria', 'naginata', 'samurai'], gAmbush: 2, text: '', flavor: 'Il cielo si oscura prima della carica.' },
+  cavleggera: { name: 'Cavalleria leggera', type: 'truppa', unit: 'cavleggera', kanji: '騎', cost: 5, copies: 3, troops: 2, atk: 4, def: 1, strong: ['arcieri', 'milizia'], ready: true, text: '', flavor: 'Arrivano con il vento, ripartono con la polvere.' },
+  samurai:    { name: 'Samurai', type: 'truppa', unit: 'samurai', kanji: '侍', cost: 7, copies: 3, troops: 4, atk: 5, def: 5, strong: ['milizia', 'fanteria', 'ronin'], text: '', flavor: 'Servire. Combattere. Morire senza rimpianti.' },
+  yabusame:   { name: 'Arcieri a cavallo', type: 'truppa', unit: 'yabusame', kanji: '鏑', cost: 8, copies: 2, troops: 3, atk: 5, def: 2, strong: ['arcieri', 'samurai'], ready: true, gAmbush: 2, text: '', flavor: 'Tre bersagli, tre frecce, un solo galoppo.' },
+  samcavallo: { name: 'Samurai a cavallo', type: 'truppa', unit: 'samcavallo', kanji: '武', cost: 10, copies: 2, troops: 5, atk: 7, def: 4, strong: ['arcieri', 'milizia', 'ronin'], ready: true, text: '', flavor: 'Quando la terra trema, i ponti si svuotano.' },
+  ronin:      { name: 'Rōnin errante', type: 'truppa', unit: 'ronin', kanji: '浪', cost: 4, copies: 3, troops: 3, atk: 4, def: 2, strong: ['milizia', 'sohei'], text: '', flavor: 'Senza padrone, ma non senza prezzo.' },
+  ninja:      { name: 'Ninja', type: 'truppa', unit: 'ninja', kanji: '忍', cost: 4, copies: 2, troops: 1, atk: 2, def: 1, strong: ['arcieri', 'wujen'], scout1: true, text: '', flavor: 'Ciò che non si vede non si può fermare.' },
+  shinobi:    { name: 'Shinobi sabotatori', type: 'truppa', unit: 'shinobi', kanji: '影', cost: 5, copies: 2, troops: 1, atk: 2, def: 1, strong: ['arcieri', 'wujen'], sabotage: 2, text: '', flavor: 'Il castello cade da dentro, prima che da fuori.' },
+  wujen:      { name: 'Wu jen, il mago', type: 'truppa', unit: 'wujen', kanji: '術', cost: 8, copies: 1, troops: 1, atk: 3, def: 3, strong: ['samurai', 'samcavallo'], gPrestige: 2, gAmbush: 3, text: '', flavor: 'Parla con le volpi e comanda al fulmine.' },
+  sohei:      { name: 'Monaci guerrieri sōhei', type: 'truppa', unit: 'sohei', kanji: '僧', cost: 4, copies: 2, troops: 2, atk: 3, def: 3, strong: ['wujen', 'ninja', 'shinobi'], gPrestige: 1, text: '', flavor: 'Pregano all\'alba, combattono al tramonto.' },
 
   // ---- Tattiche ----
   marcia:     { name: 'Marcia forzata', type: 'tattica', kanji: '進', cost: 3, copies: 3, gAp: 1, text: '', flavor: 'Si marcia di notte e si combatte all\'alba.' },
@@ -123,4 +123,23 @@ function randomTreasure(bonus = 0) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure };
+// ---- Tipi di truppa: forze e debolezze ----
+// «strong» elenca i tipi contro cui una carta ha il vantaggio; le debolezze si ricavano al contrario.
+const UNIT_CARD = {};
+for (const [id, c] of Object.entries(CARDS)) if (c.unit) UNIT_CARD[c.unit] = id;
+for (const c of Object.values(CARDS)) if (c.unit) c.weak = Object.values(CARDS).filter(o => o.unit && (o.strong || []).includes(c.unit)).map(o => o.unit);
+const CAVALRY = ['cavleggera', 'yabusame', 'samcavallo'];
+const MATCHUP_BONUS = 2;   // forza in più per ogni carta che ha il vantaggio sul nemico
+// Guarnigioni dei territori indipendenti: tipo di truppa e forza in più per ogni tipo
+const GARRISON = {
+  milizia: { bonus: 0 }, fanteria: { bonus: 1 }, arcieri: { bonus: 1 }, ronin: { bonus: 1 },
+  sohei: { bonus: 2 }, samurai: { bonus: 3 }, ninja: { bonus: 2 },
+};
+const GARRISON_BY_TERRAIN = {
+  pianura: ['milizia', 'fanteria', 'fanteria'], costa: ['milizia', 'ronin', 'arcieri'], colline: ['fanteria', 'arcieri', 'samurai'],
+  foresta: ['arcieri', 'ronin', 'sohei'], montagna: ['sohei', 'arcieri', 'samurai'],
+};
+const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
+const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
+
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE };

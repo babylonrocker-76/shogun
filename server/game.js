@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, randomTreasure } = require('./data');
+const { FACTIONS, CARDS, randomTreasure, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE } = require('./data');
 const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
@@ -140,9 +140,10 @@ class Game {
   }
 
   setupBoard() {
-    this.terr = HEX.map(h => ({ owner: null, garrison: !h.land ? 0 : h.value === 3 ? 2 : 1 + (h.id % 2), castle: false, devastated: 0 }));
+    // guarnigioni indipendenti: 2-4 truppe secondo il valore (+1 in montagna), di un tipo che dipende dal terreno
+    this.terr = HEX.map(h => ({ owner: null, garrison: !h.land ? 0 : 1 + (h.value || 1) + (h.terrain === 'montagna' ? 1 : 0), gtype: h.land ? GARRISON_BY_TERRAIN[h.terrain]?.[h.id % 3] || 'milizia' : null, castle: false, devastated: 0 }));
     const always = HEX.filter(h => !h.land).map(h => h.id); // mare e continente sono sempre visibili
-    const k = this.terr[MAP.kyoto]; k.garrison = 6; k.castle = true;
+    const k = this.terr[MAP.kyoto]; k.garrison = 6; k.gtype = 'samurai'; k.castle = true;
     // Mazzo
     this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
     this.discard = [];
@@ -153,8 +154,8 @@ class Game {
       const home = MAP.nearest(f.home[0], f.home[1]);
       homes.push(home);
       p.home = home;
-      Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2 });
-      for (const n of HEX[home].adj.filter(n => HEX[n].land && !this.terr[n].owner).slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1 });
+      Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2, gtype: 'fanteria' });
+      for (const n of HEX[home].adj.filter(n => HEX[n].land && !this.terr[n].owner).slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1, gtype: 'milizia' });
       for (const id of bfs(home, 2).keys()) p.explored.add(id);
       for (const id of always) p.explored.add(id);
       this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex: home, troops: 3, hero: true, moved: false });
@@ -170,7 +171,7 @@ class Game {
       if (avoid.some(a => axialDist(HEX[a], h) < 3)) continue;
       if (this.ninja.some(n => axialDist(HEX[n], h) < 4)) continue;
       this.ninja.push(h.id);
-      Object.assign(this.terr[h.id], { owner: 'ninja', garrison: 5, castle: false });
+      Object.assign(this.terr[h.id], { owner: 'ninja', garrison: 5, gtype: 'ninja', castle: false });
     }
   }
 
@@ -216,7 +217,7 @@ class Game {
   near(pawn, hex) { return pawn.hex === hex || HEX[pawn.hex].adj.includes(hex); }
   spendAP(p, n = 1) { if (p.ap < n) fail('Non hai più azioni in questo turno.'); p.ap -= n; }
   attackPower(p, pawn, targetHex) {
-    let s = pawn.troops;
+    let s = this.troopLines(p, pawn, 'atk').lines.reduce((x, l) => x + l[1], 0);
     if (pawn.hero) {
       s += FACTIONS[p.faction].hero.power + this.equipSum(p, 'power');
       if (p.faction === 'shiranami' && (HEX[targetHex].coastal || HEX[pawn.hex].coastal)) s += FACTIONS.shiranami.hero.coastBonus;
@@ -376,10 +377,93 @@ class Game {
     if (p.koku < cost) fail(`Servono ${cost} koku per sottomettere ${HEX[hex].name}.`);
     this.spendAP(p);
     p.koku -= cost; p.flags.freeSubmit = false;
-    Object.assign(t, { owner: p.token, garrison: 1 });
+    Object.assign(t, { owner: p.token, garrison: 1, gtype: 'milizia' });
     const pr = p.faction === 'kitsune' ? 2 : 1;
     p.prestige += pr;
     this.addLog(`${p.name} ottiene la fedeltà di ${HEX[hex].name} per ${cost} koku (+${pr} prestigio).`);
+  }
+
+  // ---------- calcolo di una battaglia (usato dalla conquista e dall'IA) ----------
+  // Ogni voce è [descrizione, valore, icona]: il pannello della battaglia le mostra come gettoni.
+  troopLines(o, pawn, mode) {
+    const lines = [], units = [];
+    if (!pawn.hero) { if (pawn.troops) lines.push([`Truppe dell'armata ×${pawn.troops}`, pawn.troops, '兵']); return { lines, units }; }
+    const count = {};
+    for (const id of o.army) count[id] = (count[id] || 0) + 1;
+    let inCards = 0;
+    for (const [id, n] of Object.entries(count)) {
+      const c = CARDS[id]; inCards += c.troops * n;
+      lines.push([`${c.name}${n > 1 ? ' ×' + n : ''} (${mode === 'atk' ? 'attacco' : 'difesa'} ${c[mode]})`, c[mode] * n, c.kanji]);
+      for (let i = 0; i < n; i++) units.push(c.unit);
+    }
+    const loose = Math.max(0, pawn.troops - inCards);
+    if (loose) lines.push([`Truppe senza carta ×${loose}`, loose, '兵']);
+    return { lines, units };
+  }
+  matchupLines(myUnits, foeUnits, foeLabel, vsCastle) {
+    const lines = [], count = {};
+    for (const u of myUnits) {
+      if (vsCastle && CAVALRY.includes(u)) continue; // la cavalleria non carica le mura
+      const hit = (CARDS[UNIT_CARD[u]].strong || []).find(x => foeUnits.includes(x));
+      if (hit) { const k = u + '>' + hit; count[k] = (count[k] || 0) + 1; }
+    }
+    for (const [k, n] of Object.entries(count)) {
+      const [u, v] = k.split('>');
+      lines.push([`Vantaggio: ${CARDS[UNIT_CARD[u]].name}${n > 1 ? ' ×' + n : ''} contro ${CARDS[UNIT_CARD[v]].name}${foeLabel ? ' ' + foeLabel : ''}`, MATCHUP_BONUS * n, '利']);
+    }
+    return lines;
+  }
+  garrisonType(hex) { const t = this.terr[hex]; return t.gtype || (t.owner === 'ninja' ? 'ninja' : t.owner ? 'milizia' : GARRISON_BY_TERRAIN[HEX[hex].terrain]?.[hex % 3] || 'milizia'); }
+  battleCalc(p, pawn, hex) {
+    const t = this.terr[hex];
+    const defenders = this.enemyPawnsAt(hex, p.token);
+    const defOwner = t.owner && t.owner !== 'ninja' ? this.player(t.owner) : null;
+    const castle = !!t.castle;
+    // ---- attaccante ----
+    const A = this.troopLines(p, pawn, 'atk');
+    const aLines = [...A.lines];
+    if (pawn.hero) {
+      aLines.push([`Eroe: ${FACTIONS[p.faction].hero.name}`, FACTIONS[p.faction].hero.power, '英']);
+      for (const id of p.equip) if (CARDS[id].power) aLines.push([CARDS[id].name, CARDS[id].power, CARDS[id].kanji]);
+      if (p.faction === 'shiranami' && (HEX[hex].coastal || HEX[pawn.hex].coastal)) aLines.push(['Re delle Maree: costa', FACTIONS.shiranami.hero.coastBonus, '波']);
+    }
+    if (p.faction === 'onikuma') aLines.push(['Furia Onikuma', 1, '熊']);
+    if (p.flags.ambush) aLines.push(['Tattica e sorpresa', p.flags.ambush, '策']);
+    // ---- difensori ----
+    const dTroops = [], dOther = [], foeUnits = [];
+    const gt = this.garrisonType(hex);
+    if (t.garrison) {
+      const gname = t.owner === 'ninja' ? 'Guerrieri ombra' : `Guarnigione: ${CARDS[UNIT_CARD[gt]].name}`;
+      dTroops.push([`${gname} ×${t.garrison}`, t.garrison + (GARRISON[gt]?.bonus || 0), CARDS[UNIT_CARD[gt]].kanji]);
+      foeUnits.push(gt);
+    }
+    const defUnits = [];
+    for (const d of defenders) {
+      const o = this.player(d.owner);
+      const D = this.troopLines(o, d, 'def');
+      dTroops.push(...D.lines); foeUnits.push(...D.units);
+      if (d.hero) {
+        dOther.push([`Eroe: ${FACTIONS[o.faction].hero.name}`, FACTIONS[o.faction].hero.power, '英']);
+        for (const id of o.equip) { const v = (CARDS[id].defense || 0) + (CARDS[id].power || 0); if (v) dOther.push([CARDS[id].name, v, CARDS[id].kanji]); }
+      }
+      defUnits.push({ idx: this.players.indexOf(o), hero: d.hero, troops: d.troops, army: d.hero ? [...o.army] : [], equip: d.hero ? [...o.equip] : [] });
+    }
+    const dLines = [...dTroops];
+    if (castle) {
+      dLines.push(['Mura del castello', CASTLE.walls, '城']);
+      const sheltered = dTroops.reduce((x, l) => x + l[1], 0);
+      const extra = Math.ceil(sheltered * CASTLE.shelter);
+      if (extra) dLines.push([`Truppe al riparo delle mura (+${Math.round(CASTLE.shelter * 100)}%)`, extra, '壁']);
+    }
+    if (TERRAIN_DEF[HEX[hex].terrain]) dLines.push([`Terreno: ${HEX[hex].terrain}`, TERRAIN_DEF[HEX[hex].terrain], '地']);
+    dLines.push(...dOther);
+    const defFaction = defOwner?.faction || (defenders[0] && this.player(defenders[0].owner).faction);
+    if (defFaction === 'kurogane') dLines.push(['Il ferro non si piega (Kurogane)', 1, '鉄']);
+    // ---- forze e debolezze ----
+    aLines.push(...this.matchupLines(A.units, foeUnits, '', castle));
+    dLines.push(...this.matchupLines(foeUnits, A.units, '', false));
+    const sum = ls => ls.reduce((x, l) => x + l[1], 0);
+    return { aLines, dLines, att: sum(aLines), def: sum(dLines), defenders, defOwner, defUnits, gt };
   }
 
   do_conquer(p, { pawnId, hex }) {
@@ -392,35 +476,7 @@ class Game {
     if (t.owner === p.token && !this.enemyPawnsAt(hex, p.token).length) fail('Il territorio è già tuo.');
     if (pawn.troops < 1 && !pawn.hero) fail('L\'armata non ha truppe.');
     this.spendAP(p);
-    const defenders = this.enemyPawnsAt(hex, p.token);
-    const defOwner = t.owner && t.owner !== 'ninja' ? this.player(t.owner) : null;
-    // ---- forza dell'attaccante, voce per voce (per il pannello della battaglia) ----
-    const aLines = [[pawn.hero ? 'Truppe al seguito' : 'Truppe dell\'armata', pawn.troops]];
-    if (pawn.hero) {
-      aLines.push([`Eroe: ${FACTIONS[p.faction].hero.name}`, FACTIONS[p.faction].hero.power]);
-      for (const id of p.equip) if (CARDS[id].power) aLines.push([CARDS[id].name, CARDS[id].power]);
-      if (p.faction === 'shiranami' && (HEX[hex].coastal || HEX[pawn.hex].coastal)) aLines.push(['Re delle Maree: costa', FACTIONS.shiranami.hero.coastBonus]);
-    }
-    if (p.faction === 'onikuma') aLines.push(['Furia Onikuma', 1]);
-    if (p.flags.ambush) aLines.push(['Tattica e sorpresa', p.flags.ambush]);
-    const att = aLines.reduce((x, l) => x + l[1], 0);
-    // ---- difesa ----
-    const dLines = [];
-    if (t.garrison) dLines.push([t.owner === 'ninja' ? 'Guerrieri ombra' : 'Guarnigione', t.garrison]);
-    if (t.castle) dLines.push(['Castello', 2]);
-    const defUnits = [];
-    for (const d of defenders) {
-      const o = this.player(d.owner);
-      dLines.push([d.hero ? `Truppe di ${FACTIONS[o.faction].hero.name}` : `Armata di ${o.name}`, d.troops]);
-      if (d.hero) {
-        dLines.push([`Eroe: ${FACTIONS[o.faction].hero.name}`, FACTIONS[o.faction].hero.power]);
-        for (const id of o.equip) { const v = (CARDS[id].defense || 0) + (CARDS[id].power || 0); if (v) dLines.push([CARDS[id].name, v]); }
-      }
-      defUnits.push({ idx: this.players.indexOf(o), hero: d.hero, troops: d.troops, army: d.hero ? [...o.army] : [], equip: d.hero ? [...o.equip] : [] });
-    }
-    const defFaction = defOwner?.faction || (defenders[0] && this.player(defenders[0].owner).faction);
-    if (defFaction === 'kurogane') dLines.push(['Il ferro non si piega (Kurogane)', 1]);
-    const def = dLines.reduce((x, l) => x + l[1], 0);
+    const { aLines, dLines, att, def, defenders, defOwner, defUnits } = this.battleCalc(p, pawn, hex);
     p.flags.ambush = 0;
     const ra = d6(), rd = d6();
     const A = att + ra, D = def + rd;
@@ -437,7 +493,7 @@ class Game {
       rep.defLoss = t.garrison + defenders.reduce((x, d) => x + d.troops, 0);
       for (const d of defenders) { this.routPawn(d); rep.notes.push(d.hero ? `${FACTIONS[this.player(d.owner).faction].hero.name} è costretto a ritirarsi senza truppe.` : 'L\'armata in difesa viene distrutta.'); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
-      Object.assign(t, { owner: p.token, garrison: 0, devastated: 0 });
+      Object.assign(t, { owner: p.token, garrison: 0, gtype: 'milizia', devastated: 0 });
       pawn.hex = hex; pawn.moved = true;
       let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
       const before = p.prestige; p.prestige += pr;
@@ -493,7 +549,9 @@ class Game {
     if (t.castle) fail('C\'è già un castello.');
     if (p.koku < 6) fail('Servono 6 koku.');
     this.spendAP(p); p.koku -= 6; t.castle = true; p.prestige += 1;
-    this.addLog(`${p.name} erige un castello a ${HEX[hex].name} (+1 prestigio).`);
+    // il castello arriva con la sua guarnigione di ashigaru
+    t.garrison = Math.max(t.garrison, 2); t.gtype = t.garrison > 2 ? t.gtype : 'fanteria';
+    this.addLog(`${p.name} erige un castello a ${HEX[hex].name} e vi pone una guarnigione di ashigaru (+1 prestigio).`);
   }
 
   // ---------- carte ----------
@@ -658,7 +716,7 @@ class Game {
     if (this.phase === 'lobby') return base;
     const explored = meP ? meP.explored : new Set(HEX.map(h => h.id));
     base.territories = this.terr.map((t, i) => explored.has(i)
-      ? { o: idx(t.owner), g: t.garrison, c: t.castle ? 1 : 0, d: t.devastated }
+      ? { o: idx(t.owner), g: t.garrison, gt: this.garrisonType(i), c: t.castle ? 1 : 0, d: t.devastated }
       : { fog: 1 });
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
