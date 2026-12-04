@@ -83,7 +83,7 @@ Accetta gli scambi solo se ci guadagna.
 | Azioni per turno dell'IA | 2 | 3 | 3 |
 | Prestigio guadagnato dall'IA | ×0,5 | ×0,6 | pieno |
 | Tregua: niente attacchi ai giocatori umani fino al round | 12 | 8 | nessuna |
-| Marcia su Kyōto dal round | 16 | 14 | 6 |
+| Marcia su Kyōto dal round | 16 | 14 | 11 |
 | Vantaggio minimo per attaccare | +5 | +4 | +3 |
 | Armate massime / conquiste per turno | 3 / 1 | 5 / 1 | 8 / 3 |
 | Acquisti al mercato | mai | solo con 22 koku di scorta | con 10 koku di scorta |

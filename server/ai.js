@@ -10,7 +10,7 @@ function aiStep(g, p, HEX, MAP) {
   // nella partita guidata i clan IA restano tranquilli per i primi round, mentre il giocatore impara
   if (g.tutorial && g.round <= 3) return finish(g, p, tryAct);
   // livelli di difficoltà: tregua con i giocatori umani, margine richiesto per attaccare, quando puntare su Kyōto, quante truppe arruolare
-  const D = { facile: { peace: 12, margin: 5, kyoto: 16, army: 3, buy: Infinity, conq: 1 }, normale: { peace: 8, margin: 4, kyoto: 14, army: 5, buy: 22, conq: 1 }, difficile: { peace: 0, margin: 3, kyoto: 6, army: 8, buy: 10, conq: 3 } }[g.difficulty || 'normale'];
+  const D = { facile: { peace: 12, margin: 5, kyoto: 16, army: 3, buy: Infinity, conq: 1 }, normale: { peace: 8, margin: 4, kyoto: 14, army: 5, buy: 22, conq: 1 }, difficile: { peace: 0, margin: 3, kyoto: 11, army: 8, buy: 10, conq: 3 } }[g.difficulty || 'normale'];
   const isHuman = tok => tok && tok !== 'ninja' && g.players.some(x => x.token === tok && !x.ai);
   const canHit = tok => !isHuman(tok) || g.round > D.peace;
   const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
