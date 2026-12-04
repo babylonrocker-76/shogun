@@ -28,8 +28,8 @@ function renderHomeMons() {
 const HERO_ART = { kurogane: 'samurai', hayabusa: 'yabusame', shiranami: 'ronin', kitsune: 'sohei', asagiri: 'shinobi', onikuma: 'naginata' };
 socket.on('rooms', rooms => {
   const ul = $('#rooms'); ul.innerHTML = '';
-  if (!rooms.length) ul.innerHTML = '<li class="none"><i>Nessuna stanza aperta: creane una!</i></li>';
-  for (const r of rooms) {
+  if (!rooms.some(r => r.phase === 'lobby')) ul.innerHTML = '<li class="none"><i>Nessuna stanza aperta: creane una!</i></li>';
+  for (const r of rooms.filter(r => r.phase === 'lobby').slice(0, 4)) {
     const li = html(`<li><span class="code">${r.code}</span><span class="rp">${r.players.map(esc).join(', ')}</span><span class="rs ${r.phase === 'lobby' ? 'open' : ''}">${r.phase === 'lobby' ? 'in attesa' : 'in corso'}</span></li>`);
     li.onclick = () => { $('#code').value = r.code; join(); };
     ul.appendChild(li);

@@ -553,3 +553,10 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .lobby-head { padding-bottom: 10px; }
 .fa-body { padding: 10px 14px 12px; gap: 8px; } .fa-body p { font-size: 13.5px; }
 .lobby-foot { margin-top: -6px; }
+/* pannello della schermata iniziale senza cornice: i comandi stanno direttamente sullo sfondo */
+.home-panel { background: none; border: none; border-radius: 0; box-shadow: none; max-height: none; overflow: visible;
+  padding: 10px 0 10px 44px; border-left: 1px solid; border-image: linear-gradient(180deg, transparent, #c9a13b99 20%, #c9a13b99 80%, transparent) 1; }
+.home-panel::before, .home-panel::after { display: none; }
+.home-panel input { background: #050a14b3; backdrop-filter: blur(2px); }
+.home-panel #rooms { max-height: none; overflow: visible; }
+.home-panel #rooms li { background: #050a1499; }
