@@ -1,0 +1,8 @@
+services:
+  shogun:
+    build: .
+    image: shogun-daimyo:latest
+    container_name: shogun
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

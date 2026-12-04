@@ -1,0 +1,11 @@
+{
+  "name": "shogun-daimyo",
+  "version": "0.1.0",
+  "description": "Gioco da tavolo multiplayer di dominio e conquista nel Giappone feudale",
+  "main": "server/index.js",
+  "scripts": { "start": "node server/index.js", "test": "node server/selftest.js" },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" },
+  "devDependencies": { "socket.io-client": "^4.8.1" }
+}

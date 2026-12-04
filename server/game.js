@@ -1,0 +1,470 @@
+// Logica di gioco autoritativa (lato server).
+const { buildMap } = require('./map');
+const { FACTIONS, CARDS, TREASURES } = require('./data');
+
+const MAP = buildMap();
+const HEX = MAP.hexes;
+const SHOGUN_PRESTIGE = 30;
+const MAX_ROUNDS = 25;
+const MAX_PAWNS = 4;
+
+const d6 = () => 1 + Math.floor(Math.random() * 6);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const axialDist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
+
+function bfs(start, maxD, canPass) {
+  const dist = new Map([[start, 0]]);
+  const queue = [start];
+  while (queue.length) {
+    const c = queue.shift();
+    if (dist.get(c) >= maxD) continue;
+    for (const n of HEX[c].adj) if (!dist.has(n) && (!canPass || canPass(n))) { dist.set(n, dist.get(c) + 1); queue.push(n); }
+  }
+  return dist;
+}
+
+class GameError extends Error {}
+const fail = m => { throw new GameError(m); };
+
+class Game {
+  constructor(code, onChange) {
+    this.code = code;
+    this.onChange = onChange;
+    this.phase = 'lobby';
+    this.players = [];
+    this.hostToken = null;
+    this.log = [];
+    this.pawns = [];
+    this.nextPawnId = 1;
+    this.round = 0;
+    this.turnIdx = 0;
+    this.winner = null;
+  }
+
+  // ---------- lobby ----------
+  addPlayer(token, name) {
+    let p = this.players.find(x => x.token === token);
+    if (p) { p.name = name || p.name; return p; }
+    if (this.phase !== 'lobby') fail('La partita è già iniziata.');
+    if (this.players.length >= 4) fail('La stanza è piena (massimo 4 daimyo).');
+    p = { token, name: (name || 'Daimyo').slice(0, 20), faction: null, connected: true, koku: 0, prestige: 0, hand: [], equip: [], explored: new Set(), ap: 0, flags: {} };
+    this.players.push(p);
+    if (!this.hostToken) this.hostToken = token;
+    this.addLog(`${p.name} entra nella stanza.`);
+    return p;
+  }
+  removePlayer(token) {
+    if (this.phase !== 'lobby') return;
+    this.players = this.players.filter(p => p.token !== token);
+    if (this.hostToken === token) this.hostToken = this.players[0]?.token || null;
+  }
+  pickFaction(token, faction) {
+    if (this.phase !== 'lobby') fail('Partita già iniziata.');
+    if (!FACTIONS[faction]) fail('Fazione sconosciuta.');
+    if (this.players.some(p => p.faction === faction && p.token !== token)) fail('Fazione già scelta da un altro giocatore.');
+    this.player(token).faction = faction;
+  }
+  start(token) {
+    if (token !== this.hostToken) fail('Solo chi ha creato la stanza può iniziare.');
+    if (this.phase !== 'lobby') fail('Partita già iniziata.');
+    if (this.players.some(p => !p.faction)) fail('Tutti devono scegliere una fazione.');
+    this.setupBoard();
+    this.phase = 'playing';
+    shuffle(this.players);
+    this.round = 1; this.turnIdx = 0;
+    this.addLog(`La guerra comincia! Ordine di turno: ${this.players.map(p => p.name).join(', ')}.`);
+    this.beginTurn();
+  }
+
+  setupBoard() {
+    this.terr = HEX.map(h => ({ owner: null, garrison: h.value === 3 ? 2 : 1 + (h.id % 2), castle: false, devastated: 0 }));
+    const k = this.terr[MAP.kyoto]; k.garrison = 6; k.castle = true;
+    // Mazzo
+    this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
+    this.discard = [];
+    this.market = [this.draw(), this.draw(), this.draw()];
+    const homes = [];
+    for (const p of this.players) {
+      const f = FACTIONS[p.faction];
+      const home = MAP.nearest(f.home[0], f.home[1]);
+      homes.push(home);
+      p.home = home;
+      Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2 });
+      for (const n of HEX[home].adj.slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1 });
+      for (const id of bfs(home, 2).keys()) p.explored.add(id);
+      this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex: home, troops: 3, hero: true, moved: false });
+      p.koku = 5; p.prestige = 0;
+      p.hand = [this.draw(), this.draw(), this.draw()];
+    }
+    // Nazione ninja: Kage no Kuni, sparsa tra le montagne lontano da capitali e Kyoto
+    const avoid = [...homes, MAP.kyoto];
+    const mountains = HEX.filter(h => h.terrain === 'montagna').sort((a, b) => ((a.q * 7 + a.r * 13) % 11) - ((b.q * 7 + b.r * 13) % 11));
+    this.ninja = [];
+    for (const h of mountains) {
+      if (this.ninja.length >= 7) break;
+      if (avoid.some(a => axialDist(HEX[a], h) < 3)) continue;
+      if (this.ninja.some(n => axialDist(HEX[n], h) < 4)) continue;
+      this.ninja.push(h.id);
+      Object.assign(this.terr[h.id], { owner: 'ninja', garrison: 5, castle: false });
+    }
+  }
+
+  // ---------- utilità ----------
+  player(token) { const p = this.players.find(x => x.token === token); if (!p) fail('Giocatore non trovato.'); return p; }
+  current() { return this.players[this.turnIdx]; }
+  hero(p) { return this.pawns.find(x => x.owner === p.token && x.hero); }
+  addLog(msg) { this.log.push({ t: Date.now(), msg }); if (this.log.length > 200) this.log.shift(); }
+  draw() {
+    if (!this.deck.length) { this.deck = shuffle(this.discard); this.discard = []; }
+    return this.deck.pop() || 'tributo';
+  }
+  owned(p) { if (!this.terr) return []; return this.terr.map((t, i) => (t.owner === p.token ? i : -1)).filter(i => i >= 0); }
+  handLimit(p) { return p.faction === 'asagiri' ? 7 : 5; }
+  heroSlots(p) { return FACTIONS[p.faction].hero.slots || 3; }
+  equipSum(p, key) { return p.equip.reduce((s, c) => s + (CARDS[c][key] || 0), 0); }
+  moveRange(p, pawn) {
+    let m = p.faction === 'hayabusa' ? 3 : 2;
+    if (pawn.hero) { if (FACTIONS[p.faction].hero.move) m = FACTIONS[p.faction].hero.move; m += this.equipSum(p, 'move'); }
+    return m;
+  }
+  pawnName(p, pawn) { return pawn.hero ? FACTIONS[p.faction].hero.name : `armata di ${p.name}`; }
+  enemyPawnsAt(hex, token) { return this.pawns.filter(x => x.hex === hex && x.owner !== token); }
+  myPawn(p, pawnId) {
+    const pawn = this.pawns.find(x => x.id === pawnId && x.owner === p.token);
+    if (!pawn) fail('Seleziona prima una tua pedina.');
+    return pawn;
+  }
+  near(pawn, hex) { return pawn.hex === hex || HEX[pawn.hex].adj.includes(hex); }
+  spendAP(p, n = 1) { if (p.ap < n) fail('Non hai più azioni in questo turno.'); p.ap -= n; }
+  attackPower(p, pawn, targetHex) {
+    let s = pawn.troops;
+    if (pawn.hero) {
+      s += FACTIONS[p.faction].hero.power + this.equipSum(p, 'power');
+      if (p.faction === 'shiranami' && (HEX[targetHex].coastal || HEX[pawn.hex].coastal)) s += FACTIONS.shiranami.hero.coastBonus;
+    }
+    if (p.faction === 'onikuma') s += 1;
+    return s;
+  }
+
+  // ---------- turni ----------
+  beginTurn() {
+    const p = this.current();
+    p.ap = 3; p.flags = {};
+    for (const pw of this.pawns) if (pw.owner === p.token) pw.moved = false;
+    const terrs = this.owned(p);
+    const income = terrs.length + terrs.filter(i => this.terr[i].castle).length + (p.faction === 'asagiri' ? 2 : 0) - terrs.filter(i => this.terr[i].devastated).length;
+    p.koku += Math.max(0, income);
+    const glory = Math.floor(terrs.length / 6) + (this.terr[MAP.kyoto].owner === p.token ? 1 : 0);
+    p.prestige += glory;
+    const n = p.faction === 'asagiri' ? 2 : 1;
+    for (let i = 0; i < n; i++) p.hand.push(this.draw());
+    this.addLog(`— Turno di ${p.name} (round ${this.round}): +${Math.max(0, income)} koku${glory ? `, +${glory} prestigio` : ''}, pesca ${n} carta/e.`);
+    if (this.terr[MAP.kyoto].owner === p.token && p.prestige >= SHOGUN_PRESTIGE) {
+      this.phase = 'ended'; this.winner = p.token;
+      this.addLog(`🏯 L'Imperatore nomina ${p.name} (${FACTIONS[p.faction].name}) SHOGUN del Giappone!`);
+    }
+  }
+  endTurn(p) {
+    if (p.hand.length > this.handLimit(p)) fail(`Hai troppe carte: scartane fino a ${this.handLimit(p)}.`);
+    this.addLog(`${p.name} termina il turno.`);
+    this.turnIdx++;
+    if (this.turnIdx >= this.players.length) {
+      this.turnIdx = 0; this.round++;
+      for (const t of this.terr) if (t.devastated) t.devastated--;
+      if (this.round > MAX_ROUNDS) {
+        const best = [...this.players].sort((a, b) => b.prestige - a.prestige)[0];
+        this.phase = 'ended'; this.winner = best.token;
+        this.addLog(`Il tempo è scaduto: ${best.name} è il daimyo più prestigioso e diventa Shogun!`);
+        return;
+      }
+    }
+    this.beginTurn();
+  }
+
+  // ---------- azioni ----------
+  act(token, a) {
+    if (this.phase !== 'playing') fail('La partita non è in corso.');
+    const p = this.player(token);
+    if (this.current().token !== token) fail('Non è il tuo turno.');
+    const fn = this['do_' + a.type];
+    if (!fn) fail('Azione sconosciuta.');
+    fn.call(this, p, a);
+  }
+
+  do_end(p) { this.endTurn(p); }
+
+  do_move(p, { pawnId, hex }) {
+    const pawn = this.myPawn(p, pawnId);
+    if (pawn.moved) fail('Questa pedina si è già mossa in questo turno.');
+    const reach = this.reachable(p, pawn);
+    if (!reach.includes(hex)) fail('Destinazione non raggiungibile (deve essere esplorata, libera da nemici e non di proprietà altrui).');
+    this.spendAP(p);
+    pawn.hex = hex; pawn.moved = true;
+    this.addLog(`${this.pawnName(p, pawn)} marcia verso ${HEX[hex].name}.`);
+  }
+  reachable(p, pawn) {
+    const free = id => p.explored.has(id) && this.enemyPawnsAt(id, p.token).length === 0 && (this.terr[id].owner === null || this.terr[id].owner === p.token);
+    const res = new Set([...bfs(pawn.hex, this.moveRange(p, pawn), free).keys()]);
+    if (p.faction === 'shiranami' && HEX[pawn.hex].coastal) {
+      for (const h of HEX) if (h.coastal && free(h.id) && axialDist(h, HEX[pawn.hex]) <= 5) res.add(h.id);
+    }
+    res.delete(pawn.hex);
+    return [...res];
+  }
+
+  do_explore(p, { pawnId, hex }) {
+    const pawn = this.myPawn(p, pawnId);
+    if (!this.near(pawn, hex)) fail('Puoi esplorare solo esagoni adiacenti alla pedina.');
+    if (p.explored.has(hex)) fail('Territorio già esplorato.');
+    this.spendAP(p);
+    p.explored.add(hex);
+    const firstEver = !this.players.some(o => o !== p && o.explored.has(hex));
+    const h = HEX[hex];
+    const nearNinja = this.terr[hex].owner === 'ninja' || h.adj.some(n => this.terr[n].owner === 'ninja');
+    const r = Math.random();
+    let msg = `${this.pawnName(p, pawn)} esplora ${h.name}: `;
+    const immune = pawn.hero && (p.faction === 'kitsune' || p.faction === 'hayabusa');
+    if (r < (nearNinja ? 0.4 : 0.12)) {
+      if (immune) msg += 'un\'imboscata ninja viene sventata!';
+      else if (pawn.troops > 1) { pawn.troops--; msg += 'imboscata ninja! Perde 1 truppa.'; }
+      else msg += 'ombre tra gli alberi, ma nessun attacco.';
+    } else if (r < 0.45) {
+      const t = TREASURES[Math.floor(Math.random() * TREASURES.length)];
+      p.hand.push(t); msg += `trova un tesoro: «${CARDS[t].name}»!`;
+    } else if (r < 0.7) {
+      const k = 1 + Math.floor(Math.random() * 3); p.koku += k; msg += `villaggi generosi offrono ${k} koku.`;
+    } else if (r < 0.8) {
+      p.hand.push(this.draw()); msg += 'un viandante racconta segreti utili (pesca 1 carta).';
+    } else msg += 'terre tranquille.';
+    if (firstEver) { p.prestige += 1; msg += ' Primo a mapparle: +1 prestigio.'; }
+    this.addLog(msg);
+  }
+
+  do_raid(p, { pawnId, hex }) {
+    const pawn = this.myPawn(p, pawnId);
+    const t = this.terr[hex];
+    if (!this.near(pawn, hex)) fail('Il territorio deve essere adiacente alla pedina.');
+    if (!p.explored.has(hex)) fail('Devi prima esplorare il territorio.');
+    if (t.owner === p.token) fail('Non puoi razziare le tue terre.');
+    if (t.owner === 'ninja') fail('I villaggi ninja non hanno nulla da razziare... o forse è una trappola.');
+    if (t.devastated) fail('Territorio già devastato.');
+    if (this.enemyPawnsAt(hex, p.token).length) fail('Un\'armata nemica difende il territorio.');
+    this.spendAP(p);
+    let gain = HEX[hex].value * 2 + (p.faction === 'hayabusa' ? 2 : 0) + (p.faction === 'shiranami' && HEX[hex].coastal ? 1 : 0);
+    p.koku += gain; t.devastated = 2;
+    let msg = `${this.pawnName(p, pawn)} razzia ${HEX[hex].name} e porta via ${gain} koku.`;
+    if (p.faction !== 'onikuma') { p.prestige = Math.max(0, p.prestige - 1); msg += ' (-1 prestigio)'; }
+    if (t.owner) { const v = this.player(t.owner); msg += ` ${v.name} è furioso!`; }
+    this.addLog(msg);
+  }
+
+  submitCost(p, hex) {
+    if (p.flags.freeSubmit) return 0;
+    const c = HEX[hex].value * 2 + this.terr[hex].garrison;
+    return p.faction === 'kitsune' ? Math.ceil(c / 2) : c;
+  }
+  do_submit(p, { hex }) {
+    const t = this.terr[hex];
+    if (!p.explored.has(hex)) fail('Devi prima esplorare il territorio.');
+    if (t.owner !== null) fail('Si possono sottomettere solo territori indipendenti.');
+    if (HEX[hex].capital) fail('Kyōto non si piega: va presa con la forza.');
+    const linked = HEX[hex].adj.some(n => this.terr[n].owner === p.token) || this.pawns.some(x => x.owner === p.token && this.near(x, hex));
+    if (!linked) fail('Il territorio deve confinare con le tue terre o con una tua armata.');
+    if (this.enemyPawnsAt(hex, p.token).length) fail('Un\'armata nemica occupa il territorio.');
+    const cost = this.submitCost(p, hex);
+    if (p.koku < cost) fail(`Servono ${cost} koku per sottomettere ${HEX[hex].name}.`);
+    this.spendAP(p);
+    p.koku -= cost; p.flags.freeSubmit = false;
+    Object.assign(t, { owner: p.token, garrison: 1 });
+    const pr = p.faction === 'kitsune' ? 2 : 1;
+    p.prestige += pr;
+    this.addLog(`${p.name} ottiene la fedeltà di ${HEX[hex].name} per ${cost} koku (+${pr} prestigio).`);
+  }
+
+  do_conquer(p, { pawnId, hex }) {
+    const pawn = this.myPawn(p, pawnId);
+    const t = this.terr[hex];
+    if (!HEX[pawn.hex].adj.includes(hex)) fail('Puoi attaccare solo un esagono adiacente alla pedina.');
+    if (!p.explored.has(hex)) fail('Devi prima esplorare il territorio.');
+    if (t.owner === p.token && !this.enemyPawnsAt(hex, p.token).length) fail('Il territorio è già tuo.');
+    if (pawn.troops < 1 && !pawn.hero) fail('L\'armata non ha truppe.');
+    this.spendAP(p);
+    const defenders = this.enemyPawnsAt(hex, p.token);
+    const defOwner = t.owner && t.owner !== 'ninja' ? this.player(t.owner) : null;
+    let att = this.attackPower(p, pawn, hex) + (p.flags.ambush ? 3 : 0);
+    let def = t.garrison + (t.castle ? 2 : 0);
+    for (const d of defenders) {
+      const o = this.player(d.owner);
+      def += d.troops;
+      if (d.hero) def += FACTIONS[o.faction].hero.power + this.equipSum(o, 'defense') + this.equipSum(o, 'power');
+    }
+    const defFaction = defOwner?.faction || (defenders[0] && this.player(defenders[0].owner).faction);
+    if (defFaction === 'kurogane') def += 1;
+    p.flags.ambush = false;
+    const ra = d6(), rd = d6();
+    const A = att + ra, D = def + rd;
+    const defName = t.owner === 'ninja' ? 'i ninja di Kage no Kuni' : defOwner ? defOwner.name : defenders.length ? this.player(defenders[0].owner).name : 'i difensori locali';
+    let msg = `⚔ ${this.pawnName(p, pawn)} attacca ${HEX[hex].name} difesa da ${defName}: ${att}+🎲${ra}=${A} contro ${def}+🎲${rd}=${D}. `;
+    if (A > D) {
+      if (A - D <= 2 && pawn.troops > 0) pawn.troops--;
+      for (const d of defenders) this.routPawn(d);
+      const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
+      Object.assign(t, { owner: p.token, garrison: 0, devastated: 0 });
+      pawn.hex = hex; pawn.moved = true;
+      let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
+      p.prestige += pr;
+      if (defOwner) defOwner.prestige = Math.max(0, defOwner.prestige - 1);
+      if (wasNinja) { p.hand.push('spia'); msg += 'I ninja si dileguano lasciando un loro informatore (carta Spia shinobi). '; }
+      msg += `Vittoria! ${HEX[hex].name} è conquistata (+${pr} prestigio).`;
+      if (wasKyoto) msg += ' 🏯 La capitale imperiale è nelle sue mani!';
+    } else {
+      const loss = Math.min(pawn.troops, 1 + Math.floor((D - A) / 2));
+      pawn.troops -= loss;
+      if (t.garrison > 0) t.garrison--; else if (defenders[0] && defenders[0].troops > 0) defenders[0].troops--;
+      msg += `Sconfitta: perde ${loss} truppe.`;
+      if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; }
+    }
+    this.addLog(msg);
+  }
+  routPawn(d) {
+    const o = this.player(d.owner);
+    if (!d.hero) { this.pawns = this.pawns.filter(x => x !== d); this.addLog(`L'armata di ${o.name} viene distrutta.`); return; }
+    const safe = this.owned(o).filter(i => this.enemyPawnsAt(i, o.token).length === 0);
+    if (!safe.length) { this.pawns = this.pawns.filter(x => x !== d); this.addLog(`${FACTIONS[o.faction].hero.name} fugge in esilio!`); return; }
+    const back = safe.find(i => this.terr[i].castle) ?? safe[0];
+    d.hex = back; d.troops = 0;
+    this.addLog(`${FACTIONS[o.faction].hero.name} ripiega su ${HEX[back].name} senza truppe.`);
+  }
+
+  do_recruit(p, { hex }) {
+    const t = this.terr[hex];
+    if (t.owner !== p.token || !t.castle) fail('Puoi reclutare solo in un tuo territorio con castello.');
+    if (this.enemyPawnsAt(hex, p.token).length) fail('Il castello è assediato.');
+    if (p.koku < 3) fail('Servono 3 koku.');
+    const n = p.faction === 'onikuma' ? 3 : 2;
+    const here = this.pawns.find(x => x.owner === p.token && x.hex === hex);
+    if (!here && this.pawns.filter(x => x.owner === p.token).length >= MAX_PAWNS) fail(`Hai già ${MAX_PAWNS} pedine.`);
+    this.spendAP(p); p.koku -= 3;
+    if (here) here.troops += n;
+    else this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex, troops: n, hero: false, moved: true });
+    this.addLog(`${p.name} recluta ${n} truppe a ${HEX[hex].name}.`);
+  }
+
+  do_castle(p, { hex }) {
+    const t = this.terr[hex];
+    if (t.owner !== p.token) fail('Il territorio deve essere tuo.');
+    if (t.castle) fail('C\'è già un castello.');
+    if (p.koku < 6) fail('Servono 6 koku.');
+    this.spendAP(p); p.koku -= 6; t.castle = true; p.prestige += 1;
+    this.addLog(`${p.name} erige un castello a ${HEX[hex].name} (+1 prestigio).`);
+  }
+
+  // ---------- carte ----------
+  cardCost(p, id) {
+    let c = CARDS[id].cost;
+    if (p.faction === 'kurogane' && CARDS[id].type === 'equip') c -= 2;
+    if (p.faction === 'asagiri') c -= 1;
+    return Math.max(0, c);
+  }
+  do_buy(p, { idx }) {
+    const id = this.market[idx];
+    if (!id) fail('Carta non disponibile.');
+    const cost = this.cardCost(p, id);
+    if (p.koku < cost) fail(`Servono ${cost} koku.`);
+    p.koku -= cost; p.hand.push(id); this.market[idx] = this.draw();
+    this.addLog(`${p.name} acquista «${CARDS[id].name}» al mercato per ${cost} koku.`);
+  }
+  takeFromHand(p, idx) {
+    const id = p.hand[idx];
+    if (!id) fail('Carta non valida.');
+    p.hand.splice(idx, 1);
+    return id;
+  }
+  do_discard(p, { idx }) {
+    const id = this.takeFromHand(p, idx);
+    if (!CARDS[id].treasure && CARDS[id].type !== 'tesoro') this.discard.push(id);
+    p.koku += 1;
+    this.addLog(`${p.name} scarta «${CARDS[id].name}» (+1 koku).`);
+  }
+  do_unequip(p, { idx }) {
+    const id = p.equip[idx];
+    if (!id) fail('Equipaggiamento non valido.');
+    p.equip.splice(idx, 1);
+    if (!CARDS[id].treasure) this.discard.push(id);
+    this.addLog(`${p.name} scarta l'equipaggiamento «${CARDS[id].name}».`);
+  }
+  do_play(p, { idx, pawnId }) {
+    const id = p.hand[idx];
+    const c = CARDS[id];
+    if (!c) fail('Carta non valida.');
+    if (c.type === 'equip') {
+      if (p.equip.length >= this.heroSlots(p)) fail('L\'eroe non ha slot liberi: scarta prima un equipaggiamento.');
+      this.takeFromHand(p, idx); p.equip.push(id);
+      this.addLog(`${FACTIONS[p.faction].hero.name} si equipaggia con «${c.name}».`);
+      return;
+    }
+    if (c.type === 'seguace') {
+      const pawn = this.myPawn(p, pawnId);
+      this.takeFromHand(p, idx);
+      pawn.troops += c.troops; p.prestige += c.prestige || 0;
+      this.discard.push(id);
+      this.addLog(`«${c.name}» si unisce a ${this.pawnName(p, pawn)} (+${c.troops} truppe).`);
+      return;
+    }
+    this.takeFromHand(p, idx);
+    let msg = `${p.name} gioca «${c.name}»: `;
+    switch (c.effect) {
+      case 'ap': p.ap += 1; msg += '+1 azione.'; break;
+      case 'prestige2': p.prestige += 2; msg += '+2 prestigio.'; break;
+      case 'prestige3': p.prestige += 3; msg += '+3 prestigio.'; break;
+      case 'koku4': p.koku += 4; msg += '+4 koku.'; break;
+      case 'koku6': p.koku += 6; msg += '+6 koku.'; break;
+      case 'draw2': p.hand.push(this.draw(), this.draw()); msg += 'pesca 2 carte.'; break;
+      case 'freeSubmit': p.flags.freeSubmit = true; msg += 'la prossima sottomissione è gratuita.'; break;
+      case 'ambush': p.flags.ambush = true; msg += '+3 forza al prossimo attacco.'; break;
+      case 'scout': for (const pw of this.pawns.filter(x => x.owner === p.token)) for (const h of bfs(pw.hex, 2).keys()) p.explored.add(h); msg += 'le spie mappano le terre vicine.'; break;
+      case 'steal': {
+        const rich = this.players.filter(o => o !== p).sort((a, b) => b.koku - a.koku)[0];
+        if (rich) { const s = Math.min(3, rich.koku); rich.koku -= s; p.koku += s; msg += `ruba ${s} koku a ${rich.name}.`; } else msg += 'nessuno da tradire.';
+        break;
+      }
+      case 'harvest': for (const i of this.owned(p)) this.terr[i].devastated = 0; p.koku += 2; msg += 'le terre rifioriscono, +2 koku.'; break;
+    }
+    if (c.type !== 'tesoro') this.discard.push(id);
+    this.addLog(msg);
+  }
+
+  // ---------- vista per il client ----------
+  publicPlayer(p, me) {
+    const own = this.owned(p);
+    return {
+      token: p.token === me ? p.token : undefined, id: this.players.indexOf(p), name: p.name, faction: p.faction, connected: p.connected,
+      host: p.token === this.hostToken, me: p.token === me,
+      koku: p.koku, prestige: p.prestige, ap: p.ap, territories: own.length, castles: own.filter(i => this.terr[i].castle).length,
+      equip: p.equip, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
+    };
+  }
+  view(me) {
+    const meP = this.players.find(p => p.token === me);
+    const idx = t => (t === 'ninja' ? 'ninja' : t ? this.players.findIndex(p => p.token === t) : null);
+    const base = { code: this.code, phase: this.phase, round: this.round, maxRounds: MAX_ROUNDS, shogunPrestige: SHOGUN_PRESTIGE,
+      players: this.players.map(p => this.publicPlayer(p, me)), turn: this.turnIdx, log: this.log.slice(-60),
+      winner: this.winner ? this.players.findIndex(p => p.token === this.winner) : null };
+    if (this.phase === 'lobby') return base;
+    const explored = meP ? meP.explored : new Set(HEX.map(h => h.id));
+    base.territories = this.terr.map((t, i) => explored.has(i)
+      ? { o: idx(t.owner), g: t.garrison, c: t.castle ? 1 : 0, d: t.devastated }
+      : { fog: 1 });
+    base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
+      .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
+    base.market = this.market;
+    if (meP && this.current() === meP) {
+      base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
+      base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));
+      base.cardCosts = this.market.map(id => this.cardCost(meP, id));
+    }
+    return base;
+  }
+}
+
+module.exports = { Game, GameError, MAP, FACTIONS, CARDS };
