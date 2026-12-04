@@ -40,10 +40,10 @@ label { display: flex; flex-direction: column; gap: 4px; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; user-select: none; }
 #board.dragging { cursor: grabbing; }
 .hex { cursor: pointer; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.hex.sea { stroke: #cfe6f5; stroke-opacity: .16; }
-.hex.land { stroke: #fff8e1; stroke-opacity: .5; }
-.hex.foreign { stroke: #000; stroke-opacity: .18; fill: #1b1b1b; fill-opacity: .38; cursor: default; }
-.hex.owned { stroke-opacity: .95; stroke-width: 2; }
+.hex.sea { stroke: #cfe6f5; stroke-opacity: .1; }
+.hex.land { stroke: #fff8e1; stroke-opacity: .32; }
+.hex.foreign { stroke: #000; stroke-opacity: .18; fill: #1b1b1b; fill-opacity: .3; cursor: default; }
+.hex.owned { stroke-opacity: .75; stroke-width: 2; }
 .hex:hover { stroke: #fff !important; stroke-opacity: 1; stroke-width: 2; }
 .hex.foreign:hover { stroke: #000 !important; stroke-opacity: .18; stroke-width: 1; }
 .hex.sel { stroke: #ff3b2f !important; stroke-width: 3.5; stroke-opacity: 1; }

@@ -163,9 +163,9 @@ function renderMap() {
     const t = S.territories[i], E = hexEls[i];
     let fill = 'none', op = 1;
     if (h.land) {
-      if (t.fog) { fill = 'url(#kumo)'; op = 1; }
-      else if (t.d) { fill = '#4a2a12'; op = 0.5; }
-      else if (t.o != null) { fill = colorOf(t.o); op = t.o === 'ninja' ? 0.62 : 0.4; }
+      if (t.fog) { fill = 'url(#kumo)'; op = 0.8; }
+      else if (t.d) { fill = '#4a2a12'; op = 0.4; }
+      else if (t.o != null) { fill = colorOf(t.o); op = t.o === 'ninja' ? 0.5 : 0.3; }
       else { fill = '#fff'; op = 0.04; }
     }
     E.poly.setAttribute('fill', fill); E.poly.setAttribute('fill-opacity', op);
