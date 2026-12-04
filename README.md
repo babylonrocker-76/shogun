@@ -29,7 +29,7 @@ npm start
 3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (cliccare due volte un esagono evidenziato in giallo = muovi).
 4. Prima volta? Premi **Partita guidata (tutorial)** nella schermata iniziale: giochi da solo con il Clan Hayabusa contro i clan dell'IA e una guida passo passo spiega mappa, carte, azioni, mercato, scambi e vittoria.
 5. **Difficoltà dell'IA**: nella stanza, chi l'ha creata sceglie *Facile* (predefinita), *Normale* o *Difficile*. Vale per i clan non scelti dai giocatori.
-6. **La mano** è un ventaglio di carte in fondo alla mappa: passa il mouse per sollevarle, clicca per giocarle. La barra laterale scorre come un'unica colonna, senza riquadri annidati.
+6. **La mano** è un ventaglio di carte in fondo alla mappa: passa il mouse per sollevarle, clicca per aprire il menu o fai doppio clic per giocarle, arruolarle o equipaggiarle subito. La barra laterale scorre come un'unica colonna, senza riquadri annidati.
 7. **Caserma del castello**: selezionando un tuo castello puoi addestrare truppe di guarnigione del tipo scelto o forgiare la carta truppa corrispondente.
 8. **Battaglie**: ogni scontro che ti riguarda (anche quando è l'IA ad attaccarti) apre un pannello con le due armate, eroi, carte al seguito, ogni bonus voce per voce, il lancio dei dadi, l'esito, le perdite e il bottino, con tamburi taiko ed effetti sonori di vittoria, sconfitta e bottino.
 9. Se ricarichi la pagina rientri automaticamente nella tua partita.

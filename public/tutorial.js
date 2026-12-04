@@ -23,7 +23,7 @@
         <b>兵 Esercito</b>: fino a 8 truppe al suo seguito.<br>
         <b>装 Speciali</b>: 5 slot per armi, armature e tesori da indossare.<br><br>
         In basso, a ventaglio, c'è la tua <b>手 Mano</b>: truppe e armi da schierare e le <b>策 Azioni</b> rosse da giocare una volta.<br><br>
-        All'inizio di ogni turno peschi una carta. Passa il mouse su una carta per sollevarla e leggerla.` },
+        All'inizio di ogni turno peschi una carta. Passa il mouse su una carta per sollevarla e leggerla: un clic apre il menu, un <b>doppio clic</b> la gioca, la arruola o la equipaggia subito.` },
     { k: '兵', title: 'Arruola una truppa', task: true,
       target: () => handCards(c => c.type === 'truppa'),
       onEnter: b => { b.army = me().army.length },

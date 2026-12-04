@@ -480,6 +480,9 @@ function renderCards() {
     else opts.push(['策', c.type === 'tesoro' ? 'Usa il tesoro' : 'Gioca', () => act('play', { idx, pawnId: selPawn })]);
     opts.push(['捨', 'Scarta (+1 koku)', () => act('discard', { idx })]);
     d.onclick = e => { e.stopPropagation(); mine ? openMenu(d, c, opts) : toast('Puoi usare le carte solo nel tuo turno.'); };
+    // doppio clic: gioca, arruola o equipaggia subito (la prima voce del menu)
+    d.ondblclick = e => { e.stopPropagation(); closeMenu(); if (mine) opts[0][2](); };
+    d.title = mine ? 'Clic: menu · doppio clic: ' + opts[0][1].toLowerCase() : '';
     (isAction(c) ? acts : hand).appendChild(d);
   });
   // ventaglio: ogni carta ruota un poco attorno al centro; con molte carte si sovrappongono di più
