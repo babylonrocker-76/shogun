@@ -67,7 +67,10 @@ Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte s
   milizia (+1), fanteria leggera ashigaru (+2), fanteria pesante con naginata (+3), arcieri (+2, +2 al prossimo attacco),
   cavalleria leggera (+2, la pedina rimuove), samurai (+4), arcieri a cavallo (+3, rimuove, +2 attacco), samurai a cavallo (+5, rimuove),
   ninja (+1, esplora entro 2), rōnin (+3), shinobi (+1, −2 guarnigione ai vicini), wu jen il mago (+1, +2 prestigio, +3 attacco), monaci sōhei (+2, +1 prestigio).
-- **Arsenale (8)**: si equipaggia all'eroe (3 slot, 4 per i Kurogane).
+- **Esercito dell'eroe: 8 slot truppa.** Le carte truppa si arruolano nell'esercito dell'eroe e restano visibili negli slot: aggiungono le loro truppe all'eroe. Se l'eroe perde truppe in battaglia, le carte più deboli «cadono» e vanno negli scarti. Una truppa si può congedare (torna in mano, l'eroe perde le sue truppe).
+- **5 slot speciali** (6 per i Kurogane): armi, armature, cavalli e tesori equipaggiabili.
+- **Carte azione** (tattiche e tesori da usare) stanno in una zona a parte del pannello.
+- **Arsenale (8)**: si equipaggia negli slot speciali dell'eroe.
 - **Tattiche (8)**: effetto immediato.
 - **Tesori (20)** in tre livelli:
   - 並 **comuni (6)**: si trovano e si comprano al mercato;

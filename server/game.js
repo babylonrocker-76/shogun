@@ -66,7 +66,7 @@ class Game {
     if (p) { p.name = name || p.name; return p; }
     if (this.phase !== 'lobby') fail('La partita è già iniziata.');
     if (this.players.length >= 4) fail('La stanza è piena (massimo 4 daimyo).');
-    p = { token, name: (name || 'Daimyo').slice(0, 20), faction: null, connected: true, koku: 0, prestige: 0, hand: [], equip: [], explored: new Set(), ap: 0, flags: {} };
+    p = { token, name: (name || 'Daimyo').slice(0, 20), faction: null, connected: true, koku: 0, prestige: 0, hand: [], equip: [], army: [], explored: new Set(), ap: 0, flags: {} };
     this.players.push(p);
     if (!this.hostToken) this.hostToken = token;
     this.addLog(`${p.name} entra nella stanza.`);
@@ -89,7 +89,7 @@ class Game {
     if (this.players.some(p => !p.faction)) fail('Tutti devono scegliere una fazione.');
     // i clan non scelti entrano in gioco guidati dall'IA
     for (const f of Object.keys(FACTIONS)) if (!this.players.some(p => p.faction === f)) {
-      this.players.push({ token: 'ai-' + f, ai: true, name: FACTIONS[f].name, faction: f, connected: true, koku: 0, prestige: 0, hand: [], equip: [], explored: new Set(), ap: 0, flags: {} });
+      this.players.push({ token: 'ai-' + f, ai: true, name: FACTIONS[f].name, faction: f, connected: true, koku: 0, prestige: 0, hand: [], equip: [], army: [], explored: new Set(), ap: 0, flags: {} });
     }
     this.setupBoard();
     this.phase = 'playing';
@@ -145,7 +145,20 @@ class Game {
   }
   owned(p) { if (!this.terr) return []; return this.terr.map((t, i) => (t.owner === p.token ? i : -1)).filter(i => i >= 0); }
   handLimit(p) { return p.faction === 'asagiri' ? 7 : 5; }
-  heroSlots(p) { return FACTIONS[p.faction].hero.slots || 3; }
+  heroSlots(p) { return FACTIONS[p.faction].hero.slots || 5; }
+  armySlots() { return 8; }
+  // Le carte truppa nell'esercito dell'eroe rappresentano le sue truppe: se le truppe scendono, le carte più deboli cadono.
+  syncArmy(o) {
+    if (!o.army) return;
+    const hero = this.hero(o);
+    const have = hero ? hero.troops : 0;
+    const fallen = [];
+    while (o.army.length && o.army.reduce((s, c) => s + CARDS[c].troops, 0) > have) {
+      let wi = 0; o.army.forEach((c, i) => { if (CARDS[c].troops < CARDS[o.army[wi]].troops) wi = i; });
+      const [c] = o.army.splice(wi, 1); this.recycle(c); fallen.push(CARDS[c].name);
+    }
+    if (fallen.length) this.addLog(`☠ Cadono in battaglia nell'esercito di ${o.name}: ${fallen.join(', ')}.`);
+  }
   equipSum(p, key) { return p.equip.reduce((s, c) => s + (CARDS[c][key] || 0), 0); }
   moveRange(p, pawn) {
     let m = p.faction === 'hayabusa' ? 3 : 2;
@@ -270,7 +283,7 @@ class Game {
     const immune = pawn.hero && (p.faction === 'kitsune' || p.faction === 'hayabusa');
     if (r < (nearNinja ? 0.4 : 0.12)) {
       if (immune) msg += 'un\'imboscata ninja viene sventata!';
-      else if (pawn.troops > 1) { pawn.troops--; msg += 'imboscata ninja! Perde 1 truppa.'; }
+      else if (pawn.troops > 1) { pawn.troops--; msg += 'imboscata ninja! Perde 1 truppa.'; this.addLog(msg); this.syncArmy(p); msg = ''; }
       else msg += 'ombre tra gli alberi, ma nessun attacco.';
     } else if (r < 0.45) {
       const t = randomTreasure();
@@ -281,7 +294,7 @@ class Game {
       p.hand.push(this.draw()); msg += 'un viandante racconta segreti utili (pesca 1 carta).';
     } else msg += 'terre tranquille.';
     if (firstEver) { p.prestige += 1; msg += ' Primo a mapparle: +1 prestigio.'; }
-    this.addLog(msg);
+    if (msg) this.addLog(msg);
   }
 
   do_raid(p, { pawnId, hex }) {
@@ -373,6 +386,8 @@ class Game {
       if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; }
     }
     this.addLog(msg);
+    this.syncArmy(p);
+    for (const o of new Set(defenders.map(d => d.owner))) this.syncArmy(this.player(o));
   }
   routPawn(d) {
     const o = this.player(d.owner);
@@ -444,6 +459,14 @@ class Game {
     p.hand.push(id);
     this.addLog(`${p.name} toglie «${CARDS[id].name}» all'eroe e lo rimette in mano.`);
   }
+  do_disband(p, { idx }) {
+    const id = p.army[idx];
+    if (!id) fail('Truppa non valida.');
+    const hero = this.hero(p);
+    p.army.splice(idx, 1); p.hand.push(id);
+    if (hero) hero.troops = Math.max(0, hero.troops - CARDS[id].troops);
+    this.addLog(`${p.name} congeda «${CARDS[id].name}» dall'esercito (torna in mano).`);
+  }
   applyGains(p, c) {
     const out = [];
     if (c.gKoku) { p.koku += c.gKoku; out.push(`+${c.gKoku} koku`); }
@@ -464,8 +487,11 @@ class Game {
       return;
     }
     if (c.type === 'truppa') {
-      const pawn = this.myPawn(p, pawnId);
+      const pawn = this.hero(p);
+      if (!pawn) fail('Il tuo eroe non è sul campo.');
+      if (p.army.length >= this.armySlots()) fail('L\'esercito è al completo (8 carte truppa): congeda prima una truppa.');
       this.takeFromHand(p, idx);
+      p.army.push(id);
       pawn.troops += c.troops;
       const out = [`+${c.troops} truppe`, ...this.applyGains(p, c)];
       if (c.ready && pawn.moved) { pawn.moved = false; out.push('la pedina può muovere di nuovo'); }
@@ -475,8 +501,7 @@ class Game {
         for (const h of HEX[pawn.hex].adj) { const t = this.terr[h]; if (HEX[h].land && t.owner !== p.token && t.garrison > 0) { t.garrison = Math.max(0, t.garrison - c.sabotage); n++; } }
         out.push(`sabota ${n} guarnigion${n === 1 ? 'e' : 'i'}`);
       }
-      this.recycle(id);
-      this.addLog(`«${c.name}» si unisce a ${this.pawnName(p, pawn)}: ${out.join(', ')}.`);
+      this.addLog(`«${c.name}» entra nell'esercito di ${this.pawnName(p, pawn)}: ${out.join(', ')}.`);
       return;
     }
     this.takeFromHand(p, idx);
@@ -549,7 +574,7 @@ class Game {
       token: p.token === me ? p.token : undefined, id: this.players.indexOf(p), name: p.name, faction: p.faction, connected: p.connected,
       host: p.token === this.hostToken, me: p.token === me, ai: !!p.ai,
       koku: p.koku, prestige: p.prestige, ap: p.ap, territories: own.length, castles: own.filter(i => this.terr[i].castle).length,
-      equip: p.equip, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
+      equip: p.equip, army: p.army, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
     };
   }
   view(me) {

@@ -12,7 +12,7 @@ function aiStep(g, p, HEX, MAP) {
   // 1) carte: arruola truppe sull'eroe, equipaggia, usa tattiche e tesori (senza azioni)
   for (let i = 0; i < p.hand.length; i++) {
     const c = CARDS[p.hand[i]];
-    if (c.type === 'truppa' && hero) { if (tryAct({ type: 'play', idx: i, pawnId: hero.id })) return true; }
+    if (c.type === 'truppa' && hero && p.army.length < 8) { if (tryAct({ type: 'play', idx: i })) return true; }
     else if ((c.type === 'equip' || c.equip) && p.equip.length < g.heroSlots(p)) { if (tryAct({ type: 'play', idx: i })) return true; }
     else if (c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)) {
       if (c.effect === 'freeSubmit' && !g.terr.some((t, h) => t.owner === null && HEX[h].land && p.explored.has(h))) continue;

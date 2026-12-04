@@ -362,3 +362,42 @@ body.tray-closed #zoomCtl { bottom: 46px; }
 #side > * { flex-shrink: 0; }
 #side > .pane { flex: 1 0 220px; }
 .pawn-tag button { white-space: nowrap; padding: 2px 8px; }
+
+/* =====================================================================
+   v3: pannello carte basso in alto — mano, esercito (8), speciali (5), azioni
+   ===================================================================== */
+#topbar { height: 50px; padding: 0 14px; }
+#cardBar { position: absolute; top: 50px; left: 0; right: var(--side); z-index: 6; display: flex; align-items: flex-start; gap: 0;
+  background: linear-gradient(180deg, #0f1724f2, #0a1019e6); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px #0008; padding: 6px 34px 8px 10px; transition: transform .25s; }
+body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
+.cb-group { display: flex; flex-direction: column; gap: 4px; padding: 0 10px; border-right: 1px solid var(--line); min-width: 0; }
+.cb-group:last-of-type { border-right: none; }
+.cb-hand, .cb-actions { flex: 1 1 0; }
+.cb-label { font-family: var(--brush); color: var(--gold); font-size: 12px; letter-spacing: 1px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.cb-label small { font-family: 'Shippori Mincho', serif; color: var(--dim); letter-spacing: 0; }
+.cb-label small.over { color: #ff8a73; }
+.cb-label b { background: var(--red); color: #fff; border-radius: 8px; padding: 0 5px; font-size: 10px; font-weight: normal; font-family: 'Shippori Mincho', serif; }
+.cb-label b:empty { display: none; }
+.minis { display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 4px 6px; min-height: 86px; align-items: flex-start; }
+.minis::-webkit-scrollbar { height: 4px; } .minis::-webkit-scrollbar-thumb { background: #c9a13b55; border-radius: 2px; }
+.minis .card { --w: 50px; flex: none; padding: 3px; border-width: 1px; cursor: pointer; }
+.minis .card .face { padding-top: 0; justify-content: center; }
+.minis .card .nm, .minis .card .stats, .minis .card .tx, .minis .card .fl, .minis .card .cbar, .minis .card .seal, .minis .card .badge2 { display: none; }
+.minis .card .art, .minis .card.has-art .art { height: 100%; margin: 0; flex: 1; }
+.minis .card .art .kj { font-size: 24px; } .minis .card .art .kj.long { font-size: 17px; }
+.minis .card .art svg:not(.unit-art) { width: 40px; height: 40px; }
+.minis .card .badge { width: 17px; height: 17px; font-size: 10px; top: -5px; left: -5px; border-width: 1px; }
+.minis .card:hover { transform: translateY(2px) scale(1.06); }
+.minis .card[data-troops]::after { content: attr(data-troops); }
+.slot.mini { width: 50px; height: 81px; flex: none; border-radius: 6px; font-size: 18px; display: grid; place-items: center; color: #c9a13b40; border: 1px dashed var(--line); }
+.minis .none { color: var(--dim); font-style: italic; font-size: 12px; padding: 30px 4px; white-space: nowrap; }
+#trayToggle { position: absolute; right: 6px; bottom: 4px; width: 24px; height: 22px; padding: 0; background: transparent; color: var(--gold); border: 1px solid var(--line); border-radius: 4px; font-size: 12px; }
+#cardMenu { position: fixed; z-index: 50; min-width: 210px; background: linear-gradient(180deg, #1c2739, #0f1724); border: 1px solid var(--gold); border-radius: 8px; padding: 6px; box-shadow: 0 12px 30px #000c; display: flex; flex-direction: column; gap: 3px; color: var(--txt); }
+#cardMenu .cm-title { font-family: var(--brush); color: var(--gold); padding: 3px 6px 6px; border-bottom: 1px solid var(--line); margin-bottom: 3px; }
+#cardMenu button { text-align: left; background: transparent; border: none; color: var(--txt); padding: 6px 8px; border-radius: 4px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+#cardMenu button span { font-family: var(--brush); color: var(--gold); width: 18px; }
+#cardMenu button:hover { background: #a8261c; } #cardMenu button:hover span { color: #fff; }
+#zoomCtl, body.tray-closed #zoomCtl { bottom: 14px; }
+#cardBar .minis .card, #cardBar #hand .card { --w: 50px; }
+#cardBar #hand .card:hover, #cardBar .minis .card:hover { transform: translateY(2px) scale(1.06); }
+#cardBar .handwrap, #cardBar #hand { padding-top: 4px; margin-top: 0; }

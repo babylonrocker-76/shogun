@@ -114,7 +114,7 @@ function applyView() {
 }
 function centerOn(hexId, k) {
   const h = MAP.hexes[hexId], W = innerWidth - SIDE, H = innerHeight;
-  view.k = k; view.x = W / 2 - h.x * k; view.y = H / 2 - h.y * k; applyView();
+  view.k = k; view.x = W / 2 - h.x * k; view.y = (H + 170) / 2 - h.y * k; applyView();
 }
 function zoomAt(f, cx, cy) {
   const k = Math.min(6, Math.max(0.25, view.k * f)); f = k / view.k;
@@ -221,7 +221,7 @@ function onPawnClick(pw) {
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
 let tab = 'market', lastLogLen = 0;
-$('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); };
+$('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); $('#trayToggle').textContent = document.body.classList.contains('tray-closed') ? '▾' : '▴'; };
 $('#rivalsToggle').onclick = () => { document.body.classList.toggle('rivals-closed'); };
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
 function setTab(t) {
@@ -349,43 +349,54 @@ function showPreview(id, src) {
   const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id, { noPreview: true }));
   const r = src.getBoundingClientRect();
   p.style.display = 'block';
-  if (src.closest('#handTray')) { p.style.right = 'auto'; p.style.left = Math.max(10, Math.min(innerWidth - SIDE - 260, r.left + r.width / 2 - 115)) + 'px'; p.style.top = Math.max(10, r.top - 390) + 'px'; }
+  if (src.closest('#cardBar')) { p.style.right = 'auto'; p.style.left = Math.max(10, Math.min(innerWidth - SIDE - 250, r.left + r.width / 2 - 115)) + 'px'; p.style.top = (r.bottom + 10) + 'px'; }
   else { p.style.left = 'auto'; p.style.right = ''; p.style.top = Math.max(10, Math.min(innerHeight - 390, r.top - 100)) + 'px'; }
 }
 function hidePreview() { $('#cardPreview').style.display = 'none'; }
 
+const isAction = c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip);
+function slotEl(kanji, title) { return html(`<div class="slot mini" title="${title}">${kanji}</div>`); }
 function renderCards() {
-  hidePreview();
+  hidePreview(); closeMenu();
   const m = me(), mine = myTurn(), mf = FACTIONS[m.faction];
   const limit = mf.hero.handLimit || 5;
+  const hand = $('#hand'), acts = $('#actions'), army = $('#army'), eq = $('#equip');
+  hand.innerHTML = ''; acts.innerHTML = ''; army.innerHTML = ''; eq.innerHTML = '';
   $('#handCount').textContent = m.hand.length || '';
-  $('#handLimit').innerHTML = `<small>${m.hand.length}/${limit}${m.hand.length > limit ? ' · troppe! scartane' : ''}</small>`;
-  const hand = $('#hand'); hand.innerHTML = '';
+  $('#handLimit').innerHTML = `<small class="${m.hand.length > limit ? 'over' : ''}">${m.hand.length}/${limit}${m.hand.length > limit ? ' · scartane!' : ''}</small>`;
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
-    const label = c.type === 'equip' || c.equip ? 'Equipaggia' : c.type === 'truppa' ? 'Arruola' : c.type === 'tesoro' ? 'Usa' : 'Gioca';
-    const d = cardEl(id, { buttons: mine ? `<button class="cbtn play">${label}</button><button class="cbtn sec disc" title="Scarta per 1 koku">Scarta</button>` : '' });
-    if (mine) {
-      d.querySelector('.play').onclick = e => {
-        e.stopPropagation();
-        if (c.type === 'truppa' && !selPawn) return toast('Seleziona prima sulla mappa la pedina a cui aggiungere le truppe.');
-        act('play', { idx, pawnId: selPawn });
-      };
-      d.querySelector('.disc').onclick = e => { e.stopPropagation(); act('discard', { idx }); };
-    }
-    d.onclick = () => d.classList.toggle('touch');
-    hand.appendChild(d);
+    const d = cardEl(id);
+    const opts = [];
+    if (c.type === 'truppa') opts.push(['兵', 'Arruola nell\'esercito', () => act('play', { idx })]);
+    else if (c.type === 'equip' || c.equip) opts.push(['装', 'Equipaggia all\'eroe', () => act('play', { idx })]);
+    else opts.push(['策', c.type === 'tesoro' ? 'Usa il tesoro' : 'Gioca', () => act('play', { idx, pawnId: selPawn })]);
+    opts.push(['捨', 'Scarta (+1 koku)', () => act('discard', { idx })]);
+    d.onclick = e => { e.stopPropagation(); mine ? openMenu(d, c, opts) : toast('Puoi usare le carte solo nel tuo turno.'); };
+    (isAction(c) ? acts : hand).appendChild(d);
   });
-  if (!m.hand?.length) hand.innerHTML = '<div class="none">Nessuna carta: ne peschi una a ogni turno, oppure comprala al mercato.</div>';
-  const eq = $('#equip'); eq.innerHTML = '';
-  const slots = mf.hero.slots || 3;
+  if (!hand.children.length) hand.appendChild(html('<div class="none">Nessuna truppa o arma in mano</div>'));
+  if (!acts.children.length) acts.appendChild(html('<div class="none">—</div>'));
+  const armyN = 8;
+  for (let i = 0; i < armyN; i++) {
+    const id = (m.army || [])[i];
+    if (!id) { army.appendChild(slotEl('兵', 'Slot truppa libero: arruola una carta 兵 dalla mano')); continue; }
+    const d = cardEl(id);
+    d.onclick = e => { e.stopPropagation(); if (mine) openMenu(d, CARDS[id], [['帰', 'Congeda (torna in mano, −' + CARDS[id].troops + ' truppe)', () => act('disband', { idx: i })]]); };
+    army.appendChild(d);
+  }
+  const tot = (m.army || []).reduce((s, id) => s + CARDS[id].troops, 0);
+  $('#armyCount').innerHTML = `<small>${(m.army || []).length}/8 · 兵 ${tot}</small>`;
+  const slots = mf.hero.slots || 5;
   for (let i = 0; i < slots; i++) {
     const id = m.equip[i];
-    if (!id) { eq.appendChild(html('<div class="slot" title="Slot libero: equipaggia una carta 装">空</div>')); continue; }
-    const d = cardEl(id, { buttons: mine ? '<button class="cbtn sec">Rimuovi</button>' : '' });
-    if (mine) d.querySelector('button').onclick = e => { e.stopPropagation(); act('unequip', { idx: i }); };
+    if (!id) { eq.appendChild(slotEl('装', 'Slot speciale libero: equipaggia un\'arma, un\'armatura o un tesoro')); continue; }
+    const d = cardEl(id);
+    d.onclick = e => { e.stopPropagation(); if (mine) openMenu(d, CARDS[id], [['帰', 'Togli (torna in mano)', () => act('unequip', { idx: i })]]); };
     eq.appendChild(d);
   }
+  $('#equipCount').innerHTML = `<small>${m.equip.length}/${slots}</small>`;
+  // mercato nella barra laterale
   const mk = $('#market'); mk.innerHTML = '';
   S.market.forEach((id, idx) => {
     const cost = S.cardCosts ? S.cardCosts[idx] : CARDS[id].cost;
@@ -396,6 +407,20 @@ function renderCards() {
     mk.appendChild(d);
   });
 }
+function openMenu(anchor, c, opts) {
+  hidePreview();
+  const menu = $('#cardMenu'); menu.innerHTML = `<div class="cm-title">${c.name}</div>`;
+  for (const [k, label, fn] of opts) {
+    const b = html(`<button><span>${k}</span>${label}</button>`);
+    b.onclick = e => { e.stopPropagation(); closeMenu(); fn(); };
+    menu.appendChild(b);
+  }
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = Math.min(innerWidth - SIDE - 230, r.left) + 'px'; menu.style.top = (r.bottom + 8) + 'px';
+  menu.classList.remove('hidden');
+}
+function closeMenu() { $('#cardMenu').classList.add('hidden'); }
+addEventListener('click', closeMenu);
 
 // ---------- scambi ----------
 const tradeSel = new Set();

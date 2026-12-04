@@ -5,7 +5,7 @@ const FACTIONS = {
     name: 'Clan Kurogane', motto: 'Il ferro non si piega', color: '#7b8a99', mon: '鉄',
     home: [137.9, 36.3], // Shinano
     desc: 'Maestri forgiatori delle montagne. +1 difesa in ogni battaglia; le carte Equipaggiamento costano 2 koku in meno.',
-    hero: { name: 'Tetsuo il Forgiatore', power: 2, slots: 4, desc: 'Può equipaggiare 4 carte invece di 3.' },
+    hero: { name: 'Tetsuo il Forgiatore', power: 2, slots: 6, desc: 'Ha 6 slot per carte speciali invece di 5.' },
   },
   hayabusa: {
     name: 'Clan Hayabusa', motto: 'Più veloci del vento', color: '#c0392b', mon: '隼',
