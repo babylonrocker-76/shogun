@@ -60,6 +60,23 @@ class Game {
     this.winner = null;
   }
 
+  // ---------- salvataggio ----------
+  // Stato completo e serializzabile in JSON (i Set diventano array); onChange e connessioni non si salvano.
+  toJSON() {
+    const keys = ['code', 'tutorial', 'phase', 'hostToken', 'log', 'pawns', 'nextPawnId', 'round', 'turnIdx', 'winner', 'terr', 'deck', 'discard', 'market', 'ninja', 'offers'];
+    const o = Object.fromEntries(keys.map(k => [k, this[k]]));
+    o.players = this.players.map(p => ({ ...p, connected: false, explored: [...p.explored] }));
+    return o;
+  }
+  static fromJSON(o) {
+    const g = new Game(o.code);
+    Object.assign(g, o);
+    g.players = o.players.map(p => ({ ...p, connected: !!p.ai, explored: new Set(p.explored) }));
+    return g;
+  }
+  // Riprende la partita dopo il caricamento: se tocca a un clan dell'IA, riparte a giocare.
+  resume() { const p = this.current(); if (this.phase === 'playing' && p?.ai) this.scheduleAI(p); }
+
   // ---------- lobby ----------
   addPlayer(token, name) {
     let p = this.players.find(x => x.token === token);

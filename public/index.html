@@ -25,6 +25,7 @@
       <button id="btnCreate" class="big-btn red"><span class="bk">陣</span><span>Crea una nuova stanza<small>da 1 a 4 giocatori, gli altri clan all'IA</small></span></button>
       <button id="btnTutorial" class="big-btn ink"><span class="bk">道</span><span>Partita guidata<small>impara a giocare passo per passo</small></span></button>
       <div class="join-row"><input id="code" maxlength="5" placeholder="CODICE"><button id="btnJoin" class="gold-btn">Entra</button></div>
+      <div id="savesBox" class="hidden"><div class="rooms-head"><span>Partite salvate</span></div><ul id="saves"></ul></div>
       <div class="rooms-head"><span>Stanze aperte</span></div>
       <ul id="rooms"></ul>
       <a href="carte.html" target="_blank" class="compendio"><span class="bk">巻</span> Compendio di tutte le carte</a>
@@ -79,6 +80,7 @@
     <span class="logo">将軍</span>
     <span id="turnInfo"></span>
     <span id="myRes"></span>
+    <button id="btnSave" title="Salva la partita e torna alla schermata iniziale: si riprende da «Partite salvate»">💾 Salva ed esci</button>
     <button id="btnEnd" class="primary">Fine turno</button>
   </header>
 

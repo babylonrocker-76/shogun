@@ -20,7 +20,7 @@ const persist = () => localStorage.setItem('shogun', JSON.stringify(saved));
 socket.on('toast', toast);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 
-socket.on('static', d => { MAP = d.map; FACTIONS = d.factions; CARDS = d.cards; buildBoard(); renderHomeMons(); if (S) render(); });
+socket.on('static', d => { MAP = d.map; FACTIONS = d.factions; CARDS = d.cards; buildBoard(); renderHomeMons(); socket.emit('saves'); if (S) render(); });
 function renderHomeMons() {
   $('#homeMons').innerHTML = Object.values(FACTIONS).map(f => `<span class="hm" style="--clan:${f.color}" title="${f.name}">${f.mon}</span>`).join('') + '<span class="hm ninja" title="Kage no Kuni, la nazione ninja">忍</span>';
 }
@@ -41,6 +41,33 @@ socket.on('state', st => {
   saved.code = st ? st.code : null; persist();
   render();
 });
+
+// ---------- partite salvate ----------
+const twoClick = (btn, label, fn) => {
+  const reset = () => { delete btn.dataset.armed; btn.innerHTML = btn.dataset.old; btn.classList.remove('armed'); };
+  if (btn.dataset.armed) { reset(); return fn(); }
+  btn.dataset.old = btn.innerHTML; btn.dataset.armed = 1; btn.innerHTML = label; btn.classList.add('armed');
+  setTimeout(() => { if (btn.dataset.armed) reset(); }, 3500);
+};
+socket.on('saves', list => {
+  const ul = $('#saves'); ul.innerHTML = '';
+  $('#savesBox').classList.toggle('hidden', !list.length);
+  for (const sv of list) {
+    const mine = sv.players.find(p => p.me), mf = FACTIONS?.[mine.faction];
+    const others = sv.players.filter(p => !p.me && !p.ai).map(p => esc(p.name));
+    const when = new Date(sv.savedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const li = html(`<li class="save" title="Riprendi la partita">
+      <span class="sm" style="--clan:${mf ? mf.color : '#555'}">${mf ? mf.mon : '?'}</span>
+      <span class="rp"><b>${sv.tutorial ? 'Partita guidata' : mf ? mf.name : ''}</b> · round ${sv.round}${sv.live ? ' · <span class="live">in corso</span>' : ''}<br><small>${when}${others.length ? ' · con ' + others.join(', ') : ' · contro l\'IA'}</small></span>
+      <button class="sv-del" title="Elimina il salvataggio">✕</button></li>`);
+    li.onclick = () => socket.emit('resume', { code: sv.code });
+    const del = li.querySelector('.sv-del');
+    if (sv.live) del.remove();
+    else del.onclick = e => { e.stopPropagation(); twoClick(del, 'Elimina?', () => socket.emit('deleteSave', { code: sv.code })); };
+    ul.appendChild(li);
+  }
+});
+$('#btnSave').onclick = () => twoClick($('#btnSave'), '💾 Confermi? La partita si chiude per tutti', () => socket.emit('saveExit'));
 
 const myName = () => { const n = $('#name').value.trim() || 'Daimyo'; saved.name = n; persist(); return n; };
 $('#btnCreate').onclick = () => socket.emit('create', { name: myName() });
@@ -253,6 +280,7 @@ function renderGame() {
   $('#turnInfo').innerHTML = S.phase === 'ended' ? 'Partita conclusa' : `Round <b>${S.round}</b>/${S.maxRounds} · ${myTurn() ? '<b style="color:#ffd76a">È il tuo turno</b>' : `turno di <b style="color:${FACTIONS[cur.faction].color};background:#efe3c8;padding:0 6px;border-radius:3px">${esc(cur.name)}</b>`}`;
   $('#myRes').innerHTML = '';
   $('#btnEnd').disabled = !myTurn();
+  $('#btnSave').style.display = S.phase === 'playing' ? '' : 'none';
 
   // il mio clan
   const lant = Array.from({ length: Math.max(3, m.ap) }, (_, i) => `<span class="lantern ${myTurn() && i < m.ap ? 'on' : ''}"></span>`).join('');

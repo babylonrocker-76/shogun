@@ -6,3 +6,8 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    volumes:
+      - shogun-saves:/app/saves   # partite salvate, sopravvivono a riavvii e ricostruzioni
+
+volumes:
+  shogun-saves:
