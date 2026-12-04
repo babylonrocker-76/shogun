@@ -292,7 +292,7 @@ function setTab(t) {
   tab = t;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === t);
   for (const p of document.querySelectorAll('.pane')) p.classList.toggle('hidden', p.id !== 'pane-' + t);
-  if (t === 'log') { $('#logDot').textContent = ''; lastLogLen = S?.log.length || 0; const pl = $('#pane-log'); pl.scrollTop = pl.scrollHeight; }
+  if (t === 'log') { $('#logDot').textContent = ''; lastLogLen = S?.log.length || 0; }
 }
 const monEl = (f, extra = '') => `<span class="mon" style="--clan:${f.color}" ${extra}>${f.mon}</span>`;
 
@@ -327,12 +327,12 @@ function renderGame() {
   renderSelection();
   renderCards();
   // cronache
-  const pl = $('#pane-log'); const atBottom = pl.scrollHeight - pl.scrollTop - pl.clientHeight < 40;
-  $('#log').innerHTML = S.log.map(l => {
+  // dal più recente (in cima) al più vecchio
+  $('#log').innerHTML = [...S.log].reverse().map(l => {
     const cls = l.msg.startsWith('—') ? 'turnline' : l.msg.startsWith('⚔') ? 'battle' : l.msg.startsWith('💬') ? 'chatline' : l.msg.includes('SHOGUN') || l.msg.includes('Shogun!') ? 'shogun' : '';
     return `<div class="${cls}">${esc(l.msg.replace(/^— /, ''))}</div>`;
   }).join('');
-  if (tab === 'log') { if (atBottom) pl.scrollTop = pl.scrollHeight; lastLogLen = S.log.length; }
+  if (tab === 'log') lastLogLen = S.log.length;
   else { const n = S.log.length - lastLogLen; $('#logDot').textContent = n > 0 ? Math.min(n, 99) : ''; }
 
   if (typeof tutorUpdate === 'function') tutorUpdate();
