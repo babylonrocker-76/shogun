@@ -9,7 +9,7 @@ function matchupHTML(c) {
   if (!c.unit) return '';
   const k = (list, cls) => list.map(u => `<b class="${cls}" title="${UNIT_SHORT[u]}">${UNIT_KJ[u]}</b>`).join('');
   const s = c.strong || [], w = c.weak || [];
-  return `<div class="mu" title="${s.length ? 'Forte contro: ' + s.map(u => UNIT_SHORT[u]).join(', ') + ' (+2 forza). ' : ''}${w.length ? 'Debole contro: ' + w.map(u => UNIT_SHORT[u]).join(', ') + ' (il nemico prende +2).' : ''}">${s.length ? `<span class="mu-s">▲${k(s, 's')}</span>` : ''}${w.length ? `<span class="mu-w">▼${k(w, 'w')}</span>` : ''}</div>`;
+  return `<div class="mu" title="${s.length ? 'Forte contro: ' + s.map(u => UNIT_SHORT[u]).join(', ') + ' (+1 forza). ' : ''}${w.length ? 'Debole contro: ' + w.map(u => UNIT_SHORT[u]).join(', ') + ' (−1 forza).' : ''}">${s.length ? `<span class="mu-s">▲${k(s, 's')}</span>` : ''}${w.length ? `<span class="mu-w">▼${k(w, 'w')}</span>` : ''}</div>`;
 }
 function cardStats(c) {
   const st = [];

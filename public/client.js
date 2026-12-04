@@ -225,16 +225,21 @@ function renderMap() {
 
   });
   // alone colorato dei domini di ogni clan: solo lungo il contorno esterno, sfumato verso l'esterno
-  const halo = $('#haloLayer'), cut = $('#haloCut'); halo.innerHTML = ''; cut.innerHTML = ''; const lines = $('#domLines'); lines.innerHTML = '';
+  const halo = $('#haloLayer'), cut = $('#haloCut'); halo.innerHTML = ''; cut.innerHTML = ''; const lines = $('#domLines'); lines.innerHTML = ''; const shadeG = el('g', {}, lines), bandG = el('g', {}, lines);
   const ownerOf = new Map(S.domains || []);
   const byOwner = {};
   for (const [h, o] of S.domains || []) (byOwner[o] ||= []).push(h);
-  const R = MAP.R, vtx = (h, i) => { const a = Math.PI / 180 * (60 * i - 30); return [h.x + R * Math.cos(a), h.y + R * Math.sin(a)]; };
+  const R = MAP.R, vtx = (h, i, r = R) => { const a = Math.PI / 180 * (60 * i - 30); return [h.x + r * Math.cos(a), h.y + r * Math.sin(a)]; };
+  // il bordo netto è spostato verso l'interno: dove due clan confinano si vedono due fasce affiancate, una per colore
+  const BAND = 3.2;
   for (const [o, list] of Object.entries(byOwner)) {
     let d = '';
+    // il bordo netto è ritagliato dentro i domini del clan: dove due clan confinano restano due fasce affiancate
+    const clip = el('clipPath', { id: 'dom-clip-' + o }, lines);
     for (const id of list) {
       const h = MAP.hexes[id];
       el('polygon', { points: hexPoints(h.x, h.y, R + 0.6) }, cut);
+      el('polygon', { points: hexPoints(h.x, h.y, R + 0.05) }, clip);
       // lato i (tra i vertici i e i+1) confina con l'esagono nella direzione 60*i gradi
       const side = Array(6).fill(null);
       for (const n of h.adj) { const m = MAP.hexes[n]; const ang = Math.atan2(m.y - h.y, m.x - h.x) * 180 / Math.PI; side[((Math.round(ang / 60) % 6) + 6) % 6] = n; }
@@ -247,7 +252,8 @@ function renderMap() {
     const c = colorOf(+o);
     el('path', { d, stroke: c, 'stroke-width': 26, 'stroke-linecap': 'round', fill: 'none', opacity: 0.55, filter: 'url(#halo)' }, halo);
     el('path', { d, stroke: c, 'stroke-width': 7, 'stroke-linecap': 'round', fill: 'none', opacity: 0.8 }, halo);
-    el('path', { d, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', 'stroke-opacity': 0.95 }, lines);
+    el('path', { d, stroke: '#000a', 'stroke-width': BAND * 2 + 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none', 'clip-path': `url(#dom-clip-${o})` }, shadeG);
+    el('path', { d, stroke: c, 'stroke-width': BAND * 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none', 'clip-path': `url(#dom-clip-${o})` }, bandG);
   }
   // pedine
   const pl = $('#pawnLayer'); pl.innerHTML = '';

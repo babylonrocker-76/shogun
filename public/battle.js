@@ -24,9 +24,18 @@
   // ogni voce di forza diventa un gettone con un'icona; il nome completo è nel tooltip
   const ICON = l => /^(Truppe|Armata)/.test(l) ? '兵' : /^Eroe/.test(l) ? '英' : /^Guarnigione/.test(l) ? '守' : /^Guerrieri ombra/.test(l) ? '忍'
     : /^Castello/.test(l) ? '城' : /^Tattica/.test(l) ? '策' : /^Re delle Maree/.test(l) ? '波' : /^Furia/.test(l) ? '熊' : /^Il ferro/.test(l) ? '鉄' : '装';
+  // etichetta breve e leggibile per ogni voce di forza
+  const short = l => l.replace(/ \((attacco|difesa) \d+\)$/, '').replace(/^Eroe: .*/, 'Eroe').replace(/^Guarnigione: /, '').replace(/^Fanteria leggera ashigaru/, 'Ashigaru').replace(/^Fanteria pesante con naginata/, 'Naginata')
+    .replace(/^Truppe senza carta/, 'Truppe').replace(/^Truppe dell'armata/, 'Truppe').replace(/^Truppe al riparo delle mura.*/, 'Riparo +50%').replace(/^Mura del castello/, 'Mura').replace(/^Terreno: /, '')
+    .replace(/^Tattica e sorpresa/, 'Tattica').replace(/^Il ferro non si piega.*/, 'Kurogane').replace(/^Re delle Maree: costa/, 'Costa').replace(/^Furia Onikuma/, 'Furia');
+  const kindOf = (l, v, ic) => v < 0 || ic === '弱' ? 'malus' : ic === '利' ? 'bonus' : ic === '城' || ic === '壁' || ic === '地' ? 'wall' : 'base';
   function tokens(ls) {
-    if (!ls.length) return '<span class="bt-tok zero" title="Nessuna difesa"><i>無</i>0</span>';
-    return ls.map(([l, v, ic]) => `<span class="bt-tok ${v ? '' : 'zero'} ${ic === '利' ? 'adv' : ic === '城' || ic === '壁' ? 'wall' : ''}" title="${esc(l)}: ${v > 0 ? '+' : ''}${v}"><i>${ic || ICON(l)}</i>${v}</span>`).join('');
+    if (!ls.length) return '<div class="bt-group"><span class="bt-tok zero" title="Nessuna difesa"><i>無</i><em>nessuno</em><b>0</b></span></div>';
+    const groups = { base: [], wall: [], bonus: [], malus: [] };
+    for (const [l, v, ic] of ls) groups[kindOf(l, v, ic)].push([l, v, ic]);
+    const title = { base: 'Forze', wall: 'Difese', bonus: '▲ Vantaggi', malus: '▼ Svantaggi' };
+    return Object.entries(groups).filter(([, g]) => g.length).map(([k, g]) => `<div class="bt-group ${k}"><span class="bt-gt">${title[k]}</span>${g.map(([l, v, ic]) =>
+      `<span class="bt-tok ${k}" title="${esc(l)}: ${v > 0 ? '+' : ''}${v}"><i>${ic || ICON(l)}</i><em>${esc(k === 'bonus' || k === 'malus' ? l.replace(/^[▲▼] /, '').replace(' forte contro ', ' › ').replace(' debole contro ', ' ‹ ') : short(l))}</em><b>${v > 0 && k !== 'base' ? '+' : ''}${v}</b></span>`).join('')}</div>`).join('');
   }
   function cardsTip(u) { return [...(u.army || []), ...(u.equip || [])].map(id => CARDS[id]?.name).filter(Boolean).join(', '); }
   function badge(i, hero, kind) {
@@ -49,7 +58,7 @@
     return `<div class="bt-half ${who} ${won ? 'won' : 'lost'}" style="--clan:${color}" data-mon="${kj}">
       <div class="bt-id">${mon}<div><div class="bt-name">${name}</div><div class="bt-unit" ${tip ? `title="Al seguito: ${esc(tip)}"` : ''}>${unit}${tip ? ' · 🎴' + units.reduce((x, u) => x + u.army.length + u.equip.length, 0) : ''}</div></div></div>
       <div class="bt-tokens">${tokens(s.lines)}</div>
-      <div class="bt-score"><span class="f" title="Forza">${s.total}</span><span class="plus">+</span><span class="die" data-final="${s.die}">🎲</span><span class="plus">=</span><span class="tot">${s.sum}</span></div>
+      <div class="bt-force"><span>Forza</span><b>${s.total}</b></div>
       <div class="bt-fallen">${(s.fallen || []).length ? '✝ ' + s.fallen.map(esc).join(', ') : ''}</div>
     </div>`;
   }
@@ -87,24 +96,40 @@
     box.innerHTML = `<div class="bt">
       <div class="bt-top"><span class="kj">合戦</span><b>${esc(b.hexName)}</b><span>${TERR_KJ[b.terrain] || ''} ${esc(b.terrain)}${b.capital ? ' · capitale' : ''} · round ${b.round}</span></div>
       <div class="bt-arena">${side(b, 'att')}
-        <div class="bt-mid"><div class="bt-arrow">攻 ➜ 守</div><div class="bt-seal ${cls}" data-kj="${kj}">対</div><div class="bt-verdict ${cls}">${title}</div></div>
+        <div class="bt-mid"><div class="bt-seal ${cls}" data-kj="${kj}">対</div><div class="bt-scoreboard"><b class="sa">0</b><span>–</span><b class="sd">0</b></div><div class="bt-verdict ${cls}">${title}</div></div>
         ${side(b, 'def')}</div>
+      <div class="bt-rounds">${[0, 1, 2].map(k => { const r = (b.rounds || [])[k]; return r ? `<div class="bt-round" data-k="${k}" data-w="${r.w}"><span class="rn">${k + 1}° assalto</span><span class="ra"><span class="die" data-final="${r.a}">🎲</span><b>${r.A}</b></span><span class="vs">vs</span><span class="rd"><b>${r.D}</b><span class="die" data-final="${r.d}">🎲</span></span></div>` : `<div class="bt-round skip"><span class="rn">${k + 1}° assalto</span><span class="na">non necessario</span></div>`; }).join('')}</div>
       <div class="bt-bottom"><div class="bt-spoils">${spoils(b)}${notes ? `<div class="bt-note">${notes}</div>` : ''}</div>
         ${queue.length ? `<small>+${queue.length}</small>` : ''}<button class="primary" id="btOk">${queue.length ? 'Avanti' : 'Continua'}</button></div>
     </div>`;
     box.classList.remove('hidden', 'done');
-    const dice = [...box.querySelectorAll('.die')];
-    let k = 0;
-    const spin = setInterval(() => { dice.forEach(d => { d.textContent = DIE[1 + Math.floor(Math.random() * 6)]; }); if (++k % 3 === 0) sfx('dice'); }, 70);
-    const reveal = () => {
+    const rws = [...box.querySelectorAll('.bt-round:not(.skip)')];
+    let k = 0, ri = 0, sa = 0, sd = 0, spin = null, t = null, finished = false;
+    const roll = () => {
+      const row = rws[ri]; if (!row) return reveal();
+      row.classList.add('rolling');
+      const dice = [...row.querySelectorAll('.die')];
+      spin = setInterval(() => { dice.forEach(d => { d.textContent = DIE[1 + Math.floor(Math.random() * 6)]; }); if (++k % 3 === 0) sfx('dice'); }, 70);
+      t = setTimeout(() => { settle(row); ri++; t = setTimeout(roll, 350); }, 800);
+    };
+    const settle = row => {
       clearInterval(spin);
-      dice.forEach(d => { d.textContent = DIE[d.dataset.final]; d.title = 'Dado: ' + d.dataset.final; });
+      row.querySelectorAll('.die').forEach(d => { d.textContent = DIE[d.dataset.final]; });
+      row.classList.remove('rolling'); row.classList.add('done', row.dataset.w);
+      if (row.dataset.w === 'att') sa++; else sd++;
+      box.querySelector('.sa').textContent = sa; box.querySelector('.sd').textContent = sd;
+      sfx('endturn');
+    };
+    const reveal = () => {
+      if (finished) return; finished = true;
+      clearInterval(spin); clearTimeout(t);
+      rws.forEach(r => { if (!r.classList.contains('done')) settle(r); });
       const seal = box.querySelector('.bt-seal'); seal.textContent = seal.dataset.kj;
       box.classList.add('done');
       sfx(cls === 'win' ? 'victory' : 'defeat');
       if (hasLoot) setTimeout(() => sfx('loot'), 900);
     };
-    const t = setTimeout(reveal, 1300);
-    box.querySelector('#btOk').onclick = () => { if (!box.classList.contains('done')) { clearTimeout(t); reveal(); return; } box.classList.add('hidden'); next(); };
+    t = setTimeout(roll, 350);
+    box.querySelector('#btOk').onclick = () => { if (!box.classList.contains('done')) { reveal(); return; } box.classList.add('hidden'); next(); };
   }
 })();

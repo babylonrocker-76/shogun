@@ -34,7 +34,7 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Esplora | esagono adiacente alla pedina | rivela; evento: tesoro, koku, carta, imboscata ninja; +1 prestigio al primo esploratore |
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
-| Conquista | adiacente alla pedina | attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
+| Conquista | adiacente alla pedina | al meglio di 3 assalti: attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
 | Recluta | tuo territorio con castello, 3 koku | +2 truppe (o nuova armata, max 4 pedine) |
 | Castello | tuo territorio, 6 koku | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
 
@@ -74,8 +74,10 @@ Accetta gli scambi solo se ci guadagna.
 | Wu jen, il mago | 1 | 3 | 3 | Samurai, Samurai a cavallo | Ninja, Shinobi, Sōhei |
 | Monaci guerrieri sōhei | 2 | 3 | 3 | Wu jen, Ninja, Shinobi | Rōnin |
 
-- **Vantaggio**: ogni carta che è forte ▲ contro almeno un tipo schierato dal nemico (carte dell'eroe avversario o tipo della guarnigione) aggiunge **+2**. Vale per entrambe le parti.
-- **Castello**: +3 di mura e +50% (arrotondato per eccesso) alla forza di guarnigione e truppe in difesa. La cavalleria non ha vantaggi contro un castello.
+- **Al meglio di 3 assalti**: in ogni assalto ciascuna parte tira un d6 e lo somma alla propria forza; vince l'assalto chi ha il totale più alto (il pareggio va al difensore). Vince la battaglia chi si aggiudica 2 assalti.
+- **Esiti**: attaccante vince 2-0 = nessuna perdita; 2-1 = perde 1 truppa. Attaccante perde 0-2 = 2 truppe, 1-2 = 1 truppa (+1 se la difesa supera l'attacco di 5 o più); il difensore perde 1 truppa per ogni assalto perso.
+- **Vantaggi e svantaggi**: ogni carta forte ▲ contro almeno un tipo schierato dal nemico (carte dell'eroe avversario o tipo della guarnigione) dà **+1** alla sua parte; ogni carta debole ▼ contro un tipo nemico toglie **−1** alla sua parte. Vale per entrambe le parti.
+- **Castello**: +3 di mura e +50% (arrotondato per eccesso) alla forza di guarnigione e truppe in difesa. La cavalleria non ha vantaggi contro un castello e non rende deboli i difensori del castello.
 - **Terreno**: colline e foreste +1 alla difesa, montagne +2.
 - **Guarnigioni indipendenti**: 2-4 truppe secondo il valore del territorio (+1 in montagna), di un tipo che dipende dal terreno, con un bonus: milizia +0, ashigaru/arcieri/rōnin +1, sōhei +2, samurai +3. Pianure: milizia o ashigaru; coste: milizia, rōnin o arcieri; colline: ashigaru, arcieri o samurai; foreste: arcieri, rōnin o sōhei; montagne: sōhei, arcieri o samurai. Ninja: guerrieri ombra (+2).
 - Il tipo di guarnigione si vede nel riquadro del territorio dopo averlo esplorato. Esempio: eroe iniziale (3 truppe + eroe 2 = attacco 5) contro una guarnigione mediana (difesa 6): servono truppe prima di attaccare.

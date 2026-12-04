@@ -129,7 +129,8 @@ const UNIT_CARD = {};
 for (const [id, c] of Object.entries(CARDS)) if (c.unit) UNIT_CARD[c.unit] = id;
 for (const c of Object.values(CARDS)) if (c.unit) c.weak = Object.values(CARDS).filter(o => o.unit && (o.strong || []).includes(c.unit)).map(o => o.unit);
 const CAVALRY = ['cavleggera', 'yabusame', 'samcavallo'];
-const MATCHUP_BONUS = 2;   // forza in più per ogni carta che ha il vantaggio sul nemico
+const UNIT_SHORT = { milizia: 'Milizia', fanteria: 'Ashigaru', naginata: 'Naginata', arcieri: 'Arcieri', cavleggera: 'Cav. leggera', samurai: 'Samurai', yabusame: 'Arcieri a cavallo', samcavallo: 'Samurai a cavallo', ronin: 'Rōnin', ninja: 'Ninja', shinobi: 'Shinobi', wujen: 'Wu jen', sohei: 'Sōhei' };
+const MATCHUP_BONUS = 1;   // +1 a ogni carta forte contro un tipo nemico, −1 a ogni carta debole
 // Guarnigioni dei territori indipendenti: tipo di truppa e forza in più per ogni tipo
 const GARRISON = {
   milizia: { bonus: 0 }, fanteria: { bonus: 1 }, arcieri: { bonus: 1 }, ronin: { bonus: 1 },
@@ -142,4 +143,4 @@ const GARRISON_BY_TERRAIN = {
 const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
 const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE };
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE };
