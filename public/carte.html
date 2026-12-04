@@ -25,7 +25,7 @@
 <script>
 fetch('/api/cards').then(r => r.json()).then(CARDS => {
   const groups = [
-    ['兵 Truppe', 'si arruolano su una pedina', ([, c]) => c.type === 'truppa'],
+    ['兵 Truppe', 'entrano negli 8 slot dell\'esercito dell\'eroe', ([, c]) => c.type === 'truppa'],
     ['装 Arsenale', 'si equipaggiano all\'eroe', ([, c]) => c.type === 'equip'],
     ['策 Tattiche', 'effetto immediato', ([, c]) => c.type === 'tattica'],
     ['並 Tesori comuni', 'si trovano e si comprano', ([, c]) => c.tier === 1],

@@ -66,7 +66,7 @@ Esplorare vicino a loro rischia imboscate. Chi conquista un villaggio ottiene un
 ## Carte (49 in totale, tutte visibili nel Compendio: http://localhost:3000/carte.html)
 Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte scoperte), esplorando, conquistando i villaggi ninja e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
 
-- **Truppe (13)**, con illustrazione in stile stampa giapponese; si arruolano su una pedina:
+- **Truppe (13)**, con illustrazione in stile stampa giapponese; si arruolano negli 8 slot dell'esercito dell'eroe:
   milizia (+1), fanteria leggera ashigaru (+2), fanteria pesante con naginata (+3), arcieri (+2, +2 al prossimo attacco),
   cavalleria leggera (+2, la pedina rimuove), samurai (+4), arcieri a cavallo (+3, rimuove, +2 attacco), samurai a cavallo (+5, rimuove),
   ninja (+1, esplora entro 2), rōnin (+3), shinobi (+1, −2 guarnigione ai vicini), wu jen il mago (+1, +2 prestigio, +3 attacco), monaci sōhei (+2, +1 prestigio).

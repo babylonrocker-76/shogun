@@ -3,6 +3,14 @@
 Gioco da tavolo multiplayer (1–4 giocatori, ognuno nel proprio browser) ambientato nel Giappone feudale.
 Regole e fazioni: vedi [GAME_DESIGN.md](GAME_DESIGN.md).
 
+![Schermata iniziale](docs/img/home.jpg)
+
+| Scelta del clan | In partita |
+|---|---|
+| ![Scelta del clan con i ritratti degli eroi](docs/img/clan.jpg) | ![Mappa del Giappone a esagoni, pannello carte e barra laterale](docs/img/partita.jpg) |
+| **Partita guidata** | **Compendio delle carte** |
+| ![Tutorial con suggerimenti sull'interfaccia](docs/img/tutorial.jpg) | ![Carte truppa illustrate](docs/img/carte.jpg) |
+
 ## Avvio con Docker
 ```bash
 docker compose up -d --build
