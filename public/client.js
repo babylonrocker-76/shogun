@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 const socket = io();
 let MAP, FACTIONS, CARDS, S = null;
-let selHex = null, selPawn = null;
+let selHex = null, selPawn = null, selOther = null;
 const NINJA_COLOR = '#222';
 const SIDE = 370;
 
@@ -146,8 +146,9 @@ function buildBoard() {
     return { poly, glyph, castle };
   });
   hl.onclick = e => { const id = e.target.dataset?.id; if (id != null && !dragMoved) onHexClick(+id); };
+  hl.oncontextmenu = e => { const id = e.target.dataset?.id; if (id != null) { e.preventDefault(); e.stopPropagation(); onHexOrder(+id, e); } };
   hl.onmousemove = e => { const id = e.target.dataset?.id; if (id != null) hover(e, +id); };
-  hl.onmouseleave = () => $('#hover').style.display = 'none';
+  hl.onmouseleave = () => { $('#hover').style.display = 'none'; board.dataset.cur = ''; };
 }
 function fitView() {
   const W = innerWidth, H = innerHeight;
@@ -171,6 +172,7 @@ function zoomAt(f, cx, cy) {
 const board = $('#board');
 board.addEventListener('wheel', e => { e.preventDefault(); const r = board.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 let drag = null, dragMoved = false;
+board.addEventListener('contextmenu', e => e.preventDefault());
 board.addEventListener('mousedown', e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; dragMoved = false; });
 addEventListener('mousemove', e => {
   if (!drag) return;
@@ -200,6 +202,8 @@ function hover(e, id) {
   const h = MAP.hexes[id], t = S?.territories?.[id]; if (!t) return;
   const box = $('#hover');
   box.innerHTML = !h.land ? `<b>${h.name}</b> · ${h.terrain}` : t.fog ? `<b>Terra inesplorata</b>` : `<b>${h.name}</b> · ${h.terrain}${h.capital ? ' · capitale' : ''}<br>${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · 🏯' : ''}${t.d ? ' · devastato' : ''}`;
+  const o = orderHint(id); if (o) box.innerHTML += `<div class="ord ${o.k === '戦' ? 'atk' : ''}"><span>右</span> ${o.k} ${o.label}</div>`;
+  board.dataset.cur = o ? (o.k === '戦' ? 'atk' : o.k === '探' ? 'exp' : 'mov') : '';
   box.style.display = 'block'; box.style.left = (e.clientX + 14) + 'px'; box.style.top = (e.clientY + 14) + 'px';
 }
 const ownerLabel = o => o === 'ninja' ? 'Kage no Kuni (ninja)' : o == null ? 'Indipendente' : esc(S.players[o].name);
@@ -262,7 +266,7 @@ function renderMap() {
   for (const [hex, list] of Object.entries(byHex)) list.forEach((pw, k) => {
     const h = MAP.hexes[hex], f = FACTIONS[S.players[pw.o].faction];
     const off = list.length > 1 ? (k - (list.length - 1) / 2) * 14 : 0;
-    const g = el('g', { 'data-id': pw.id, class: 'pawn' + (selPawn === pw.id ? ' sel' : '') + (pw.moved && pw.o === myIdx() && myTurn() ? ' moved' : ''), transform: `translate(${h.x + off},${h.y + 2})` }, pl);
+    const g = el('g', { 'data-id': pw.id, class: 'pawn' + (selPawn === pw.id ? ' sel' : '') + (selOther === pw.id ? ' foe-sel' : '') + (pw.moved && pw.o === myIdx() && myTurn() ? ' moved' : ''), transform: `translate(${h.x + off},${h.y + 2})` }, pl);
     if (pw.hero) el('circle', { r: 14, fill: 'url(#gold)', stroke: '#5a4100', 'stroke-width': 1.5 }, g);
     el('circle', { r: pw.hero ? 11 : 9, fill: f.color, stroke: '#111', 'stroke-width': 1.5, class: 'body' }, g);
     const tx = el('text', { fill: '#fff', 'font-size': pw.hero ? 12 : 10 }, g); tx.textContent = f.mon;
@@ -270,19 +274,40 @@ function renderMap() {
     const n = el('text', { x: 10, y: 10.5, 'font-size': 8.5, 'font-weight': 'bold' }, g); n.textContent = pw.troops;
     const title = el('title', {}, g); title.textContent = (pw.hero ? f.hero.name : 'Armata') + ` di ${S.players[pw.o].name} · ${pw.troops} truppe`;
     g.addEventListener('click', e => { if (dragMoved) return; e.stopPropagation(); onPawnClick(pw); });
+    g.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (pw.o === myIdx() && !selPawn) return onPawnClick(pw); onHexOrder(pw.hex, e); });
   });
 }
 
-function onHexClick(id) {
-  // con una pedina selezionata, un secondo click su un esagono raggiungibile già selezionato = muovi
-  if (selPawn && selHex === id && myTurn() && (S.reach?.[selPawn] || []).includes(id)) return act('move', { pawnId: selPawn, hex: id });
-  selHex = id; renderGame();
-}
+// clic sinistro = seleziona (esagono, pedina propria o altrui); clic destro = ordine alla pedina selezionata verso quel punto
+function onHexClick(id) { selHex = id; selOther = null; closeMenu(); renderGame(); }
 function onPawnClick(pw) {
-  if (pw.o === myIdx()) { selPawn = selPawn === pw.id ? null : pw.id; selHex = pw.hex; }
-  else selHex = pw.hex;
-  renderGame();
+  closeMenu();
+  if (pw.o === myIdx()) { selPawn = selPawn === pw.id ? null : pw.id; selOther = null; }
+  else selOther = selOther === pw.id ? null : pw.id;
+  selHex = pw.hex; renderGame();
 }
+function onHexOrder(id, e) {
+  closeMenu();
+  const pawn = S.pawns.find(p => p.id === selPawn);
+  const acts = hexActions(id, pawn), prim = acts.find(a => a.prim), ok = acts.filter(a => a.ok);
+  // Maiusc + clic destro, o nessun ordine di pedina possibile: menu con tutte le azioni del punto
+  if (prim && !e.shiftKey) { selHex = id; selOther = null; marker(id, prim.k); prim.fn(); return; }
+  selHex = id; selOther = null; renderGame();
+  if (!myTurn()) return toast('Non è il tuo turno.');
+  if (!ok.length) return toast(pawn ? (acts.find(a => ['戦', '探', '進'].includes(a.k))?.why || 'Nessuna azione possibile qui') : 'Seleziona prima una tua pedina con il clic sinistro, poi clic destro dove vuoi mandarla.');
+  openMenuAt(e.clientX, e.clientY, MAP.hexes[id].land && !S.territories[id].fog ? MAP.hexes[id].name : 'Ordini', ok.map(a => [a.k, `${a.label} <small>${a.sub}</small>`, a.fn]));
+}
+// segnale d'ordine sulla mappa: un anello che si allarga sull'esagono bersaglio
+function marker(id, k) {
+  const h = MAP.hexes[id], g = el('g', { class: 'order-mark ' + (k === '戦' ? 'atk' : k === '探' ? 'exp' : 'mov'), transform: `translate(${h.x},${h.y})` }, $('#pawnLayer').parentNode);
+  el('circle', { r: 16 }, g); setTimeout(() => g.remove(), 700);
+}
+// suggerimento sul cursore: cosa farebbe il clic destro
+function orderHint(id) {
+  const pawn = S?.pawns?.find(p => p.id === selPawn); if (!pawn || !myTurn()) return null;
+  return hexActions(id, pawn).find(a => a.prim) || null;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest?.('input,textarea')) { selPawn = null; selOther = null; closeMenu(); if (S) renderGame(); } });
 
 // ---------- pannelli ----------
 // ---------- pannelli ----------
@@ -313,6 +338,7 @@ const monEl = (f, extra = '') => `<span class="mon" style="--clan:${f.color}" ${
 
 function renderGame() {
   if (selPawn && !S.pawns.some(p => p.id === selPawn && p.o === myIdx())) selPawn = null;
+  if (selOther && !S.pawns.some(p => p.id === selOther)) selOther = null;
   renderMap();
   const cur = S.players[S.turn], m = me(), mf = FACTIONS[m.faction];
   $('#turnInfo').innerHTML = S.phase === 'ended' ? 'Partita conclusa' : `Round <b>${S.round}</b>/${S.maxRounds} · ${myTurn() ? '<b style="color:#ffd76a">È il tuo turno</b>' : `turno di <b style="color:${FACTIONS[cur.faction].color};background:#efe3c8;padding:0 6px;border-radius:3px">${esc(cur.name)}</b>`}`;
@@ -360,6 +386,36 @@ function renderGame() {
   }
 }
 
+// azioni possibili su un esagono con la pedina selezionata; prim = azione del clic destro
+function hexActions(id, pawn) {
+  const h = MAP.hexes[id], t = S.territories[id], m = me(), myI = myIdx(), out = [];
+  if (!t || !myTurn() || h.foreign) return out;
+  const noAp = m.ap < 1, apWhy = 'Non hai più azioni in questo turno';
+  const add = (k, label, sub, fn, ok, why) => out.push({ k, label, sub, fn, ok: !!ok, why: !ok && noAp ? apWhy : why });
+  if (pawn) {
+    const near = pawn.hex === id || h.adj.includes(pawn.hex);
+    const canMove = (S.reach?.[pawn.id] || []).includes(id);
+    if (h.land) {
+      add('戦', 'Conquista', 'battaglia', () => act('conquer', { pawnId: pawn.id, hex: id }), !t.fog && pawn.hex !== id && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === id && x.o !== myI)) && !noAp, 'Serve un territorio nemico o indipendente adiacente alla pedina');
+      add('探', 'Esplora', '1 azione', () => act('explore', { pawnId: pawn.id, hex: id }), near && t.fog && !noAp, !t.fog ? 'Già esplorato' : 'La pedina deve essere adiacente');
+    }
+    add('進', 'Muovi', '1 azione', () => act('move', { pawnId: pawn.id, hex: id }), canMove && !noAp, pawn.moved ? 'La pedina ha già marciato' : 'Esagono non raggiungibile (quelli raggiungibili sono tratteggiati in giallo)');
+    if (h.land) add('焼', 'Razzia', `+${h.value * 2} koku · −1 ⭐`, () => act('raid', { pawnId: pawn.id, hex: id }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d && !noAp, 'Serve un territorio altrui o indipendente, adiacente e non devastato');
+  }
+  if (h.land && !t.fog && t.o == null && !h.capital) {
+    const cost = S.submitCosts?.[id];
+    add('従', 'Sottometti', `${cost} koku`, () => act('submit', { hex: id }), cost != null && m.koku >= cost && !noAp, m.koku < cost ? `Servono ${cost} koku` : 'Deve confinare con le tue terre o una tua armata');
+  }
+  if (h.land && !t.fog && t.o === myI) {
+    const B = S.barracks || {};
+    if (t.c) add('募', 'Recluta', costHTML(B.recruit, m), () => act('recruit', { hex: id }), canPay(m, B.recruit) && !noAp, noAp ? apWhy : costWhy(B.recruit, m));
+    else add('城', 'Castello', costHTML(B.castle, m), () => act('castle', { hex: id }), canPay(m, B.castle) && !noAp, noAp ? apWhy : costWhy(B.castle, m));
+  }
+  // il clic destro esegue subito la prima azione «di pedina» disponibile (conquista, esplora, muovi)
+  const p = pawn && out.find(a => a.ok && ['戦', '探', '進'].includes(a.k)); if (p) p.prim = true;
+  return out;
+}
+
 function renderSelection() {
   const box = $('#selBox'); box.innerHTML = '';
   const pawn = S.pawns.find(p => p.id === selPawn);
@@ -370,8 +426,15 @@ function renderSelection() {
     tag.querySelector('button').onclick = () => { selPawn = null; renderGame(); };
     box.appendChild(tag);
   }
+  const other = S.pawns.find(p => p.id === selOther);
+  if (other) {
+    const f = FACTIONS[S.players[other.o].faction];
+    const tag = html(`<div class="pawn-tag foe">${monEl(f)}<div><b>${other.hero ? f.hero.name : 'Armata'}</b> <small style="color:var(--dim)">· ${esc(S.players[other.o].name)}</small><br><small style="color:var(--dim)">${other.troops} truppe</small></div><button title="Deseleziona">✕</button></div>`);
+    tag.querySelector('button').onclick = () => { selOther = null; renderGame(); };
+    box.appendChild(tag);
+  }
   if (selHex == null) {
-    box.appendChild(html(`<div class="empty-sel"><span class="big">地</span><span>Clicca una tua pedina 🔘 per comandarla, oppure un esagono per vederne i dettagli.<br>Rotella = zoom · trascina = sposta la mappa.</span></div>`));
+    box.appendChild(html(`<div class="empty-sel"><span class="big">地</span><span>Clic sinistro seleziona una pedina o un esagono. Con una tua pedina selezionata, clic destro su un punto per muoverla, esplorare o attaccare (Maiusc + clic destro = tutte le azioni).<br>Rotella = zoom · trascina = sposta la mappa · Esc = deseleziona.</span></div>`));
     return;
   }
   const h = MAP.hexes[selHex], t = S.territories[selHex];
@@ -394,30 +457,10 @@ function renderSelection() {
   if (!mine || h.foreign) return;
 
   const grid = document.createElement('div'); grid.className = 'actgrid';
-  const btn = (kanji, label, sub, fn, enabled, why) => {
-    const b = html(`<button class="act"><span class="ai">${kanji}</span>${label}<small>${sub}</small></button>`);
-    b.disabled = !enabled; b.title = enabled ? '' : why; b.onclick = fn; grid.appendChild(b);
-  };
-  const near = pawn && (pawn.hex === selHex || h.adj.includes(pawn.hex));
   const noAp = m.ap < 1;
-  const apWhy = 'Non hai più azioni in questo turno';
-  if (pawn) {
-    const canMove = (S.reach?.[pawn.id] || []).includes(selHex);
-    btn('進', 'Muovi', '1 azione', () => act('move', { pawnId: pawn.id, hex: selHex }), canMove && !noAp, pawn.moved ? 'La pedina ha già marciato' : 'Esagono non raggiungibile (quelli raggiungibili sono tratteggiati in giallo)');
-    if (h.land) {
-      btn('探', 'Esplora', '1 azione', () => act('explore', { pawnId: pawn.id, hex: selHex }), near && t.fog && !noAp, !t.fog ? 'Già esplorato' : 'La pedina deve essere adiacente');
-      btn('焼', 'Razzia', `+${h.value * 2} koku · −1 ⭐`, () => act('raid', { pawnId: pawn.id, hex: selHex }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d && !noAp, 'Serve un territorio altrui o indipendente, adiacente e non devastato');
-      btn('戦', 'Conquista', 'battaglia', () => act('conquer', { pawnId: pawn.id, hex: selHex }), !t.fog && pawn.hex !== selHex && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === selHex && x.o !== myI)) && !noAp, 'Serve un territorio nemico o indipendente adiacente alla pedina');
-    }
-  }
-  if (h.land && !t.fog && t.o == null && !h.capital) {
-    const cost = S.submitCosts?.[selHex];
-    btn('従', 'Sottometti', `${cost} koku`, () => act('submit', { hex: selHex }), cost != null && m.koku >= cost && !noAp, m.koku < cost ? `Servono ${cost} koku` : 'Deve confinare con le tue terre o una tua armata');
-  }
-  if (h.land && !t.fog && t.o === myI) {
-    const B = S.barracks || {};
-    if (t.c) btn('募', 'Recluta', costHTML(B.recruit, m), () => act('recruit', { hex: selHex }), canPay(m, B.recruit) && !noAp, noAp ? apWhy : costWhy(B.recruit, m));
-    else btn('城', 'Castello', costHTML(B.castle, m), () => act('castle', { hex: selHex }), canPay(m, B.castle) && !noAp, noAp ? apWhy : costWhy(B.castle, m));
+  for (const a of hexActions(selHex, pawn)) {
+    const b = html(`<button class="act${a.prim ? ' prim' : ''}"><span class="ai">${a.k}</span>${a.label}<small>${a.sub}</small></button>`);
+    b.disabled = !a.ok; b.title = a.ok ? (a.prim ? 'Azione del clic destro sulla mappa' : '') : a.why; b.onclick = a.fn; grid.appendChild(b);
   }
   if (grid.children.length) { box.appendChild(grid); requestAnimationFrame(() => grid.scrollIntoView({ block: 'nearest' })); }
   // caserma: nel proprio castello si addestrano truppe di guarnigione e si forgiano carte truppa
@@ -581,6 +624,13 @@ function openMenu(anchor, c, opts) {
   if (anchor.closest('#handFan')) { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left + r.width / 2 - mw / 2)) + 'px'; menu.style.top = Math.max(10, r.top - mh - 12) + 'px'; }
   else if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
   else { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left)) + 'px'; menu.style.top = Math.min(innerHeight - mh - 10, r.bottom + 8) + 'px'; }
+}
+function openMenuAt(x, y, title, opts) {
+  hidePreview();
+  const menu = $('#cardMenu'); menu.innerHTML = `<div class="cm-title">${title}</div>`;
+  for (const [k, label, fn] of opts) { const b = html(`<button><span>${k}</span>${label}</button>`); b.onclick = e => { e.stopPropagation(); closeMenu(); fn(); }; menu.appendChild(b); }
+  menu.classList.remove('hidden');
+  menu.style.left = Math.max(10, Math.min(innerWidth - menu.offsetWidth - 10, x + 6)) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - menu.offsetHeight - 10, y + 6)) + 'px';
 }
 function closeMenu() { $('#cardMenu').classList.add('hidden'); for (const x of document.querySelectorAll('.menu-open')) x.classList.remove('menu-open'); }
 addEventListener('click', closeMenu);

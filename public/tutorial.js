@@ -51,7 +51,7 @@
       },
       done: () => myHero()?.moved,
       text: () => selPawn ? `Gli esagoni <b>tratteggiati in giallo</b> sono raggiungibili. Quelli che pulsano confinano con le nuvole.<br><br>
-        Clicca uno di questi e premi <b>進 Muovi</b> nel pannello a destra. Puoi anche cliccarlo una seconda volta.`
+        Fai <b>clic destro</b> su uno di questi per marciare subito. In alternativa cliccalo con il sinistro e premi <b>進 Muovi</b> nel pannello a destra.`
         : `Prima riseleziona l'eroe cliccando la sua pedina.` },
     { k: '探', title: 'Esplora l\'ignoto', task: true,
       onEnter: b => { b.fog = fogCount(); },
@@ -60,7 +60,7 @@
       text: () => {
         const h = myHero();
         if (h && !fogNear(h.hex).length) return `Non ci sono nuvole accanto all'eroe. Potrai esplorare nel prossimo turno: per ora salta questo passo.`;
-        return `Clicca un esagono coperto di nuvole accanto all'eroe e premi <b>探 Esplora</b>.<br><br>
+        return `Fai <b>clic destro</b> su un esagono coperto di nuvole accanto all'eroe per esplorarlo, oppure selezionalo e premi <b>探 Esplora</b>.<br><br>
           Potresti trovare koku, carte o <b>tesori</b>, oppure cadere in un'imboscata ninja. Chi mappa una terra per primo guadagna +1 prestigio.`;
       } },
     { k: '従', title: 'Sottometti un territorio', task: true,
@@ -94,7 +94,7 @@
       text: `Con l'eroe accanto a un territorio puoi:<br>
         <b>戦 Conquista</b>: la tua forza (attacco 攻 delle carte truppa, eroe, armi e un dado) sfida la guarnigione e le armate che lo difendono, al meglio di 3 assalti (di 5 se c'è un castello). Ogni carta forte ▲ contro un tipo di truppa nemico dà +1, ogni carta debole ▼ toglie 1. Un castello dà +3 e +50% ai difensori, colline e foreste +1, montagne +2. Vincere dà almeno 2 prestigio. Attento all'eroe: se resta senza truppe e senza un tuo territorio vicino dove fuggire, può essere catturato (si libera con un riscatto in koku) o ucciso.<br>
         <b>焼 Razzia</b>: koku subito, ma −1 prestigio e il territorio resta devastato.<br><br>
-        Clicca un esagono: il pannello a destra mostra quali azioni sono possibili.` },
+        Clicca un esagono: il pannello a destra mostra quali azioni sono possibili. Con l'eroe selezionato, il <b>clic destro</b> su un territorio nemico adiacente attacca subito (Maiusc + clic destro apre tutte le azioni).` },
     { k: '城', title: 'Armate e castelli', target: '#selBox',
       text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una nuova armata per 3 koku e 1 ferro (massimo 4 pedine). Nella <b>営 caserma del castello</b> addestri truppe di guarnigione del tipo che preferisci (ashigaru, arcieri, samurai…) o forgi la carta truppa corrispondente, che va in mano: ognuna costa koku e materiali, e cavalleria e samurai richiedono pianure o prestigio.<br><br>
         Su un tuo territorio senza castello puoi <b>城 costruirne</b> uno: serve un clan già sviluppato, perché costa 10 koku, 8 pietra, 6 legname e 3 oro. Il castello rende 1 koku in più, arriva con 2 ashigaru di guarnigione, dà +3 di mura e +50% ai difensori, e +1 prestigio.` },
