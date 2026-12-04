@@ -647,3 +647,16 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .minis .card.hero-card .art { position: absolute !important; inset: 0; height: auto !important; margin: 0 !important; }
 #cardBar .minis .card .art svg.hero-art, .minis .card .art svg.hero-art { width: 100%; height: 100%; }
 .card.hero-card .st { font-size: calc(var(--w) * .068); padding: 0 calc(var(--w) * .03); } .card.hero-card .stats { gap: calc(var(--w) * .025); flex-wrap: nowrap; }
+
+/* ---------- audio ---------- */
+.soundBtn { background: transparent; color: var(--gold); border: 1px solid #c9a13b88; border-radius: 4px; padding: 6px 10px; font-size: 16px; line-height: 1; }
+.soundBtn:hover { background: #c9a13b1f !important; }
+#topbar .soundBtn { margin-left: auto; margin-right: -8px; }
+#topbar #btnSave { margin-left: 0; }
+#soundHome { position: fixed; top: 16px; right: 18px; z-index: 30; background: #050a14b3; padding: 9px 12px; font-size: 18px; }
+#soundPop { position: fixed; z-index: 60; width: 240px; padding: 12px 14px; border-radius: 8px; background: linear-gradient(#221b16f5, #171311f5); border: 1px solid var(--gold); box-shadow: 0 12px 30px #000c; color: var(--txt); display: flex; flex-direction: column; gap: 10px; }
+#soundPop .sp-title { font-family: var(--brush); color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+#soundPop label { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+#soundPop input[type=range] { accent-color: #c9a13b; width: 100%; padding: 0; }
+#soundPop .sp-mute { background: transparent; color: var(--txt); border: 1px solid var(--line); font-size: 13px; }
+#soundPop .sp-mute:hover { background: #ffffff11; }

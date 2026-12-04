@@ -38,6 +38,7 @@ socket.on('rooms', rooms => {
 socket.on('state', st => {
   if (!st || (S && st.code !== S.code)) { render.fitted = false; renderGame.shownWin = false; }
   S = st;
+  if (window.audioOnState) audioOnState(st, !!st && st.phase !== 'lobby' && st.turn === st.players.findIndex(p => p.me));
   saved.code = st ? st.code : null; persist();
   render();
 });
@@ -87,7 +88,7 @@ const myTurn = () => S && S.phase === 'playing' && S.turn === myIdx();
 const colorOf = o => (o === 'ninja' ? NINJA_COLOR : o == null ? null : FACTIONS[S.players[o].faction].color);
 
 // ---------- render generale ----------
-function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id); }
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id); $('#soundHome').style.display = id === 'game' ? 'none' : ''; }
 function render() {
   if (!MAP) return;
   if (!S) return show('home');

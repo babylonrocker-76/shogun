@@ -80,6 +80,7 @@
     <span class="logo">将軍</span>
     <span id="turnInfo"></span>
     <span id="myRes"></span>
+    <button class="soundBtn" id="soundGame">🔊</button>
     <button id="btnSave" title="Salva la partita e torna alla schermata iniziale: si riprende da «Partite salvate»">💾 Salva ed esci</button>
     <button id="btnEnd" class="primary">Fine turno</button>
   </header>
@@ -127,9 +128,12 @@
 </section>
 
 <div id="toast"></div>
+<button class="soundBtn" id="soundHome">🔊</button>
+<div id="soundPop" class="hidden"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="art.js"></script>
 <script src="cards.js"></script>
+<script src="audio.js"></script>
 <script src="client.js"></script>
 <script src="tutorial.js"></script>
 </body>

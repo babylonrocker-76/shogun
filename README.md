@@ -29,7 +29,8 @@ npm start
 3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (cliccare due volte un esagono evidenziato in giallo = muovi).
 4. Prima volta? Premi **Partita guidata (tutorial)** nella schermata iniziale: giochi da solo con il Clan Hayabusa contro i clan dell'IA e una guida passo passo spiega mappa, carte, azioni, mercato, scambi e vittoria.
 5. Se ricarichi la pagina rientri automaticamente nella tua partita.
-6. **💾 Salva ed esci** (in alto, accanto a «Fine turno») salva la partita e la chiude per tutti. Nella schermata iniziale compare **Partite salvate**: ognuno rientra con un clic nel proprio clan, dallo stesso browser con cui giocava. La partita viene anche salvata automaticamente a ogni mossa, quindi sopravvive a un riavvio del server.
+6. **🔊 Suono**: musica zen di sottofondo (koto, shakuhachi, campana del tempio) ed effetti per le azioni principali, tutti generati in tempo reale dal browser con la Web Audio API: nessun file audio, nessuna licenza. Il pulsante 🔊 regola musica ed effetti o silenzia tutto, e la scelta viene ricordata.
+7. **💾 Salva ed esci** (in alto, accanto a «Fine turno») salva la partita e la chiude per tutti. Nella schermata iniziale compare **Partite salvate**: ognuno rientra con un clic nel proprio clan, dallo stesso browser con cui giocava. La partita viene anche salvata automaticamente a ogni mossa, quindi sopravvive a un riavvio del server.
 
 ## Struttura
 - `tools/build_map.py` – genera `public/img/map.jpg` e `server/mapdata.json` da dati di elevazione reali (AWS Terrain Tiles, formato Terrarium, zoom 8)
@@ -38,6 +39,7 @@ npm start
 - `server/game.js` – regole di gioco (autoritative sul server)
 - `server/index.js` – Express + Socket.io (stanze, sincronizzazione in tempo reale)
 - `public/tutorial.js` – passi della partita guidata
+- `public/audio.js` – musica generativa ed effetti sonori (Web Audio API)
 - `public/` – client web (SVG, nessun framework); font Yuji Syuku e Shippori Mincho (SIL OFL) in `public/fonts/`, ridotti con `tools/subset_fonts.py`
 - `server/selftest.js` – test con 4 giocatori simulati (`npm test` con il server avviato)
 
