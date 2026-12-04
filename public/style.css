@@ -610,3 +610,39 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .side-cards .card { --w: 104px; }
 .side-cards .none { grid-column: 1 / -1; color: var(--dim); font-style: italic; font-size: 13px; padding: 8px 0 4px; }
 #pane-hand .side-cards .none { padding: 4px 0 2px; text-align: left; }
+
+/* ---------- carta dell'eroe: laccatura nera, cornice d'oro, ritratto ---------- */
+.card.hero-card { --c1: #f3c94b; --acc: #f3c94b; border: calc(var(--w) * .02) solid transparent; padding: calc(var(--w) * .04);
+  background: linear-gradient(#1a1210, #1a1210) padding-box, linear-gradient(135deg, #fff3c2, #c9a13b 30%, #7a5a14 50%, #f3d27a 70%, #8a6a1a) border-box;
+  box-shadow: 0 0 0 1px #000, 0 0 calc(var(--w) * .1) #f3c94b88, 0 6px 18px #000c; animation: herolight 4s ease-in-out infinite; }
+@keyframes herolight { 50% { box-shadow: 0 0 0 1px #000, 0 0 calc(var(--w) * .2) #ffd76acc, 0 6px 18px #000c; } }
+.card.hero-card .face { background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--clan) 35%, #1a1210), #120c0a 70%);
+  box-shadow: inset 0 0 0 1px #c9a13b, inset 0 0 0 3px #120c0a, inset 0 0 0 4px #c9a13b66; padding-top: 0; }
+.card.hero-card .face::before { display: none; }
+.card.hero-card .art { height: calc(var(--w) * .98) !important; margin: calc(var(--w) * .04) calc(var(--w) * .04) 0 !important; border-radius: calc(var(--w) * .03); overflow: hidden; position: relative;
+  box-shadow: 0 0 0 1px #c9a13b, 0 0 0 calc(var(--w) * .012) #120c0a, 0 0 0 calc(var(--w) * .02) #c9a13b88; }
+.card.hero-card .art svg.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card.hero-card .hero-mon { position: absolute; right: calc(var(--w) * .04); bottom: calc(var(--w) * .04); width: calc(var(--w) * .2); height: calc(var(--w) * .2); border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--brush); font-size: calc(var(--w) * .11); color: #fff; background: var(--clan); border: 1.5px solid var(--gold); box-shadow: 0 0 0 2px #0009; }
+.card.hero-card .nm { font-family: var(--brush) !important; font-weight: normal !important; color: #ffe7a6; text-shadow: 0 1px 0 #000, 0 0 10px #c9a13b88; font-size: calc(var(--w) * .1); margin-top: calc(var(--w) * .04); letter-spacing: -.02em; }
+.card.hero-card .hclan { text-align: center; color: var(--gold); font-size: calc(var(--w) * .058); letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.card.hero-card .st { background: #c9a13b; color: #1a1210; box-shadow: inset 0 0 0 1px #fff3c2; }
+.card.hero-card .tx { color: #e9dcc0; font-weight: 400; font-style: italic; }
+.card.hero-card .badge.hero-badge { background: radial-gradient(circle at 35% 30%, #fff3c2, #c9a13b 60%, #7a5a14); color: #1a1210; border-color: #fff3c2; }
+.card.hero-card:hover { transform: translateY(-4px); }
+.minis .card.hero-card { padding: 2px; }
+.minis .card.hero-card .art { margin: 0 !important; height: 100% !important; box-shadow: none; }
+.minis .card.hero-card .hclan, .minis .card.hero-card .hero-mon { display: none; }
+.minis .card.hero-card .face { box-shadow: none; }
+#cardBar .cb-hero .minis .card.hero-card { --w: 70px; }
+#cardPreview .card.hero-card { --w: 250px; }
+.gallery.heroes .card.hero-card { --w: 230px; }
+.gallery.heroes .meta { width: 230px; }
+.card.hero-card:not(.minis *) { height: calc(var(--w) * 1.96); }
+.card.hero-card .art { height: calc(var(--w) * .92) !important; flex: none; }
+.card.hero-card .nm { font-size: calc(var(--w) * .09); line-height: 1.08; }
+.card.hero-card .tx { font-size: calc(var(--w) * .066); line-height: 1.25; padding: 0 calc(var(--w) * .06) calc(var(--w) * .04); }
+.minis .card.hero-card .art { flex: 1 1 auto !important; }
+.minis .card.hero-card .face { position: relative; }
+.minis .card.hero-card .art { position: absolute !important; inset: 0; height: auto !important; margin: 0 !important; }
+#cardBar .minis .card .art svg.hero-art, .minis .card .art svg.hero-art { width: 100%; height: 100%; }

@@ -39,3 +39,25 @@ function cardHTML(id, c, opts = {}) {
     ${opts.buttons ? `<div class="cbar">${opts.buttons}</div>` : ''}
   </div>`;
 }
+
+// Carta dell'eroe: ritratto maestoso, cornice d'oro e laccatura nera.
+// st = { troops, power, move, slots } (valori attuali in partita, facoltativi)
+function heroCardHTML(fid, f, st = {}) {
+  const h = f.hero;
+  const chips = [
+    [`⚔ ${st.power ?? h.power}`, `Forza dell'eroe in battaglia${st.power != null ? ' (con le armi)' : ''}`],
+    st.troops != null ? [`兵 ${st.troops}`, 'Truppe al seguito dell\'eroe'] : null,
+    [`🐎 ${st.move ?? h.move ?? (fid === 'hayabusa' ? 3 : 2)}`, 'Esagoni di movimento'],
+    [`装 ${h.slots || 5}`, 'Slot per carte speciali'],
+  ].filter(Boolean);
+  return `<div class="card hero-card" data-hero="${fid}" style="--clan:${f.color}">
+    <span class="badge hero-badge" title="Eroe del ${f.name}">英</span>
+    <div class="face">
+      <div class="art">${window.heroArt ? heroArt(fid, f.color, f.mon) : ''}<span class="hero-mon">${f.mon}</span></div>
+      <div class="nm">${h.name}</div>
+      <div class="hclan">${f.name}</div>
+      <div class="stats">${chips.map(([t, d]) => `<span class="st" title="${d}">${t}</span>`).join('')}</div>
+      <div class="tx">${h.desc}</div>
+    </div>
+  </div>`;
+}

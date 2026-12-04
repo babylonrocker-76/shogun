@@ -388,8 +388,8 @@ function cardEl(id, opts = {}) {
   if (!opts.noPreview) { d.addEventListener('mouseenter', () => showPreview(id, d)); d.addEventListener('mouseleave', hidePreview); }
   return d;
 }
-function showPreview(id, src) {
-  const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id, { noPreview: true }));
+function showPreview(id, src, node) {
+  const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(node || cardEl(id, { noPreview: true }));
   const r = src.getBoundingClientRect();
   p.style.display = 'block';
   if (src.closest('#cardBar')) { p.style.right = 'auto'; p.style.left = Math.max(10, Math.min(innerWidth - SIDE - 250, r.left + r.width / 2 - 115)) + 'px'; p.style.top = (r.bottom + 10) + 'px'; }
@@ -421,6 +421,17 @@ function renderCards() {
   });
   if (!hand.children.length) hand.appendChild(html('<div class="none">Nessuna truppa o arma in mano</div>'));
   if (!acts.children.length) acts.appendChild(html('<div class="none">Nessuna carta azione</div>'));
+  // carta dell'eroe, prima a sinistra
+  const hs = $('#heroSlot'); hs.innerHTML = '';
+  const heroPawn = S.pawns.find(p => p.o === myIdx() && p.hero);
+  const eqSum = k => m.equip.reduce((t, id) => t + (CARDS[id][k] || 0), 0);
+  const hst = { troops: heroPawn ? heroPawn.troops : 0, power: mf.hero.power + eqSum('power'), move: (mf.hero.move || (m.faction === 'hayabusa' ? 3 : 2)) + eqSum('move') };
+  const hc = html(heroCardHTML(m.faction, mf, hst));
+  hc.addEventListener('mouseenter', () => showPreview(null, hc, html(heroCardHTML(m.faction, mf, hst))));
+  hc.addEventListener('mouseleave', hidePreview);
+  hc.onclick = e => { e.stopPropagation(); if (heroPawn) { selPawn = heroPawn.id; selHex = heroPawn.hex; centerOn(heroPawn.hex, Math.max(view.k, 1.2)); renderGame(); } };
+  hc.title = 'Clicca per selezionare l\'eroe sulla mappa';
+  hs.appendChild(hc);
   const armyN = 8;
   for (let i = 0; i < armyN; i++) {
     const id = (m.army || [])[i];

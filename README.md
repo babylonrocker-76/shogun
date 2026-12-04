@@ -9,7 +9,7 @@ Regole e fazioni: vedi [GAME_DESIGN.md](GAME_DESIGN.md).
 |---|---|
 | ![Scelta del clan con i ritratti degli eroi](docs/img/clan.jpg) | ![Mappa del Giappone a esagoni, pannello carte e barra laterale](docs/img/partita.jpg) |
 | **Partita guidata** | **Compendio delle carte** |
-| ![Tutorial con suggerimenti sull'interfaccia](docs/img/tutorial.jpg) | ![Carte truppa illustrate](docs/img/carte.jpg) |
+| ![Tutorial con suggerimenti sull'interfaccia](docs/img/tutorial.jpg) | ![Carte degli eroi e delle truppe](docs/img/carte.jpg) |
 
 ## Avvio con Docker
 ```bash

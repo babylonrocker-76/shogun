@@ -23,7 +23,9 @@
 <script src="art.js"></script>
 <script src="cards.js"></script>
 <script>
-fetch('/api/cards').then(r => r.json()).then(CARDS => {
+Promise.all([fetch('/api/cards').then(r => r.json()), fetch('/api/factions').then(r => r.json())]).then(([CARDS, FACTIONS]) => {
+  const out0 = document.getElementById('out');
+  out0.insertAdjacentHTML('beforeend', `<h2>英 Eroi <small>· uno per clan, guida l'esercito e porta le carte speciali · 6 carte</small></h2><div class="gallery heroes">${Object.entries(FACTIONS).map(([id, f]) => `<div>${heroCardHTML(id, f)}<div class="meta">${f.name}</div></div>`).join('')}</div>`);
   const groups = [
     ['兵 Truppe', 'entrano negli 8 slot dell\'esercito dell\'eroe', ([, c]) => c.type === 'truppa'],
     ['装 Arsenale', 'si equipaggiano all\'eroe', ([, c]) => c.type === 'equip'],

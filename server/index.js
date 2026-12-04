@@ -11,6 +11,7 @@ const app = express();
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.get('/health', (_, res) => res.json({ ok: true }));
 app.get('/api/cards', (_, res) => res.json(CARDS));
+app.get('/api/factions', (_, res) => res.json(FACTIONS));
 
 const server = http.createServer(app);
 const io = new Server(server);
