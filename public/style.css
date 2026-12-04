@@ -646,3 +646,4 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .minis .card.hero-card .face { position: relative; }
 .minis .card.hero-card .art { position: absolute !important; inset: 0; height: auto !important; margin: 0 !important; }
 #cardBar .minis .card .art svg.hero-art, .minis .card .art svg.hero-art { width: 100%; height: 100%; }
+.card.hero-card .st { font-size: calc(var(--w) * .068); padding: 0 calc(var(--w) * .03); } .card.hero-card .stats { gap: calc(var(--w) * .025); flex-wrap: nowrap; }
