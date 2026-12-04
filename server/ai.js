@@ -10,7 +10,7 @@ function aiStep(g, p, HEX, MAP) {
   // nella partita guidata i clan IA restano tranquilli per i primi round, mentre il giocatore impara
   if (g.tutorial && g.round <= 3) return finish(g, p, tryAct);
   // livelli di difficoltà: tregua con i giocatori umani, margine richiesto per attaccare, quando puntare su Kyōto, quante truppe arruolare
-  const D = { facile: { peace: 12, margin: 5, kyoto: 16, army: 3, buy: Infinity, conq: 1 }, normale: { peace: 7, margin: 4, kyoto: 11, army: 5, buy: 22, conq: 1 }, difficile: { peace: 0, margin: 3, kyoto: 6, army: 8, buy: 10, conq: 3 } }[g.difficulty || 'normale'];
+  const D = { facile: { peace: 12, margin: 5, kyoto: 16, army: 3, buy: Infinity, conq: 1 }, normale: { peace: 8, margin: 4, kyoto: 14, army: 5, buy: 22, conq: 1 }, difficile: { peace: 0, margin: 3, kyoto: 6, army: 8, buy: 10, conq: 3 } }[g.difficulty || 'normale'];
   const isHuman = tok => tok && tok !== 'ninja' && g.players.some(x => x.token === tok && !x.ai);
   const canHit = tok => !isHuman(tok) || g.round > D.peace;
   const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
@@ -62,13 +62,15 @@ function aiStep(g, p, HEX, MAP) {
   // 3) recluta o costruisci
   const castles = g.owned(p).filter(h => g.terr[h].castle);
   if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
-  if (p.koku >= 12) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
+  if (g.canPay(p, require('./data').CASTLE_BUILD)) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
   // caserma: rinforza la guarnigione dei castelli sguarniti e forgia carte truppa per l'eroe
+  // sceglie il tipo migliore che può permettersi (dall'ultimo, il più forte), lasciando qualche koku di riserva
+  const best = list => [...list].reverse().find(u => !g.unitReq(p, u).length && g.canPay(p, Object.fromEntries(Object.entries(require('./data').UNIT_COST[u].cost).map(([k, v]) => [k, k === 'koku' ? v + 3 : v]))));
   const weakCastle = castles.find(h => g.terr[h].garrison < (g.difficulty === 'facile' ? 3 : 5));
-  if (weakCastle != null && p.koku >= 9 && tryAct({ type: 'train', hex: weakCastle, unit: p.koku >= 14 ? 'samurai' : 'arcieri' })) return true;
-  if (hero && castles.length && p.army.length < D.army && p.koku >= 14 + (D.buy === Infinity ? 6 : 0)) {
-    const u = p.koku >= 20 ? 'samurai' : 'naginata';
-    if (tryAct({ type: 'forge', hex: castles[0], unit: u })) return true;
+  if (weakCastle != null) { const u = best(['milizia', 'arcieri', 'fanteria', 'naginata', 'samurai']); if (u && tryAct({ type: 'train', hex: weakCastle, unit: u })) return true; }
+  if (hero && castles.length && p.army.length < D.army && p.koku >= 8 + (D.buy === Infinity ? 6 : 0)) {
+    const u = best(['fanteria', 'arcieri', 'naginata', 'cavleggera', 'samurai', 'yabusame', 'samcavallo']);
+    if (u && tryAct({ type: 'forge', hex: castles[0], unit: u })) return true;
   }
   if (p.koku >= 7 && myPawns().length < 2 && castles.length && tryAct({ type: 'recruit', hex: castles[0] })) return true;
 
@@ -77,7 +79,7 @@ function aiStep(g, p, HEX, MAP) {
     const reach = g.reachable(p, pw);
     if (!reach.length) continue;
     let target;
-    if (g.round >= D.kyoto && (() => { const c = g.battleCalc(p, pw, MAP.kyoto); return c.att - c.def >= (p.prestige >= 20 ? D.margin - 2 : D.margin); })()) target = MAP.kyoto;
+    if (g.round >= D.kyoto && (() => { const c = g.battleCalc(p, pw, MAP.kyoto); return c.att - c.def >= D.margin; })()) target = MAP.kyoto;
     else {
       let bd = Infinity;
       for (const h of HEX) {

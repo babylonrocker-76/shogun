@@ -17,7 +17,36 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 - Zoomando compaiono i nomi delle province.
 
 ## Risorse
-- **Koku** (riso/denaro): a ogni turno +1 per territorio, +1 per castello, −1 per territorio devastato.
+- **Koku** (riso/denaro): a ogni turno +1 per territorio, +1 per castello, +1 per pianura, −1 per territorio devastato.
+- **Materiali**: legname 木, pietra 岩, ferro 鉄, oro 金, raccolti a ogni turno dai territori secondo il terreno (i devastati non producono):
+
+| Terreno | Raccolto |
+|---|---|
+| Pianura | +1 koku (risaie) |
+| Foresta | +2 legname |
+| Colline | +2 pietra, +1 ferro |
+| Montagna | +2 ferro, +1 oro |
+| Costa | +1 oro, +1 legname |
+| Kyōto | +2 oro in più |
+
+  Si parte con 2 legname e 1 ferro. Esplorando si possono trovare depositi abbandonati (2-3 materiali del terreno). I materiali servono per castelli, reclutamento e caserma; le carte del mercato (mercenari) si pagano solo in koku.
+
+### Costi di produzione
+| Cosa | Costo | Prerequisiti |
+|---|---|---|
+| Castello | 10 koku, 8 pietra, 6 legname, 3 oro | tuo territorio |
+| Recluta armata (+2 truppe) | 3 koku, 1 ferro | tuo castello |
+| Milizia | 1 koku, 1 legname | — |
+| Ashigaru | 2 koku, 1 legname, 1 ferro | — |
+| Arcieri | 2 koku, 2 legname | — |
+| Naginata | 3 koku, 1 legname, 2 ferro | — |
+| Cavalleria leggera | 3 koku, 1 ferro, 1 oro | una pianura |
+| Rōnin | 3 koku, 1 oro | — |
+| Samurai | 4 koku, 2 ferro, 1 oro | prestigio 8 |
+| Arcieri a cavallo | 4 koku, 2 legname, 1 ferro, 1 oro | una pianura, prestigio 8 |
+| Samurai a cavallo | 5 koku, 2 ferro, 2 oro | una pianura, prestigio 15 |
+
+Nella caserma ogni tipo costa uguale sia come 2 truppe di guarnigione (solo milizia, ashigaru, arcieri, naginata, samurai) sia come carta truppa in mano.
 - **Prestigio**: si ottiene esplorando per primi, sottomettendo, conquistando e con alcune carte; si perde razziando.
   Bonus a ogni turno: +1 ogni 6 territori, +1 se controlli Kyōto.
 
@@ -35,10 +64,10 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
 | Conquista | adiacente alla pedina | al meglio di 3 assalti: attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
-| Recluta | tuo territorio con castello, 3 koku | +2 truppe (o nuova armata, max 4 pedine) |
-| Castello | tuo territorio, 6 koku | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
-| Addestra guarnigione | tuo castello non assediato | +2 truppe di guarnigione del tipo scelto: milizia 2 koku, ashigaru 3, arcieri 4, naginata 4, samurai 6; massimo 10 truppe |
-| Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano al prezzo del mercato: milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
+| Recluta | tuo territorio con castello, 3 koku e 1 ferro | +2 truppe (o nuova armata, max 4 pedine) |
+| Castello | tuo territorio, 10 koku + 8 pietra + 6 legname + 3 oro | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
+| Addestra guarnigione | tuo castello non assediato | +2 truppe di guarnigione del tipo scelto (costi in «Costi di produzione»); massimo 10 truppe |
+| Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano (costi in «Costi di produzione»): milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
 
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
@@ -50,8 +79,8 @@ Accetta gli scambi solo se ci guadagna.
 |---|---|---|---|
 | Azioni per turno dell'IA | 2 | 3 | 3 |
 | Prestigio guadagnato dall'IA | ×0,5 | ×0,6 | pieno |
-| Tregua: niente attacchi ai giocatori umani fino al round | 12 | 7 | nessuna |
-| Marcia su Kyōto dal round | 16 | 11 | 6 |
+| Tregua: niente attacchi ai giocatori umani fino al round | 12 | 8 | nessuna |
+| Marcia su Kyōto dal round | 16 | 14 | 6 |
 | Vantaggio minimo per attaccare | +5 | +4 | +3 |
 | Armate massime / conquiste per turno | 3 / 1 | 5 / 1 | 8 / 3 |
 | Acquisti al mercato | mai | solo con 22 koku di scorta | con 10 koku di scorta |

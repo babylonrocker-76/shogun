@@ -16,7 +16,7 @@
       text: `Usa la <b>rotella</b> per lo zoom e <b>trascina</b> per spostare la mappa. Con <b>⌂</b> torni alla vista intera.<br><br>
         Gli esagoni con l'alone colorato sono i domini dei clan. Quelli coperti di <b>nuvole</b> sono ancora inesplorati. <b>忍</b> indica un villaggio ninja.` },
     { k: '石', title: 'Il tuo clan', target: ['#meCard', '#topbar'],
-      text: `Qui vedi i <b>koku</b> (riso e denaro), il <b>prestigio</b> verso lo Shōgunato e le <b>lanterne</b>: ogni turno hai <b>3 azioni</b>.<br><br>
+      text: `Qui vedi i <b>koku</b> (riso e denaro), il <b>prestigio</b> verso lo Shōgunato e le <b>lanterne</b>: ogni turno hai <b>3 azioni</b>. Sotto ci sono i materiali: <b>木 legname</b>, <b>岩 pietra</b>, <b>鉄 ferro</b> e <b>金 oro</b>, con quanto ne raccogli a ogni turno.<br><br>
         Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione. Giocare carte e comprare al mercato no.` },
     { k: '札', title: 'Le tue carte', target: ['#cardBar', '#handFan'], onEnter: () => { document.body.classList.remove('tray-closed'); },
       text: `In alto c'è ciò che l'eroe porta con sé:<br>
@@ -88,7 +88,7 @@
       text: `Quando hai finito, premi <b>Fine turno</b>. I clan rivali giocheranno uno dopo l'altro: vedrai le loro mosse sulla mappa e nelle Cronache.` },
     { k: '巡', title: 'Un nuovo turno', wait: () => myTurn(),
       waitText: 'I clan rivali stanno giocando il loro turno…',
-      text: `Tocca di nuovo a te. All'inizio del turno hai incassato <b>1 koku per territorio</b> (+1 per castello) e hai pescato una carta.<br><br>
+      text: `Tocca di nuovo a te. All'inizio del turno hai incassato <b>1 koku per territorio</b> (+1 per castello e per ogni pianura) e i materiali dei tuoi territori: le foreste danno legname, le colline pietra e ferro, le montagne ferro e oro, le coste oro e legname. Hai anche pescato una carta.<br><br>
         Ogni 6 territori guadagni anche +1 prestigio a turno.` },
     { k: '戦', title: 'Conquista e razzia', target: '#selBox',
       text: `Con l'eroe accanto a un territorio puoi:<br>
@@ -96,8 +96,8 @@
         <b>焼 Razzia</b>: koku subito, ma −1 prestigio e il territorio resta devastato.<br><br>
         Clicca un esagono: il pannello a destra mostra quali azioni sono possibili.` },
     { k: '城', title: 'Armate e castelli', target: '#selBox',
-      text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una nuova armata per 3 koku (massimo 4 pedine). Nella <b>営 caserma del castello</b> addestri truppe di guarnigione del tipo che preferisci (ashigaru, arcieri, samurai…) o forgi la carta truppa corrispondente, che va in mano.<br><br>
-        Su un tuo territorio senza castello puoi <b>城 costruirne</b> uno per 6 koku: rende 1 koku in più, arriva con 2 ashigaru di guarnigione, dà +3 di mura e +50% ai difensori, e +1 prestigio.` },
+      text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una nuova armata per 3 koku e 1 ferro (massimo 4 pedine). Nella <b>営 caserma del castello</b> addestri truppe di guarnigione del tipo che preferisci (ashigaru, arcieri, samurai…) o forgi la carta truppa corrispondente, che va in mano: ognuna costa koku e materiali, e cavalleria e samurai richiedono pianure o prestigio.<br><br>
+        Su un tuo territorio senza castello puoi <b>城 costruirne</b> uno: serve un clan già sviluppato, perché costa 10 koku, 8 pietra, 6 legname e 3 oro. Il castello rende 1 koku in più, arriva con 2 ashigaru di guarnigione, dà +3 di mura e +50% ai difensori, e +1 prestigio.` },
     { k: '交', title: 'Scambi e diplomazia', target: '#playersBox', onEnter: () => document.body.classList.remove('rivals-closed'),
       text: `Qui vedi i daimyo rivali, con prestigio, koku e territori.<br><br>
         Con il pulsante <b>交</b> proponi uno scambio di carte e koku. È l'unico modo per ottenere i tesori leggendari di un altro clan. L'IA accetta solo se ci guadagna.` },

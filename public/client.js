@@ -119,7 +119,7 @@ function renderLobby() {
     grid.appendChild(d);
   }
   const DIFF = { facile: ['易', 'Facile', 'I clan dell\'IA non attaccano i giocatori per 12 round, si espandono piano e non comprano carte'],
-    normale: ['常', 'Normale', 'Tregua di 7 round, poi l\'IA attacca se è nettamente più forte'], difficile: ['難', 'Difficile', 'L\'IA attacca da subito e punta presto su Kyōto'] };
+    normale: ['常', 'Normale', 'Tregua di 8 round, poi l\'IA attacca se è nettamente più forte'], difficile: ['難', 'Difficile', 'L\'IA attacca da subito e punta presto su Kyōto'] };
   const isHost = me()?.host;
   $('#diffSel').innerHTML = Object.entries(DIFF).map(([k, [kj, n, d]]) => `<button data-d="${k}" class="${S.difficulty === k ? 'on' : ''}" title="${d}" ${isHost ? '' : 'disabled'}><span>${kj}</span>${n}</button>`).join('');
   for (const b of document.querySelectorAll('#diffSel button')) b.onclick = () => socket.emit('difficulty', b.dataset.d);
@@ -286,6 +286,13 @@ function onPawnClick(pw) {
 
 // ---------- pannelli ----------
 // ---------- pannelli ----------
+// ---------- risorse ----------
+const RES = { legna: ['木', 'Legname'], pietra: ['岩', 'Pietra'], ferro: ['鉄', 'Ferro'], oro: ['金', 'Oro'] };
+const canPay = (m, cost) => Object.entries(cost || {}).every(([k, v]) => (k === 'koku' ? m.koku : (m.res || {})[k] || 0) >= v);
+const costHTML = (cost, m) => Object.entries(cost || {}).map(([k, v]) => { const have = k === 'koku' ? m.koku : (m.res || {})[k] || 0; return `<span class="cst ${have >= v ? '' : 'no'} r-${k}" title="${k === 'koku' ? 'Koku' : RES[k][1]}: ${v} (ne hai ${have})"><i>${k === 'koku' ? '石' : RES[k][0]}</i>${v}</span>`; }).join('');
+const costWhy = (cost, m) => 'Servono ' + Object.entries(cost).filter(([k, v]) => (k === 'koku' ? m.koku : (m.res || {})[k] || 0) < v).map(([k, v]) => `${v} ${k === 'koku' ? 'koku' : RES[k][1].toLowerCase()}`).join(', ');
+function yieldOfHex(i) { const h = MAP.hexes[i], t = S.territories[i]; if (!t || t.d) return {}; const y = { ...(S.yields?.[h.terrain] || {}) }; if (h.capital) for (const [k, v] of Object.entries(S.capitalYield || {})) y[k] = (y[k] || 0) + v; return y; }
+function myGather() { const g = {}; for (const [h, o] of S.domains || []) if (o === myIdx()) for (const [k, v] of Object.entries(yieldOfHex(h))) g[k] = (g[k] || 0) + v; return g; }
 const TDEF = { montagna: 2, foresta: 1, colline: 1 };
 const UNIT_OF = new Proxy({}, { get: (_, u) => CARDS && Object.keys(CARDS).find(k => CARDS[k].unit === u) });
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
@@ -322,7 +329,8 @@ function renderGame() {
       <div class="coin" title="Koku: riso e denaro"><i>石</i>${m.koku}<small>koku</small></div>
       <div title="Con ${S.shogunPrestige} prestigio e Kyōto diventi Shōgun"><div class="prest">Prestigio <b style="color:var(--txt)">${m.prestige}</b> / ${S.shogunPrestige} per lo Shōgunato</div><div class="bar"><div style="width:${pct}%"></div></div></div>
       <div class="lanterns" title="Azioni rimaste in questo turno">${lant}</div>
-    </div>`;
+    </div>
+    <div class="mats">${(() => { const g = myGather(); return Object.entries(RES).map(([k, [kj, nm]]) => `<span class="mat r-${k}" title="${nm}: ${(m.res || {})[k] || 0} (+${g[k] || 0} a turno dai tuoi territori)"><i>${kj}</i><b>${(m.res || {})[k] || 0}</b><small>+${g[k] || 0}</small></span>`).join(''); })()}</div>`;
 
   // rivali
   $('#playersBox').innerHTML = S.players.filter(p => !p.me || S.players.length === 1).map(p => { const f = FACTIONS[p.faction]; const i = S.players.indexOf(p); return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}" style="--clan:${f.color}">
@@ -375,7 +383,7 @@ function renderSelection() {
     const oc = colorOf(t.o);
     body = `<div class="chips">
       <span class="chip"><span class="dot" style="background:${oc || 'transparent'};border:1px solid #0005"></span>${ownerLabel(t.o)}</span>
-      <span class="chip" title="Rendita">石 ${h.value} koku</span>
+      <span class="chip" title="Raccolto a ogni turno per chi lo possiede">${Object.entries((y => ({ ...y, koku: 1 + (y.koku || 0) }))(yieldOfHex(selHex))).map(([k, v]) => `${k === 'koku' ? '石' : RES[k][0]} +${v}`).join(' · ')}</span>
       ${t.g ? Object.entries(t.gm || { [t.gt]: t.g }).map(([u, n]) => `<span class="chip" title="Guarnigione: tipo di truppa e numero">${CARDS[UNIT_OF[u]]?.kanji || '兵'} ${t.o === 'ninja' ? 'guerrieri ombra' : CARDS[UNIT_OF[u]]?.name || 'guarnigione'} ×${n}</span>`).join('') : '<span class="chip">兵 nessuna guarnigione</span>'}
       ${t.c ? '<span class="chip" title="+3 mura e +50% alla forza delle truppe che lo difendono">🏯 castello</span>' : ''}${TDEF[h.terrain] ? `<span class="chip" title="Difesa del terreno">地 ${h.terrain} +${TDEF[h.terrain]}</span>` : ''}${h.coastal ? '<span class="chip">⚓ costiero</span>' : ''}
       ${t.d ? `<span class="chip warn">🔥 devastato (${t.d})</span>` : ''}</div>`;
@@ -407,8 +415,9 @@ function renderSelection() {
     btn('従', 'Sottometti', `${cost} koku`, () => act('submit', { hex: selHex }), cost != null && m.koku >= cost && !noAp, m.koku < cost ? `Servono ${cost} koku` : 'Deve confinare con le tue terre o una tua armata');
   }
   if (h.land && !t.fog && t.o === myI) {
-    if (t.c) btn('募', 'Recluta', '3 koku', () => act('recruit', { hex: selHex }), m.koku >= 3 && !noAp, 'Servono 3 koku');
-    else btn('城', 'Castello', '6 koku', () => act('castle', { hex: selHex }), m.koku >= 6 && !noAp, 'Servono 6 koku');
+    const B = S.barracks || {};
+    if (t.c) btn('募', 'Recluta', costHTML(B.recruit, m), () => act('recruit', { hex: selHex }), canPay(m, B.recruit) && !noAp, noAp ? apWhy : costWhy(B.recruit, m));
+    else btn('城', 'Castello', costHTML(B.castle, m), () => act('castle', { hex: selHex }), canPay(m, B.castle) && !noAp, noAp ? apWhy : costWhy(B.castle, m));
   }
   if (grid.children.length) { box.appendChild(grid); requestAnimationFrame(() => grid.scrollIntoView({ block: 'nearest' })); }
   // caserma: nel proprio castello si addestrano truppe di guarnigione e si forgiano carte truppa
@@ -418,16 +427,19 @@ function renderSelection() {
 
 function barracksEl(t, m, noAp) {
   const B = S.barracks, besieged = S.pawns.some(x => x.hex === selHex && x.o !== myIdx());
-  const units = [...new Set([...Object.keys(B.train), ...Object.keys(B.forge)])];
-  const box = html(`<div class="barracks"><div class="bk-head"><span class="bk-k">営</span><div><b>Caserma del castello</b><small>1 azione ciascuno · guarnigione ${t.g}/${B.max}</small></div></div><div class="bk-cols"><span></span><span>Truppa</span><span title="Attacco / difesa della carta">攻/防</span><span title="Aggiunge 2 truppe alla guarnigione del castello">守 Guarnigione +2</span><span title="Crea la carta truppa e la mette in mano">札 Carta</span></div></div>`);
+  const units = [...new Set([...B.forge, ...B.train])];
+  const box = html(`<div class="barracks"><div class="bk-head"><span class="bk-k">営</span><div><b>Caserma del castello</b><small>1 azione ciascuno · guarnigione ${t.g}/${B.max}</small></div></div></div>`);
   for (const u of units) {
-    const id = UNIT_OF[u], c = CARDS[id]; if (!c) continue;
-    const tc = B.train[u], fc = B.forge[u];
-    const row = html(`<div class="bk-row" title="${c.name}"><span class="bk-kj">${c.kanji}</span><span class="bk-nm">${UNIT_SHORT[u] || c.name}</span><span class="bk-st">${c.atk}/${c.def}</span></div>`);
-    const mk = (label, cost, ok, why, fn) => { const b = html(`<button class="bk-btn">${label}<i>${cost}石</i></button>`); b.disabled = !ok; b.title = ok ? '' : why; b.onclick = fn; return b; };
-    const why = besieged ? 'Il castello è assediato' : noAp ? 'Non hai più azioni in questo turno' : 'Non hai abbastanza koku';
-    row.appendChild(tc ? mk(`+2 (forza ${Math.ceil(2 * (B.rate[u] || 1))})`, tc, !besieged && !noAp && m.koku >= tc && t.g < B.max, t.g >= B.max ? 'Guarnigione al completo' : why, () => act('train', { hex: selHex, unit: u })) : html('<span class="bk-na">—</span>'));
-    row.appendChild(fc != null ? mk('in mano', fc, !besieged && !noAp && m.koku >= fc, why, () => act('forge', { hex: selHex, unit: u })) : html('<span class="bk-na">—</span>'));
+    const id = UNIT_OF[u], c = CARDS[id], info = B.cost[u]; if (!c || !info) continue;
+    const ok = canPay(m, info.cost), miss = info.miss || [];
+    const why = besieged ? 'Il castello è assediato' : miss.length ? miss.join(', ') : noAp ? 'Non hai più azioni in questo turno' : !ok ? costWhy(info.cost, m) : '';
+    const row = html(`<div class="bk-row ${miss.length ? 'locked' : ''}"><span class="bk-kj">${c.kanji}</span><div class="bk-mid"><span class="bk-nm">${UNIT_SHORT[u] || c.name} <small>攻${c.atk} 防${c.def}</small></span><span class="bk-cost">${costHTML(info.cost, m)}${miss.length ? `<em>🔒 ${miss.join(', ')}</em>` : ''}</span></div></div>`);
+    const go = !why;
+    const mk = (label, title, enabled, fn) => { const b = html(`<button class="bk-btn" title="${title}">${label}</button>`); b.disabled = !enabled; if (!enabled) b.title = why || title; b.onclick = fn; return b; };
+    const btns = html('<div class="bk-btns"></div>');
+    if (B.train.includes(u)) btns.appendChild(mk(`守 +2`, `Aggiunge 2 ${c.name} alla guarnigione (forza +${Math.ceil(2 * (B.rate[u] || 1))})`, go && t.g < B.max, () => act('train', { hex: selHex, unit: u })));
+    btns.appendChild(mk('札 Carta', 'Crea la carta truppa e la mette in mano', go, () => act('forge', { hex: selHex, unit: u })));
+    row.appendChild(btns);
     row.addEventListener('mouseenter', () => showPreview(id, row)); row.addEventListener('mouseleave', hidePreview);
     box.appendChild(row);
   }

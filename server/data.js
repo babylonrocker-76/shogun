@@ -136,8 +136,33 @@ const GARRISON = {
   milizia: { rate: 1 }, fanteria: { rate: 1.5 }, arcieri: { rate: 1.5 }, naginata: { rate: 1.5 }, ronin: { rate: 1.5 },
   sohei: { rate: 2 }, samurai: { rate: 2 }, ninja: { rate: 1.5 },
 };
-// Caserma del castello: truppe di guarnigione addestrabili (costo in koku per 2 truppe) e carte truppa forgiabili
-const CASTLE_GARRISON = { milizia: 2, fanteria: 3, arcieri: 4, naginata: 4, samurai: 6 };
+// ---- Risorse ----
+// koku (riso e denaro) più quattro materiali raccolti dai territori a ogni turno, secondo il terreno
+const RESOURCES = { legna: ['木', 'Legname'], pietra: ['岩', 'Pietra'], ferro: ['鉄', 'Ferro'], oro: ['金', 'Oro'] };
+const TERRAIN_YIELD = {
+  pianura: { koku: 1 },               // risaie: un koku in più
+  foresta: { legna: 2 },
+  colline: { pietra: 2, ferro: 1 },   // cave
+  montagna: { ferro: 2, oro: 1 },     // miniere
+  costa: { oro: 1, legna: 1 },        // commerci e cantieri navali
+};
+const CAPITAL_YIELD = { oro: 2 };    // Kyōto: tributi della corte
+const START_RES = { legna: 2, pietra: 0, ferro: 1, oro: 0 };
+const CASTLE_BUILD = { koku: 10, pietra: 8, legna: 6, oro: 3 }; // alla portata solo di un clan già un po' sviluppato
+const RECRUIT_COST = { koku: 3, ferro: 1 };
+// Caserma del castello: costo di ogni tipo di truppa (2 truppe di guarnigione oppure una carta truppa) e prerequisiti
+const UNIT_COST = {
+  milizia:    { cost: { koku: 1, legna: 1 } },
+  fanteria:   { cost: { koku: 2, legna: 1, ferro: 1 } },
+  arcieri:    { cost: { koku: 2, legna: 2 } },
+  naginata:   { cost: { koku: 3, legna: 1, ferro: 2 } },
+  cavleggera: { cost: { koku: 3, ferro: 1, oro: 1 }, req: { pianura: 1 } },
+  ronin:      { cost: { koku: 3, oro: 1 } },
+  samurai:    { cost: { koku: 4, ferro: 2, oro: 1 }, req: { prestige: 8 } },
+  yabusame:   { cost: { koku: 4, legna: 2, ferro: 1, oro: 1 }, req: { pianura: 1, prestige: 8 } },
+  samcavallo: { cost: { koku: 5, ferro: 2, oro: 2 }, req: { pianura: 1, prestige: 15 } },
+};
+const CASTLE_GARRISON = ['milizia', 'fanteria', 'arcieri', 'naginata', 'samurai'];
 const CASTLE_CARDS = ['milizia', 'fanteria', 'naginata', 'arcieri', 'cavleggera', 'samurai', 'yabusame', 'samcavallo', 'ronin'];
 const GARRISON_MAX = 10;
 const GARRISON_BY_TERRAIN = {
@@ -147,4 +172,4 @@ const GARRISON_BY_TERRAIN = {
 const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
 const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX };
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST };
