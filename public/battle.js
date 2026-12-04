@@ -21,60 +21,58 @@
   const pl = i => (i == null ? null : S.players[i]);
   const fac = i => (pl(i) ? FACTIONS[pl(i).faction] : null);
 
-  function chips(ids, cls) {
-    return ids.map(id => { const c = CARDS[id]; return c ? `<span class="bt-chip ${cls}" title="${esc(c.name + (c.text ? ': ' + c.text : ''))}"><i>${c.kanji}</i>${esc(c.name)}</span>` : ''; }).join('');
+  // ogni voce di forza diventa un gettone con un'icona; il nome completo è nel tooltip
+  const ICON = l => /^(Truppe|Armata)/.test(l) ? '兵' : /^Eroe/.test(l) ? '英' : /^Guarnigione/.test(l) ? '守' : /^Guerrieri ombra/.test(l) ? '忍'
+    : /^Castello/.test(l) ? '城' : /^Tattica/.test(l) ? '策' : /^Re delle Maree/.test(l) ? '波' : /^Furia/.test(l) ? '熊' : /^Il ferro/.test(l) ? '鉄' : '装';
+  function tokens(ls) {
+    if (!ls.length) return '<span class="bt-tok zero" title="Nessuna difesa"><i>無</i>0</span>';
+    return ls.map(([l, v]) => `<span class="bt-tok ${v ? '' : 'zero'}" title="${esc(l)}: ${v > 0 ? '+' : ''}${v}"><i>${ICON(l)}</i>${v}</span>`).join('');
   }
-  function lines(ls) {
-    return ls.map(([l, v]) => `<li><span>${esc(l)}</span><b>${v > 0 ? '+' : ''}${v}</b></li>`).join('') || '<li class="none"><span>Nessuna difesa</span><b>0</b></li>';
-  }
-  function portrait(i, hero, kind) {
-    if (kind === 'ninja') return '<div class="bt-por mon" style="--clan:#222">忍</div>';
-    if (kind === 'indip') return '<div class="bt-por mon" style="--clan:#6b6252">民</div>';
+  function cardsTip(u) { return [...(u.army || []), ...(u.equip || [])].map(id => CARDS[id]?.name).filter(Boolean).join(', '); }
+  function badge(i, hero, kind) {
+    if (kind === 'ninja') return ['<div class="bt-mon" style="--clan:#222">忍</div>', '忍', '#3a3a3a'];
+    if (kind === 'indip') return ['<div class="bt-mon" style="--clan:#6b6252">民</div>', '民', '#6b6252'];
     const f = fac(i);
-    if (hero && window.heroArt) return `<div class="bt-por hero" style="--clan:${f.color}">${heroArt(pl(i).faction, f.color, f.mon)}</div>`;
-    return `<div class="bt-por mon" style="--clan:${f.color}">${f.mon}</div>`;
+    if (hero && window.heroArt) return [`<div class="bt-mon hero" style="--clan:${f.color}">${heroArt(pl(i).faction, f.color, f.mon)}</div>`, f.mon, f.color];
+    return [`<div class="bt-mon" style="--clan:${f.color}">${f.mon}</div>`, f.mon, f.color];
   }
-
   function side(b, who) {
     const s = b[who], att = who === 'att';
-    const i = s.idx, f = fac(i), color = att || s.kind === 'clan' ? f?.color || '#6b6252' : s.kind === 'ninja' ? '#222' : '#6b6252';
-    const title = att ? esc(pl(i).name) : s.kind === 'ninja' ? 'Kage no Kuni' : s.kind === 'indip' ? 'Difensori locali' : esc(s.name);
-    const heroU = !att && s.units.find(u => u.hero);
-    const sub = att ? esc(s.unit) : s.kind === 'clan' && f ? (heroU ? f.hero.name : title === f.name ? 'guarnigione del clan' : f.name) : s.kind === 'ninja' ? 'la nazione ninja' : 'signori senza clan';
+    const kind = att ? 'clan' : s.kind, f = fac(s.idx);
     const units = att ? [{ hero: s.hero, army: s.army, equip: s.equip }] : s.units;
-    const cards = units.map(u => chips(u.army, 'army') + chips(u.equip, 'equip')).join('');
-    const fallen = (s.fallen || []).map(n => `<span class="bt-chip fallen">✝ ${esc(n)}</span>`).join('');
-    return `<div class="bt-side ${who}" style="--clan:${color}">
-      <div class="bt-role">${att ? '攻 Attacco' : '守 Difesa'}</div>
-      ${portrait(att ? i : s.idx, att ? s.hero : units.some(u => u.hero), att ? 'clan' : s.kind)}
-      <h3>${title}</h3><div class="bt-sub">${sub}</div>
-      ${cards ? `<div class="bt-cards">${cards}</div>` : ''}
-      <ul class="bt-lines">${lines(s.lines)}</ul>
-      <div class="bt-total"><span>Forza</span><b>${s.total}</b></div>
-      <div class="bt-roll"><span class="die" data-final="${s.die}">🎲</span><span class="sum">= <b>${s.sum}</b></span></div>
-      ${fallen ? `<div class="bt-fallen">${fallen}</div>` : ''}
+    const [mon, kj, color] = badge(s.idx, units.some(u => u.hero), kind);
+    const name = att ? esc(pl(s.idx).name) : kind === 'ninja' ? 'Kage no Kuni' : kind === 'indip' ? 'Difensori locali' : esc(s.name);
+    const heroU = units.find(u => u.hero);
+    const unit = att ? esc(s.unit) : kind === 'clan' ? (heroU ? f.hero.name : 'guarnigione del clan') : kind === 'ninja' ? 'guerrieri ombra' : 'signori senza clan';
+    const tip = units.map(cardsTip).filter(Boolean).join(', ');
+    const won = att ? b.win : !b.win;
+    return `<div class="bt-half ${who} ${won ? 'won' : 'lost'}" style="--clan:${color}" data-mon="${kj}">
+      <div class="bt-id">${mon}<div><div class="bt-name">${name}</div><div class="bt-unit" ${tip ? `title="Al seguito: ${esc(tip)}"` : ''}>${unit}${tip ? ' · 🎴' + units.reduce((x, u) => x + u.army.length + u.equip.length, 0) : ''}</div></div></div>
+      <div class="bt-tokens">${tokens(s.lines)}</div>
+      <div class="bt-score"><span class="f" title="Forza">${s.total}</span><span class="plus">+</span><span class="die" data-final="${s.die}">🎲</span><span class="plus">=</span><span class="tot">${s.sum}</span></div>
+      <div class="bt-fallen">${(s.fallen || []).length ? '✝ ' + s.fallen.map(esc).join(', ') : ''}</div>
     </div>`;
   }
 
   function outcome(b) {
     const m = meIdx(), iAtt = b.att.idx === m;
-    if (iAtt) return b.win ? ['win', '勝', 'Vittoria!', `${esc(b.hexName)} è tua.`] : ['lose', '敗', 'Sconfitta', 'L\'assalto è stato respinto.'];
-    return b.win ? ['lose', '敗', 'Territorio perduto', `${esc(pl(b.att.idx).name)} conquista ${esc(b.hexName)}.`] : ['win', '守', 'Difesa riuscita!', `${esc(pl(b.att.idx).name)} è stato respinto.`];
+    if (iAtt) return b.win ? ['win', '勝', 'Vittoria!'] : ['lose', '敗', 'Respinto'];
+    return b.win ? ['lose', '敗', 'Territorio perduto'] : ['win', '守', 'Difesa riuscita!'];
   }
 
   const tr = n => (n === 1 ? 'truppa' : 'truppe');
   function spoils(b) {
     const out = [], l = b.loot || {}, iAtt = b.att.idx === meIdx();
-    out.push(`<li class="loss">${iAtt ? 'Le tue perdite' : 'Perdite dell\'attaccante'}: <b>${b.attLoss || 0}</b> ${tr(b.attLoss)}</li>`);
-    out.push(`<li class="loss">${iAtt ? 'Perdite del difensore' : 'Le tue perdite'}: <b>${b.defLoss || 0}</b> ${tr(b.defLoss)}</li>`);
+    const sp = (cls, kj, txt, tip) => out.push(`<span class="bt-sp ${cls}" title="${esc(tip)}"><i>${kj}</i>${txt}</span>`);
+    const myLoss = iAtt ? b.attLoss : b.defLoss, theirLoss = iAtt ? b.defLoss : b.attLoss;
+    sp('loss', '亡', `−${myLoss || 0}`, `Le tue perdite: ${myLoss || 0} ${tr(myLoss)}`);
+    sp('', '敵', `−${theirLoss || 0}`, `Perdite del nemico: ${theirLoss || 0} ${tr(theirLoss)}`);
     if (b.win) {
-      if (l.prestige) out.push(`<li class="gain">誉 Prestigio per ${iAtt ? 'te' : 'l\'attaccante'}: <b>+${l.prestige}</b></li>`);
-      if (l.territory) out.push(`<li class="gain">地 Territorio conquistato: <b>${esc(l.territory)}</b></li>`);
-      if (l.defPrestige) out.push(`<li class="loss">誉 Prestigio del difensore: <b>${l.defPrestige}</b></li>`);
-      if (l.kyoto) out.push('<li class="gain gold">京 La capitale imperiale cambia padrone!</li>');
-      if (l.treasure && CARDS[l.treasure]) out.push(`<li class="gain gold">宝 Bottino dei ninja: <b>«${esc(CARDS[l.treasure].name)}»</b> ${iAtt ? 'entra nella tua mano' : ''}</li>`);
+      if (l.prestige) sp(iAtt ? 'gain' : 'loss', '誉', `${iAtt ? '+' : ''}${iAtt ? l.prestige : l.defPrestige || 0}`, iAtt ? `Prestigio guadagnato: +${l.prestige}` : `Prestigio perso: ${l.defPrestige || 0}`);
+      if (l.territory) sp(iAtt ? 'gain' : 'loss', '地', esc(l.territory), iAtt ? 'Territorio conquistato' : 'Territorio perduto');
+      if (l.kyoto) sp('gold', '京', 'Kyōto', 'La capitale imperiale cambia padrone');
+      if (l.treasure && CARDS[l.treasure]) sp('gold', '宝', esc(CARDS[l.treasure].name), iAtt ? 'Bottino dei ninja: la carta entra nella tua mano' : 'Bottino dei ninja');
     }
-    for (const n of b.notes || []) out.push(`<li class="note">${esc(n)}</li>`);
     return out.join('');
   }
 
@@ -83,14 +81,16 @@
     if (!b) { open = false; return; }
     open = true;
     const box = document.getElementById('battle');
-    const [cls, kj, title, sub] = outcome(b);
+    const [cls, kj, title] = outcome(b);
     const hasLoot = b.win && b.loot && (b.loot.treasure || b.loot.kyoto);
-    box.innerHTML = `<div class="bt-box">
-      <div class="bt-head"><span class="kj">合戦</span><div><h2>Battaglia di ${esc(b.hexName)}</h2><small>${TERR_KJ[b.terrain] || ''} ${esc(b.terrain)}${b.capital ? ' · capitale imperiale' : ''} · round ${b.round}</small></div></div>
-      <div class="bt-field">${side(b, 'att')}<div class="bt-vs">対</div>${side(b, 'def')}</div>
-      <div class="bt-result ${cls}"><span class="kj">${kj}</span><div><h2>${title}</h2><div>${sub}</div></div></div>
-      <ul class="bt-spoils">${spoils(b)}</ul>
-      <div class="bt-foot">${queue.length ? `<small>${queue.length === 1 ? "ancora 1 battaglia" : `altre ${queue.length} battaglie`} da vedere</small>` : ''}<button class="primary" id="btOk">Continua</button></div>
+    const notes = (b.notes || []).map(esc).join(' ');
+    box.innerHTML = `<div class="bt">
+      <div class="bt-top"><span class="kj">合戦</span><b>${esc(b.hexName)}</b><span>${TERR_KJ[b.terrain] || ''} ${esc(b.terrain)}${b.capital ? ' · capitale' : ''} · round ${b.round}</span></div>
+      <div class="bt-arena">${side(b, 'att')}
+        <div class="bt-mid"><div class="bt-arrow">攻 ➜ 守</div><div class="bt-seal ${cls}" data-kj="${kj}">対</div><div class="bt-verdict ${cls}">${title}</div></div>
+        ${side(b, 'def')}</div>
+      <div class="bt-bottom"><div class="bt-spoils">${spoils(b)}${notes ? `<div class="bt-note">${notes}</div>` : ''}</div>
+        ${queue.length ? `<small>+${queue.length}</small>` : ''}<button class="primary" id="btOk">${queue.length ? 'Avanti' : 'Continua'}</button></div>
     </div>`;
     box.classList.remove('hidden', 'done');
     const dice = [...box.querySelectorAll('.die')];
@@ -99,6 +99,7 @@
     const reveal = () => {
       clearInterval(spin);
       dice.forEach(d => { d.textContent = DIE[d.dataset.final]; d.title = 'Dado: ' + d.dataset.final; });
+      const seal = box.querySelector('.bt-seal'); seal.textContent = seal.dataset.kj;
       box.classList.add('done');
       sfx(cls === 'win' ? 'victory' : 'defeat');
       if (hasLoot) setTimeout(() => sfx('loot'), 900);
