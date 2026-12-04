@@ -62,12 +62,30 @@
   </header>
 
   <aside id="side">
+    <div id="meCard"></div>
     <div id="playersBox"></div>
-    <div id="selBox" class="box"></div>
-    <div class="box"><h4>La tua mano</h4><div id="hand" class="cards"></div><h4>Eroe equipaggiato</h4><div id="equip" class="cards"></div></div>
-    <div class="box"><h4>Mercato di Sakai</h4><div id="market" class="cards"></div></div>
-    <div class="box logbox"><h4>Cronache</h4><div id="log"></div><input id="chat" placeholder="Scrivi un messaggio e premi Invio"></div>
+    <div id="selBox"></div>
+    <nav id="tabs">
+      <button data-tab="hand" class="active"><span class="tk">手</span>Mano <b id="handCount"></b></button>
+      <button data-tab="market"><span class="tk">市</span>Mercato</button>
+      <button data-tab="log"><span class="tk">記</span>Cronache <b id="logDot"></b></button>
+    </nav>
+    <div id="pane-hand" class="pane">
+      <div class="armory"><div class="sec-title">Armeria dell'eroe</div><div id="equip" class="slots"></div></div>
+      <div class="sec-title">Carte in mano <span id="handLimit"></span></div>
+      <div id="hand" class="cards"></div>
+    </div>
+    <div id="pane-market" class="pane hidden">
+      <div class="sec-title">Mercato di Sakai</div>
+      <div class="pane-hint">Le carte acquistate finiscono in mano e non consumano azioni. Il mercato si rifornisce subito.</div>
+      <div id="market" class="cards"></div>
+    </div>
+    <div id="pane-log" class="pane hidden">
+      <div id="log"></div>
+      <input id="chat" placeholder="Scrivi agli altri daimyo e premi Invio">
+    </div>
   </aside>
+  <div id="cardPreview"></div>
   <div id="zoomCtl"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-z="0">⌂</button></div>
   <div id="hover"></div>
   <div id="winner" class="hidden"></div>

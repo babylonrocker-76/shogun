@@ -9,6 +9,7 @@ const socket = io();
 let MAP, FACTIONS, CARDS, S = null;
 let selHex = null, selPawn = null;
 const NINJA_COLOR = '#222';
+const SIDE = 390;
 
 // ---------- sessione ----------
 const saved = JSON.parse(localStorage.getItem('shogun') || '{}');
@@ -103,8 +104,8 @@ function buildBoard() {
 }
 function fitView() {
   const W = innerWidth, H = innerHeight;
-  const k = Math.min((W - 360) / MAP.width, H / MAP.height) * 0.98;
-  view = { k, x: (W - 360 - MAP.width * k) / 2, y: (H - MAP.height * k) / 2 + 20 };
+  const k = Math.min((W - SIDE) / MAP.width, H / MAP.height) * 0.98;
+  view = { k, x: (W - SIDE - MAP.width * k) / 2, y: (H - MAP.height * k) / 2 + 20 };
   applyView();
 }
 function applyView() {
@@ -112,7 +113,7 @@ function applyView() {
   $('#board').classList.toggle('zoomed', view.k > 1.3);
 }
 function centerOn(hexId, k) {
-  const h = MAP.hexes[hexId], W = innerWidth - 360, H = innerHeight;
+  const h = MAP.hexes[hexId], W = innerWidth - SIDE, H = innerHeight;
   view.k = k; view.x = W / 2 - h.x * k; view.y = H / 2 - h.y * k; applyView();
 }
 function zoomAt(f, cx, cy) {
@@ -145,7 +146,7 @@ board.addEventListener('touchmove', e => {
   }
 }, { passive: false });
 board.addEventListener('touchend', () => { touch = null; });
-for (const b of document.querySelectorAll('#zoomCtl button')) b.onclick = () => { const z = +b.dataset.z; if (!z) return fitView(); zoomAt(z, (innerWidth - 360) / 2, innerHeight / 2); };
+for (const b of document.querySelectorAll('#zoomCtl button')) b.onclick = () => { const z = +b.dataset.z; if (!z) return fitView(); zoomAt(z, (innerWidth - SIDE) / 2, innerHeight / 2); };
 addEventListener('resize', () => MAP && S?.phase === 'playing' && applyView());
 
 function hover(e, id) {
@@ -208,23 +209,55 @@ function onPawnClick(pw) {
 }
 
 // ---------- pannelli ----------
+// ---------- pannelli ----------
+const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
+  'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
+const TYPE = { equip: ['装', 'Arsenale'], seguace: ['兵', 'Seguace'], tattica: ['策', 'Tattica'], tesoro: ['宝', 'Tesoro'] };
+let tab = 'hand', lastLogLen = 0;
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
+function setTab(t) {
+  tab = t;
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === t);
+  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('hidden', p.id !== 'pane-' + t);
+  if (t === 'log') { $('#logDot').textContent = ''; lastLogLen = S?.log.length || 0; const pl = $('#pane-log'); pl.scrollTop = pl.scrollHeight; }
+}
+const monEl = (f, extra = '') => `<span class="mon" style="--clan:${f.color}" ${extra}>${f.mon}</span>`;
+
 function renderGame() {
   if (selPawn && !S.pawns.some(p => p.id === selPawn && p.o === myIdx())) selPawn = null;
   renderMap();
-  const cur = S.players[S.turn], m = me();
-  $('#turnInfo').innerHTML = S.phase === 'ended' ? 'Partita conclusa' : `Round ${S.round}/${S.maxRounds} · turno di <b style="color:${FACTIONS[cur.faction].color};background:#f1e6cc;padding:0 5px;border-radius:2px">${esc(cur.name)}</b>${myTurn() ? ` · azioni rimaste: <b>${m.ap}</b>` : ''}`;
-  $('#myRes').innerHTML = m ? `💰 ${m.koku} koku · ⭐ ${m.prestige}/${S.shogunPrestige} prestigio · 🃏 ${m.hand.length}` : '';
+  const cur = S.players[S.turn], m = me(), mf = FACTIONS[m.faction];
+  $('#turnInfo').innerHTML = S.phase === 'ended' ? 'Partita conclusa' : `Round <b>${S.round}</b>/${S.maxRounds} · ${myTurn() ? '<b style="color:#ffd76a">È il tuo turno</b>' : `turno di <b style="color:${FACTIONS[cur.faction].color};background:#efe3c8;padding:0 6px;border-radius:3px">${esc(cur.name)}</b>`}`;
+  $('#myRes').innerHTML = '';
   $('#btnEnd').disabled = !myTurn();
 
-  $('#playersBox').innerHTML = S.players.map((p, i) => { const f = FACTIONS[p.faction]; return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}">
-    <span class="dot" style="background:${f.color}">${f.mon}</span><div><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}<br><small>${f.name}</small></div>
-    <div class="stats">⭐ ${p.prestige} · 💰 ${p.koku}<br>🗾 ${p.territories} · 🏯 ${p.castles} · 🃏 ${p.handCount}</div></div>`; }).join('');
+  // il mio clan
+  const lant = Array.from({ length: Math.max(3, m.ap) }, (_, i) => `<span class="lantern ${myTurn() && i < m.ap ? 'on' : ''}"></span>`).join('');
+  const pct = Math.min(100, m.prestige / S.shogunPrestige * 100);
+  $('#meCard').style.setProperty('--clan', mf.color);
+  $('#meCard').innerHTML = `<div class="me-head">${monEl(mf)}<div><h3>${esc(m.name)}</h3><div class="sub2">${mf.name} · «${mf.motto}»</div><div class="hero-name">英 ${mf.hero.name}</div></div></div>
+    <div class="res">
+      <div class="coin" title="Koku: riso e denaro"><i>石</i>${m.koku}<small>koku</small></div>
+      <div title="Con ${S.shogunPrestige} prestigio e Kyōto diventi Shōgun"><div class="prest">Prestigio <b style="color:var(--txt)">${m.prestige}</b> / ${S.shogunPrestige} per lo Shōgunato</div><div class="bar"><div style="width:${pct}%"></div></div></div>
+      <div class="lanterns" title="Azioni rimaste in questo turno">${lant}</div>
+    </div>`;
+
+  // rivali
+  $('#playersBox').innerHTML = S.players.filter(p => !p.me || S.players.length === 1).map(p => { const f = FACTIONS[p.faction]; const i = S.players.indexOf(p); return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}" style="--clan:${f.color}">
+    ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
+    <div class="stats"><span title="Prestigio">⭐${p.prestige}</span><span title="Koku">石${p.koku}</span><span title="Territori">🗾${p.territories}</span><span title="Carte in mano">🎴${p.handCount}</span></div></div>`; }).join('');
+  $('#playersBox').style.display = S.players.length > 1 ? '' : 'none';
 
   renderSelection();
   renderCards();
-  const log = $('#log'); const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
-  log.innerHTML = S.log.map(l => `<div>${esc(l.msg)}</div>`).join('');
-  if (atBottom || !renderGame.once) { log.scrollTop = log.scrollHeight; renderGame.once = true; }
+  // cronache
+  const pl = $('#pane-log'); const atBottom = pl.scrollHeight - pl.scrollTop - pl.clientHeight < 40;
+  $('#log').innerHTML = S.log.map(l => {
+    const cls = l.msg.startsWith('—') ? 'turnline' : l.msg.startsWith('⚔') ? 'battle' : l.msg.startsWith('💬') ? 'chatline' : l.msg.includes('SHOGUN') || l.msg.includes('Shogun!') ? 'shogun' : '';
+    return `<div class="${cls}">${esc(l.msg.replace(/^— /, ''))}</div>`;
+  }).join('');
+  if (tab === 'log') { if (atBottom) pl.scrollTop = pl.scrollHeight; lastLogLen = S.log.length; }
+  else { const n = S.log.length - lastLogLen; $('#logDot').textContent = n > 0 ? Math.min(n, 99) : ''; }
 
   const w = $('#winner');
   if (S.phase === 'ended' && S.winner != null) {
@@ -237,72 +270,134 @@ function renderGame() {
 function renderSelection() {
   const box = $('#selBox'); box.innerHTML = '';
   const pawn = S.pawns.find(p => p.id === selPawn);
-  const mine = myTurn();
+  const mine = myTurn(), myI = myIdx(), m = me();
   if (pawn) {
     const f = FACTIONS[S.players[pawn.o].faction];
-    box.appendChild(html(`<div><h4>Pedina selezionata</h4><b>${pawn.hero ? f.hero.name : 'Armata'}</b> · ${pawn.troops} truppe${pawn.moved ? ' · già mossa' : ''}<br><small>Clicca un esagono per agire con questa pedina.</small></div>`));
+    const tag = html(`<div class="pawn-tag">${monEl(f)}<div><b>${pawn.hero ? f.hero.name : 'Armata'}</b><br><small style="color:var(--dim)">${pawn.troops} truppe${pawn.moved ? ' · ha già marciato' : ' · pronta a marciare'}</small></div><button>✕ deseleziona</button></div>`);
+    tag.querySelector('button').onclick = () => { selPawn = null; renderGame(); };
+    box.appendChild(tag);
   }
-  if (selHex == null) { box.appendChild(html(`<div><h4>Territorio</h4><i>Clicca un esagono o una tua pedina. Rotella per lo zoom, trascina per muovere la mappa.</i></div>`)); return; }
+  if (selHex == null) {
+    box.appendChild(html(`<div class="empty-sel"><span class="big">地</span><span>Clicca una tua pedina 🔘 per comandarla, oppure un esagono per vederne i dettagli.<br>Rotella = zoom · trascina = sposta la mappa.</span></div>`));
+    return;
+  }
   const h = MAP.hexes[selHex], t = S.territories[selHex];
-  const info = !h.land ? `<b>${h.name}</b><br>${h.foreign ? 'Terre straniere: fuori dal gioco.' : `Mare (${h.terrain}). Tutti possono attraversarlo; solo gli Shiranami possono fermarsi qui.`}` : t.fog ? `<b>Terra inesplorata</b><br><small>Esplorala con una pedina adiacente.</small>`
-    : `<b>${h.name}</b> <small>(${h.region})</small><br>Terreno: ${h.terrain} · valore ${h.value} koku${h.coastal ? ' · costiero' : ''}<br>Signore: ${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · castello 🏯' : ''}${t.d ? ` · <b>devastato</b> (${t.d})` : ''}`;
-  box.appendChild(html(`<div><h4>Territorio</h4>${info}</div>`));
+  const [tk, tc] = t.fog && h.land ? ['雲', '#9c7a35'] : h.capital ? ['京', '#a8261c'] : t.o === 'ninja' ? ['忍', '#222'] : TERRAIN[h.terrain] || ['?', '#555'];
+  let body;
+  if (!h.land) body = `<div class="hint">${h.foreign ? 'Terre straniere, fuori dal gioco.' : 'Tutti possono attraversare il mare; solo gli Shiranami possono fermarsi e attaccare dalle navi.'}</div>`;
+  else if (t.fog) body = `<div class="hint">Terre avvolte dalle nuvole. Portaci accanto una pedina ed esplorale: potresti trovare tesori… o ninja.</div>`;
+  else {
+    const oc = colorOf(t.o);
+    body = `<div class="chips">
+      <span class="chip"><span class="dot" style="background:${oc || 'transparent'};border:1px solid #0005"></span>${ownerLabel(t.o)}</span>
+      <span class="chip" title="Rendita">石 ${h.value} koku</span>
+      <span class="chip" title="Difensori">兵 guarnigione ${t.g}</span>
+      ${t.c ? '<span class="chip">🏯 castello +2</span>' : ''}${h.coastal ? '<span class="chip">⚓ costiero</span>' : ''}
+      ${t.d ? `<span class="chip warn">🔥 devastato (${t.d})</span>` : ''}</div>`;
+  }
+  const title = !h.land ? h.name : t.fog ? 'Terra inesplorata' : h.name;
+  const sub = !h.land ? h.terrain : t.fog ? '???' : `${h.region} · ${h.terrain}${h.capital ? ' · capitale imperiale' : ''}`;
+  box.appendChild(html(`<div class="scroll-card"><div class="terr-head"><span class="terr-icon" style="--tcol:${tc}">${tk}</span><div><h3>${title}</h3><small>${sub}</small></div></div>${body}</div>`));
   if (!mine || h.foreign) return;
-  const acts = document.createElement('div'); acts.className = 'actions';
-  const btn = (label, fn, enabled, title = '') => { const b = document.createElement('button'); b.textContent = label; b.disabled = !enabled; b.title = title; b.onclick = fn; acts.appendChild(b); };
+
+  const grid = document.createElement('div'); grid.className = 'actgrid';
+  const btn = (kanji, label, sub, fn, enabled, why) => {
+    const b = html(`<button class="act"><span class="ai">${kanji}</span>${label}<small>${sub}</small></button>`);
+    b.disabled = !enabled; b.title = enabled ? '' : why; b.onclick = fn; grid.appendChild(b);
+  };
   const near = pawn && (pawn.hex === selHex || h.adj.includes(pawn.hex));
-  const myI = myIdx();
+  const noAp = m.ap < 1;
+  const apWhy = 'Non hai più azioni in questo turno';
   if (pawn) {
-    btn('🚶 Muovi qui', () => { act('move', { pawnId: pawn.id, hex: selHex }); }, (S.reach?.[pawn.id] || []).includes(selHex));
-    if (h.land) btn('🔍 Esplora', () => act('explore', { pawnId: pawn.id, hex: selHex }), near && t.fog);
-    if (h.land) btn('🔥 Razzia', () => act('raid', { pawnId: pawn.id, hex: selHex }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d, 'Saccheggia: koku subito, ma -1 prestigio e territorio devastato');
-    if (h.land) btn('⚔ Conquista', () => act('conquer', { pawnId: pawn.id, hex: selHex }), !t.fog && pawn.hex !== selHex && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === selHex && x.o !== myI)));
+    const canMove = (S.reach?.[pawn.id] || []).includes(selHex);
+    btn('進', 'Muovi', '1 azione', () => act('move', { pawnId: pawn.id, hex: selHex }), canMove && !noAp, pawn.moved ? 'La pedina ha già marciato' : 'Esagono non raggiungibile (quelli raggiungibili sono tratteggiati in giallo)');
+    if (h.land) {
+      btn('探', 'Esplora', '1 azione', () => act('explore', { pawnId: pawn.id, hex: selHex }), near && t.fog && !noAp, !t.fog ? 'Già esplorato' : 'La pedina deve essere adiacente');
+      btn('焼', 'Razzia', `+${h.value * 2} koku · −1 ⭐`, () => act('raid', { pawnId: pawn.id, hex: selHex }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d && !noAp, 'Serve un territorio altrui o indipendente, adiacente e non devastato');
+      btn('戦', 'Conquista', 'battaglia', () => act('conquer', { pawnId: pawn.id, hex: selHex }), !t.fog && pawn.hex !== selHex && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === selHex && x.o !== myI)) && !noAp, 'Serve un territorio nemico o indipendente adiacente alla pedina');
+    }
   }
   if (h.land && !t.fog && t.o == null && !h.capital) {
     const cost = S.submitCosts?.[selHex];
-    btn(`🤝 Sottometti (${cost} koku)`, () => act('submit', { hex: selHex }), cost != null && me().koku >= cost, 'Ottieni il territorio pagando un tributo');
+    btn('従', 'Sottometti', `${cost} koku`, () => act('submit', { hex: selHex }), cost != null && m.koku >= cost && !noAp, m.koku < cost ? `Servono ${cost} koku` : 'Deve confinare con le tue terre o una tua armata');
   }
   if (h.land && !t.fog && t.o === myI) {
-    if (t.c) btn('🪖 Recluta (3 koku)', () => act('recruit', { hex: selHex }), me().koku >= 3);
-    else btn('🏯 Costruisci castello (6 koku)', () => act('castle', { hex: selHex }), me().koku >= 6);
+    if (t.c) btn('募', 'Recluta', '3 koku', () => act('recruit', { hex: selHex }), m.koku >= 3 && !noAp, 'Servono 3 koku');
+    else btn('城', 'Castello', '6 koku', () => act('castle', { hex: selHex }), m.koku >= 6 && !noAp, 'Servono 6 koku');
   }
-  if (!pawn && !acts.children.length) acts.appendChild(html('<small><i>Seleziona una tua pedina per esplorare, muovere, razziare o conquistare.</i></small>'));
-  box.appendChild(acts);
+  if (grid.children.length) box.appendChild(grid);
+  else if (!pawn && h.land) box.appendChild(html('<div class="hint" style="color:var(--dim)">Seleziona una tua pedina per esplorare, muovere, razziare o conquistare.</div>'));
 }
 
-function cardEl(id, extra = '') {
-  const c = CARDS[id];
-  return html(`<div class="card ${c.type}"><span class="ty ${c.type}">${c.type}</span><b>${c.name}</b><span>${c.text}</span>${extra}</div>`);
+function cardEl(id, opts = {}) {
+  const c = CARDS[id], [tk, tn] = TYPE[c.type];
+  const st = [];
+  if (c.power) st.push(`⚔ +${c.power}`); if (c.defense) st.push(`🛡 +${c.defense}`); if (c.move) st.push(`🐎 +${c.move}`);
+  if (c.troops) st.push(`兵 +${c.troops}`); if (c.prestige) st.push(`⭐ +${c.prestige}`); if (c.glory) st.push(`⭐ conquista`);
+  const d = html(`<div class="card t-${c.type}" data-id="${id}">
+    ${opts.price != null ? `<span class="price ${opts.afford ? '' : 'no'}">${opts.price}</span>` : ''}
+    <div class="face">
+      <div class="ribbon"><span>${tn}</span><span class="tk">${tk}</span></div>
+      <div class="art"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1d1a16" stroke-width="7" stroke-linecap="round" stroke-dasharray="215 60" transform="rotate(-70 50 50)" opacity=".85"/><circle cx="51" cy="49" r="37" fill="none" stroke="#1d1a16" stroke-width="2" stroke-dasharray="120 140" transform="rotate(30 50 50)" opacity=".4"/></svg>
+        <span class="kj ${c.kanji.length > 1 ? 'long' : ''}">${c.kanji}</span><span class="seal">${tk}</span></div>
+      <div class="nm">${c.name}</div>
+      ${st.length ? `<div class="stats">${st.map(s => `<span class="st">${s}</span>`).join('')}</div>` : ''}
+      <div class="tx">${c.text}</div>
+      <div class="fl">«${c.flavor}»</div>
+    </div>
+    ${opts.buttons ? `<div class="cbar">${opts.buttons}</div>` : ''}
+  </div>`);
+  d.addEventListener('mouseenter', () => showPreview(id, d));
+  d.addEventListener('mouseleave', hidePreview);
+  return d;
 }
+function showPreview(id, src) {
+  const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id)); p.firstChild.onmouseenter = null;
+  const r = src.getBoundingClientRect();
+  p.style.display = 'block';
+  p.style.top = Math.max(10, Math.min(innerHeight - 360, r.top - 100)) + 'px';
+}
+function hidePreview() { $('#cardPreview').style.display = 'none'; }
+
 function renderCards() {
-  const m = me(), mine = myTurn();
+  hidePreview();
+  const m = me(), mine = myTurn(), mf = FACTIONS[m.faction];
+  const limit = mf.hero.handLimit || 5;
+  $('#handCount').textContent = m.hand.length || '';
+  $('#handLimit').innerHTML = `<small>${m.hand.length}/${limit}${m.hand.length > limit ? ' · troppe! scartane' : ''}</small>`;
   const hand = $('#hand'); hand.innerHTML = '';
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
     const label = c.type === 'equip' ? 'Equipaggia' : c.type === 'seguace' ? 'Arruola' : 'Gioca';
-    const d = cardEl(id, mine ? `<div class="cardmenu"><button class="play">${label}</button><button class="disc" title="Scarta per 1 koku">Scarta</button></div>` : '');
+    const d = cardEl(id, { buttons: mine ? `<button class="cbtn play">${label}</button><button class="cbtn sec disc" title="Scarta per 1 koku">Scarta</button>` : '' });
     if (mine) {
-      d.querySelector('.play').onclick = () => {
-        if (c.type === 'seguace' && !selPawn) return toast('Seleziona prima la pedina a cui aggiungere le truppe.');
+      d.querySelector('.play').onclick = e => {
+        e.stopPropagation();
+        if (c.type === 'seguace' && !selPawn) return toast('Seleziona prima sulla mappa la pedina a cui aggiungere le truppe.');
         act('play', { idx, pawnId: selPawn });
       };
-      d.querySelector('.disc').onclick = () => act('discard', { idx });
+      d.querySelector('.disc').onclick = e => { e.stopPropagation(); act('discard', { idx }); };
     }
+    d.onclick = () => d.classList.toggle('touch');
     hand.appendChild(d);
   });
-  if (!m.hand?.length) hand.innerHTML = '<small><i>Nessuna carta.</i></small>';
+  if (!m.hand?.length) hand.innerHTML = '<div class="none">Nessuna carta: ne peschi una a ogni turno, oppure comprala al mercato.</div>';
   const eq = $('#equip'); eq.innerHTML = '';
-  m.equip.forEach((id, idx) => {
-    const d = cardEl(id, mine ? '<div class="cardmenu"><button>Rimuovi</button></div>' : '');
-    if (mine) d.querySelector('button').onclick = () => act('unequip', { idx });
+  const slots = mf.hero.slots || 3;
+  for (let i = 0; i < slots; i++) {
+    const id = m.equip[i];
+    if (!id) { eq.appendChild(html('<div class="slot" title="Slot libero: equipaggia una carta 装">空</div>')); continue; }
+    const d = cardEl(id, { buttons: mine ? '<button class="cbtn sec">Rimuovi</button>' : '' });
+    if (mine) d.querySelector('button').onclick = e => { e.stopPropagation(); act('unequip', { idx: i }); };
     eq.appendChild(d);
-  });
-  if (!m.equip.length) eq.innerHTML = `<small><i>Slot liberi: ${FACTIONS[m.faction].hero.slots || 3}</i></small>`;
+  }
   const mk = $('#market'); mk.innerHTML = '';
   S.market.forEach((id, idx) => {
     const cost = S.cardCosts ? S.cardCosts[idx] : CARDS[id].cost;
-    const d = cardEl(id, `<span class="cost">💰 ${cost}</span>${mine ? '<div class="cardmenu"><button>Acquista</button></div>' : ''}`);
-    if (mine) { const b = d.querySelector('button'); b.disabled = m.koku < cost; b.onclick = () => act('buy', { idx }); }
+    const afford = m.koku >= cost;
+    const d = cardEl(id, { price: cost, afford, buttons: mine ? `<button class="cbtn" ${afford ? '' : 'disabled'}>Acquista</button>` : '' });
+    if (mine) d.querySelector('button').onclick = e => { e.stopPropagation(); act('buy', { idx }); };
+    if (!afford) d.classList.add('disabled');
     mk.appendChild(d);
   });
 }
