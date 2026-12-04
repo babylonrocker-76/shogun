@@ -28,9 +28,12 @@ npm start
 2. Ognuno sceglie un clan; chi ha creato la stanza preme **Inizia**.
 3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (cliccare due volte un esagono evidenziato in giallo = muovi).
 4. Prima volta? Premi **Partita guidata (tutorial)** nella schermata iniziale: giochi da solo con il Clan Hayabusa contro i clan dell'IA e una guida passo passo spiega mappa, carte, azioni, mercato, scambi e vittoria.
-5. Se ricarichi la pagina rientri automaticamente nella tua partita.
-6. **🔊 Suono**: musica zen di sottofondo (koto, shakuhachi, campana del tempio) ed effetti per le azioni principali, tutti generati in tempo reale dal browser con la Web Audio API: nessun file audio, nessuna licenza. Il pulsante 🔊 regola musica ed effetti o silenzia tutto, e la scelta viene ricordata.
-7. **💾 Salva ed esci** (in alto, accanto a «Fine turno») salva la partita e la chiude per tutti. Nella schermata iniziale compare **Partite salvate**: ognuno rientra con un clic nel proprio clan, dallo stesso browser con cui giocava. La partita viene anche salvata automaticamente a ogni mossa, quindi sopravvive a un riavvio del server.
+5. **Difficoltà dell'IA**: nella stanza, chi l'ha creata sceglie *Facile* (predefinita), *Normale* o *Difficile*. Vale per i clan non scelti dai giocatori.
+6. **La mano** è un ventaglio di carte in fondo alla mappa: passa il mouse per sollevarle, clicca per giocarle. La barra laterale scorre come un'unica colonna, senza riquadri annidati.
+7. **Battaglie**: ogni scontro che ti riguarda (anche quando è l'IA ad attaccarti) apre un pannello con le due armate, eroi, carte al seguito, ogni bonus voce per voce, il lancio dei dadi, l'esito, le perdite e il bottino, con tamburi taiko ed effetti sonori di vittoria, sconfitta e bottino.
+8. Se ricarichi la pagina rientri automaticamente nella tua partita.
+9. **🔊 Suono**: musica zen di sottofondo (koto, shakuhachi, campana del tempio) ed effetti per le azioni principali, tutti generati in tempo reale dal browser con la Web Audio API: nessun file audio, nessuna licenza. Il pulsante 🔊 regola musica ed effetti o silenzia tutto, e la scelta viene ricordata.
+10. **💾 Salva ed esci** (in alto, accanto a «Fine turno») salva la partita e la chiude per tutti. Nella schermata iniziale compare **Partite salvate**: ognuno rientra con un clic nel proprio clan, dallo stesso browser con cui giocava. La partita viene anche salvata automaticamente a ogni mossa, quindi sopravvive a un riavvio del server.
 
 ## Struttura
 - `tools/build_map.py` – genera `public/img/map.jpg` e `server/mapdata.json` da dati di elevazione reali (AWS Terrain Tiles, formato Terrarium, zoom 8)
@@ -40,6 +43,7 @@ npm start
 - `server/index.js` – Express + Socket.io (stanze, sincronizzazione in tempo reale)
 - `public/tutorial.js` – passi della partita guidata
 - `public/audio.js` – musica generativa ed effetti sonori (Web Audio API)
+- `public/battle.js` – pannello pop-up delle battaglie (armate, bonus, dadi, esito, bottino)
 - `public/` – client web (SVG, nessun framework); font Yuji Syuku e Shippori Mincho (SIL OFL) in `public/fonts/`, ridotti con `tools/subset_fonts.py`
 - `server/selftest.js` – test con 4 giocatori simulati (`npm test` con il server avviato)
 

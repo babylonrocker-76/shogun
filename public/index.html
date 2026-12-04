@@ -45,7 +45,8 @@
       </div>
       <div class="lh-code" title="Clicca per copiare"><small>Codice stanza</small><span id="lobbyCode" class="code"></span></div>
     </header>
-    <div id="lobbyPlayers"></div>
+    <div class="lobby-row"><div id="lobbyPlayers"></div>
+      <div class="diff-box"><span class="diff-label">Difficoltà dell'IA</span><div id="diffSel"></div></div></div>
     <div id="factionGrid"></div>
     <footer class="lobby-foot"><button id="btnLeave" class="gold-btn ghost">Esci</button><button id="btnStart" class="big-btn red slim">Inizia la partita</button></footer>
   </div>
@@ -92,6 +93,11 @@
     <button id="trayToggle" title="Riduci / espandi il pannello carte">▴</button>
   </section>
   <div id="cardMenu" class="hidden"></div>
+  <!-- la mano: carte a ventaglio sul bordo basso della mappa -->
+  <section id="handFan">
+    <div class="fan-label"><span class="tk">手</span>Mano <b id="handCount"></b></div>
+    <div class="fan"><div id="hand" class="fan-group"></div><div id="actions" class="fan-group"></div></div>
+  </section>
   <aside id="side">
     <div id="sideTop">
     <div id="meCard"></div>
@@ -101,18 +107,10 @@
     <div id="selBox"></div>
     </div>
     <nav id="tabs">
-      <button data-tab="hand" class="active"><span class="tk">手</span>Mano <b id="handCount"></b></button>
-      <button data-tab="market"><span class="tk">市</span>Mercato</button>
+      <button data-tab="market" class="active"><span class="tk">市</span>Mercato</button>
       <button data-tab="log"><span class="tk">記</span>Cronache <b id="logDot"></b></button>
     </nav>
-    <div id="pane-hand" class="pane">
-      <div class="hand-head"><span class="tk">兵</span>Truppe e armi</div>
-      <div id="hand" class="side-cards"></div>
-      <div class="hand-head"><span class="tk">策</span>Azioni <small>tattiche e tesori da giocare</small></div>
-      <div id="actions" class="side-cards"></div>
-      <div class="pane-hint">Clicca una carta per arruolarla, equipaggiarla, giocarla o scartarla.</div>
-    </div>
-    <div id="pane-market" class="pane hidden">
+    <div id="pane-market" class="pane">
       <div class="pane-hint">Le carte acquistate vanno in mano e non consumano azioni.</div>
       <div id="market" class="cards"></div>
     </div>
@@ -126,6 +124,7 @@
   <div id="zoomCtl"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-z="0">⌂</button></div>
   <div id="hover"></div>
   <div id="winner" class="hidden"></div>
+  <div id="battle" class="hidden"></div>
   <div id="tutor" class="hidden"></div>
 </section>
 
@@ -137,6 +136,7 @@
 <script src="cards.js"></script>
 <script src="audio.js"></script>
 <script src="client.js"></script>
+  <script src="battle.js"></script>
 <script src="tutorial.js"></script>
 </body>
 </html>

@@ -166,6 +166,7 @@ io.on('connection', socket => {
     socket.leave(socket.data.code); socket.data.code = null;
     socket.emit('state', null); broadcastRooms();
   }));
+  socket.on('difficulty', wrap(d => { const g = game(); g.setDifficulty(socket.data.token, d); broadcast(g); }));
   socket.on('faction', wrap(f => { const g = game(); g.pickFaction(socket.data.token, f); broadcast(g); }));
   socket.on('start', wrap(() => { const g = game(); g.start(socket.data.token); broadcast(g); }));
   socket.on('act', wrap(a => { const g = game(); g.act(socket.data.token, a || {}); broadcast(g); }));

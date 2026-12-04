@@ -41,6 +41,7 @@ socket.on('state', st => {
   if (window.audioOnState) audioOnState(st, !!st && st.phase !== 'lobby' && st.turn === st.players.findIndex(p => p.me));
   saved.code = st ? st.code : null; persist();
   render();
+  if (window.battlesOnState) battlesOnState(st);
 });
 
 // ---------- partite salvate ----------
@@ -117,6 +118,11 @@ function renderLobby() {
     d.onclick = () => socket.emit('faction', id);
     grid.appendChild(d);
   }
+  const DIFF = { facile: ['易', 'Facile', 'I clan dell\'IA non attaccano i giocatori per 12 round, si espandono piano e non comprano carte'],
+    normale: ['常', 'Normale', 'Tregua di 7 round, poi l\'IA attacca se è nettamente più forte'], difficile: ['難', 'Difficile', 'L\'IA attacca da subito e punta presto su Kyōto'] };
+  const isHost = me()?.host;
+  $('#diffSel').innerHTML = Object.entries(DIFF).map(([k, [kj, n, d]]) => `<button data-d="${k}" class="${S.difficulty === k ? 'on' : ''}" title="${d}" ${isHost ? '' : 'disabled'}><span>${kj}</span>${n}</button>`).join('');
+  for (const b of document.querySelectorAll('#diffSel button')) b.onclick = () => socket.emit('difficulty', b.dataset.d);
   const host = me()?.host;
   $('#btnStart').disabled = !host || S.players.some(p => !p.faction);
   $('#btnStart').innerHTML = host ? '<span class="bk">戦</span>Inizia la partita' : 'In attesa di chi ha creato la stanza…';
@@ -262,7 +268,7 @@ function onPawnClick(pw) {
 // ---------- pannelli ----------
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
-let tab = 'hand', lastLogLen = 0;
+let tab = 'market', lastLogLen = 0;
 $('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); $('#trayToggle').textContent = document.body.classList.contains('tray-closed') ? '▾' : '▴'; };
 $('#rivalsToggle').onclick = () => { saved.rivals = !document.body.classList.toggle('rivals-closed'); persist(); };
 // su schermi bassi i rivali partono chiusi, a meno che il giocatore li abbia aperti
@@ -413,7 +419,7 @@ function renderCards() {
   $('#handCount').title = m.hand.length > limit ? `Troppe carte: scartane fino a ${limit} prima di finire il turno` : `Carte in mano (massimo ${limit} a fine turno)`;
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
-    const d = cardEl(id); d.dataset.cid = id;
+    const d = cardEl(id, { noPreview: true }); d.dataset.cid = id;
     const opts = [];
     if (c.type === 'truppa') opts.push(['兵', 'Arruola nell\'esercito', () => act('play', { idx })]);
     else if (c.type === 'equip' || c.equip) opts.push(['装', 'Equipaggia all\'eroe', () => act('play', { idx })]);
@@ -422,8 +428,11 @@ function renderCards() {
     d.onclick = e => { e.stopPropagation(); mine ? openMenu(d, c, opts) : toast('Puoi usare le carte solo nel tuo turno.'); };
     (isAction(c) ? acts : hand).appendChild(d);
   });
-  if (!hand.children.length) hand.appendChild(html('<div class="none">Nessuna truppa o arma in mano</div>'));
-  if (!acts.children.length) acts.appendChild(html('<div class="none">Nessuna carta azione</div>'));
+  // ventaglio: ogni carta ruota un poco attorno al centro; con molte carte si sovrappongono di più
+  const fanCards = [...hand.children, ...acts.children], nC = fanCards.length;
+  $('#handFan').classList.toggle('empty', !nC);
+  $('#handFan').style.setProperty('--overlap', nC > 7 ? '-46px' : nC > 5 ? '-30px' : '-12px');
+  fanCards.forEach((c, i) => { const o = i - (nC - 1) / 2; c.style.setProperty('--rot', (o * 3.2) + 'deg'); c.style.setProperty('--lift', (Math.abs(o) * Math.abs(o) * 2.2) + 'px'); c.style.zIndex = 10 + i; });
   // carta dell'eroe, prima a sinistra
   const hs = $('#heroSlot'); hs.innerHTML = '';
   const heroPawn = S.pawns.find(p => p.o === myIdx() && p.hero);
@@ -467,6 +476,8 @@ function renderCards() {
 }
 function openMenu(anchor, c, opts) {
   hidePreview();
+  for (const x of document.querySelectorAll('.menu-open')) x.classList.remove('menu-open');
+  anchor.classList.add('menu-open');
   const menu = $('#cardMenu'); menu.innerHTML = `<div class="cm-title">${c.name}</div>`;
   for (const [k, label, fn] of opts) {
     const b = html(`<button><span>${k}</span>${label}</button>`);
@@ -477,10 +488,11 @@ function openMenu(anchor, c, opts) {
   menu.classList.remove('hidden');
   // il menu resta sempre dentro lo schermo
   const mh = menu.offsetHeight, mw = menu.offsetWidth;
-  if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
+  if (anchor.closest('#handFan')) { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left + r.width / 2 - mw / 2)) + 'px'; menu.style.top = Math.max(10, r.top - mh - 12) + 'px'; }
+  else if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
   else { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left)) + 'px'; menu.style.top = Math.min(innerHeight - mh - 10, r.bottom + 8) + 'px'; }
 }
-function closeMenu() { $('#cardMenu').classList.add('hidden'); }
+function closeMenu() { $('#cardMenu').classList.add('hidden'); for (const x of document.querySelectorAll('.menu-open')) x.classList.remove('menu-open'); }
 addEventListener('click', closeMenu);
 
 // ---------- scambi ----------

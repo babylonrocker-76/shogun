@@ -152,8 +152,10 @@
     raid: v => { const t = T(); noise(t, 1.1, 0.35 * v, sfxBus, 'lowpass', 300, 1, 2600); clash(t + 0.25, 0.22 * v); },
     submit: v => { const t = T(); bell(note(5), t, 0.22 * v, sfxBus); koto(note(7), t + 0.25, 0.2 * v, sfxBus); },
     battle: v => { const t = T(); [0, .22, .44, .58, .72].forEach((d, i) => taiko(t + d, (0.45 + i * 0.05) * v, i % 2 ? 110 : 85)); clash(t + 0.85, 0.3 * v); },
-    victory: v => { const t = T() + 1.1; taiko(t, 0.6 * v); chime(t + 0.1, [note(5), note(7), note(10)], 0.16 * v, 0.12); },
-    defeat: v => { const t = T() + 1.1; taiko(t, 0.5 * v, 70); koto(note(1, -1), t + 0.2, 0.25 * v, sfxBus); koto(note(0, -1), t + 0.6, 0.22 * v, sfxBus); },
+    victory: v => { const t = T() + 0.05; taiko(t, 0.6 * v); chime(t + 0.1, [note(5), note(7), note(10)], 0.16 * v, 0.12); },
+    defeat: v => { const t = T() + 0.05; taiko(t, 0.5 * v, 70); koto(note(1, -1), t + 0.2, 0.25 * v, sfxBus); koto(note(0, -1), t + 0.6, 0.22 * v, sfxBus); },
+    dice: v => { const t = T(); wood(t, 0.12 * v, 1700 + Math.random() * 500); },
+    loot: v => { const t = T(); for (let i = 0; i < 7; i++) osc('sine', 2200 + Math.random() * 1800, t + i * 0.06, 0.14, 0.07 * v, sfxBus, 0.001); chime(t + 0.35, [note(10), note(12), note(14), note(17), note(19), note(22)], 0.15 * v, 0.08); },
     recruit: v => { const t = T(); for (let i = 0; i < 8; i++) taiko(t + i * 0.07, (0.15 + i * 0.03) * v, 120); taiko(t + 0.6, 0.5 * v); },
     castle: v => { const t = T(); [0, .22, .44].forEach(d => wood(t + d, 0.4 * v, 700)); bell(note(0), t + 0.7, 0.2 * v, sfxBus); },
     card: v => { const t = T(); noise(t, 0.18, 0.18 * v, sfxBus, 'bandpass', 2500, 1.2, 6000); },
@@ -169,7 +171,7 @@
   // riconosce gli eventi dalle righe delle cronache
   function sfxForLog(m) {
     if (m.includes('SHOGUN') || m.includes('diventa Shogun')) return ['shogun'];
-    if (m.startsWith('⚔')) return ['battle', m.includes('Vittoria') ? 'victory' : 'defeat'];
+    if (m.startsWith('⚔')) return ['battle']; // vittoria/sconfitta/bottino suonano dal pannello della battaglia
     if (m.startsWith('—')) return [];
     if (m.includes(' marcia verso ')) return ['move'];
     if (m.includes(' esplora ')) return [m.includes('tesoro') ? 'treasure' : m.includes('imboscata ninja!') ? 'ambush' : 'explore'];

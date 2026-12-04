@@ -40,8 +40,22 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
-L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e dal 6° round marcia su Kyōto quando è abbastanza forte. Può vincere e diventare Shōgun.
-Accetta gli scambi solo se ci guadagna. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.
+L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e marcia su Kyōto quando è abbastanza forte (dal round che dipende dalla difficoltà). Può vincere e diventare Shōgun.
+Accetta gli scambi solo se ci guadagna.
+
+### Livelli di difficoltà (scelti nella stanza da chi l'ha creata)
+| | Facile (predefinito) | Normale | Difficile |
+|---|---|---|---|
+| Azioni per turno dell'IA | 2 | 3 | 3 |
+| Prestigio guadagnato dall'IA | ×0,5 | ×0,6 | pieno |
+| Tregua: niente attacchi ai giocatori umani fino al round | 12 | 7 | nessuna |
+| Marcia su Kyōto dal round | 16 | 11 | 6 |
+| Vantaggio minimo per attaccare | +5 | +4 | +3 |
+| Armate massime / conquiste per turno | 3 / 1 | 5 / 1 | 8 / 3 |
+| Acquisti al mercato | mai | solo con 22 koku di scorta | con 10 koku di scorta |
+
+## Pannello della battaglia
+Ogni conquista produce un resoconto mostrato in un pop-up a tutti i giocatori coinvolti (attaccante e difensore, anche quando attacca l'IA): le due parti con colori e mon del clan, eroe, carte dell'esercito e speciali, la forza voce per voce (truppe, eroe, equipaggiamento, poteri di fazione, tattiche, guarnigione, castello), il lancio dei dadi animato, l'esito dal punto di vista del giocatore (Vittoria, Sconfitta, Difesa riuscita, Territorio perduto), perdite, carte cadute e bottino (prestigio, territorio, prestigio tolto al difensore, tesoro dei ninja, Kyōto). Suoni: tamburi all'avvio, fanfara di vittoria o lamento di sconfitta all'esito, monete e campanelli per il bottino. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.
 
 ## Partita guidata (tutorial)
 Dalla schermata iniziale si avvia una partita in solitario con il Clan Hayabusa contro i 5 clan dell'IA. Il giocatore muove per primo con una mano preparata (Fanteria leggera, Katana, Tributo di riso) e 15 koku. Per i primi 3 round i clan IA non agiscono, poi giocano normalmente. Un riquadro guida spiega 19 passi: mappa e controlli, risorse e azioni, pannello carte, arruolare, equipaggiare, selezionare l'eroe, marciare, esplorare, sottomettere, mercato, carte azione, fine turno, rendita, conquista e razzia, armate e castelli, scambi, cronache, prestigio e vittoria. I passi pratici avanzano da soli quando l'azione è compiuta e si possono saltare; la guida si può chiudere in ogni momento e riprende dopo un ricaricamento della pagina. Le partite tutorial non compaiono tra le stanze aperte.

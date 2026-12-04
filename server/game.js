@@ -58,12 +58,13 @@ class Game {
     this.round = 0;
     this.turnIdx = 0;
     this.winner = null;
+    this.difficulty = 'facile';
   }
 
   // ---------- salvataggio ----------
   // Stato completo e serializzabile in JSON (i Set diventano array); onChange e connessioni non si salvano.
   toJSON() {
-    const keys = ['code', 'tutorial', 'phase', 'hostToken', 'log', 'pawns', 'nextPawnId', 'round', 'turnIdx', 'winner', 'terr', 'deck', 'discard', 'market', 'ninja', 'offers'];
+    const keys = ['code', 'tutorial', 'difficulty', 'battles', 'phase', 'hostToken', 'log', 'pawns', 'nextPawnId', 'round', 'turnIdx', 'winner', 'terr', 'deck', 'discard', 'market', 'ninja', 'offers'];
     const o = Object.fromEntries(keys.map(k => [k, this[k]]));
     o.players = this.players.map(p => ({ ...p, connected: false, explored: [...p.explored] }));
     return o;
@@ -72,6 +73,7 @@ class Game {
     const g = new Game(o.code);
     Object.assign(g, o);
     g.players = o.players.map(p => ({ ...p, connected: !!p.ai, explored: new Set(p.explored) }));
+    for (const p of g.players) if (p.ai) g.handicap(p);
     return g;
   }
   // Riprende la partita dopo il caricamento: se tocca a un clan dell'IA, riparte a giocare.
@@ -94,6 +96,18 @@ class Game {
     this.players = this.players.filter(p => p.token !== token);
     if (this.hostToken === token) this.hostToken = this.players[0]?.token || null;
   }
+  // Svantaggio dei clan IA ai livelli facile e normale: guadagnano solo una parte del prestigio (metà a facile, il 60% a normale).
+  handicap(p) {
+    const g = this; let raw = p.prestige || 0, frac = 0;
+    Object.defineProperty(p, 'prestige', { enumerable: true, configurable: true, get: () => raw,
+      set: n => { const d = n - raw; if (d <= 0) { raw = n; return; } frac += d * ({ facile: 0.5, normale: 0.6 }[g.difficulty] || 1); const add = Math.floor(frac); frac -= add; raw += add; } });
+  }
+  setDifficulty(token, d) {
+    if (this.phase !== 'lobby') fail('La partita è già iniziata.');
+    if (token !== this.hostToken) fail('Solo chi ha creato la stanza sceglie la difficoltà.');
+    if (!['facile', 'normale', 'difficile'].includes(d)) fail('Difficoltà sconosciuta.');
+    this.difficulty = d;
+  }
   pickFaction(token, faction) {
     if (this.phase !== 'lobby') fail('Partita già iniziata.');
     if (!FACTIONS[faction]) fail('Fazione sconosciuta.');
@@ -106,7 +120,9 @@ class Game {
     if (this.players.some(p => !p.faction)) fail('Tutti devono scegliere una fazione.');
     // i clan non scelti entrano in gioco guidati dall'IA
     for (const f of Object.keys(FACTIONS)) if (!this.players.some(p => p.faction === f)) {
-      this.players.push({ token: 'ai-' + f, ai: true, name: FACTIONS[f].name, faction: f, connected: true, koku: 0, prestige: 0, hand: [], equip: [], army: [], explored: new Set(), ap: 0, flags: {} });
+      const ai = { token: 'ai-' + f, ai: true, name: FACTIONS[f].name, faction: f, connected: true, koku: 0, prestige: 0, hand: [], equip: [], army: [], explored: new Set(), ap: 0, flags: {} };
+      this.handicap(ai);
+      this.players.push(ai);
     }
     this.setupBoard();
     this.phase = 'playing';
@@ -173,7 +189,7 @@ class Game {
   armySlots() { return 8; }
   // Le carte truppa nell'esercito dell'eroe rappresentano le sue truppe: se le truppe scendono, le carte più deboli cadono.
   syncArmy(o) {
-    if (!o.army) return;
+    if (!o.army) return [];
     const hero = this.hero(o);
     const have = hero ? hero.troops : 0;
     const fallen = [];
@@ -182,6 +198,7 @@ class Game {
       const [c] = o.army.splice(wi, 1); this.recycle(c); fallen.push(CARDS[c].name);
     }
     if (fallen.length) this.addLog(`☠ Cadono in battaglia nell'esercito di ${o.name}: ${fallen.join(', ')}.`);
+    return fallen;
   }
   equipSum(p, key) { return p.equip.reduce((s, c) => s + (CARDS[c][key] || 0), 0); }
   moveRange(p, pawn) {
@@ -211,7 +228,8 @@ class Game {
   // ---------- turni ----------
   beginTurn() {
     const p = this.current();
-    p.ap = 3; p.flags = {};
+    // a livello facile i clan dell'IA hanno 2 azioni per turno invece di 3
+    p.ap = p.ai && this.difficulty === 'facile' ? 2 : 3; p.flags = {};
     for (const pw of this.pawns) if (pw.owner === p.token) pw.moved = false;
     const terrs = this.owned(p);
     const income = terrs.length + terrs.filter(i => this.terr[i].castle).length + (p.faction === 'asagiri' ? 2 : 0) - terrs.filter(i => this.terr[i].devastated).length;
@@ -376,42 +394,72 @@ class Game {
     this.spendAP(p);
     const defenders = this.enemyPawnsAt(hex, p.token);
     const defOwner = t.owner && t.owner !== 'ninja' ? this.player(t.owner) : null;
-    let att = this.attackPower(p, pawn, hex) + (p.flags.ambush || 0);
-    let def = t.garrison + (t.castle ? 2 : 0);
+    // ---- forza dell'attaccante, voce per voce (per il pannello della battaglia) ----
+    const aLines = [[pawn.hero ? 'Truppe al seguito' : 'Truppe dell\'armata', pawn.troops]];
+    if (pawn.hero) {
+      aLines.push([`Eroe: ${FACTIONS[p.faction].hero.name}`, FACTIONS[p.faction].hero.power]);
+      for (const id of p.equip) if (CARDS[id].power) aLines.push([CARDS[id].name, CARDS[id].power]);
+      if (p.faction === 'shiranami' && (HEX[hex].coastal || HEX[pawn.hex].coastal)) aLines.push(['Re delle Maree: costa', FACTIONS.shiranami.hero.coastBonus]);
+    }
+    if (p.faction === 'onikuma') aLines.push(['Furia Onikuma', 1]);
+    if (p.flags.ambush) aLines.push(['Tattica e sorpresa', p.flags.ambush]);
+    const att = aLines.reduce((x, l) => x + l[1], 0);
+    // ---- difesa ----
+    const dLines = [];
+    if (t.garrison) dLines.push([t.owner === 'ninja' ? 'Guerrieri ombra' : 'Guarnigione', t.garrison]);
+    if (t.castle) dLines.push(['Castello', 2]);
+    const defUnits = [];
     for (const d of defenders) {
       const o = this.player(d.owner);
-      def += d.troops;
-      if (d.hero) def += FACTIONS[o.faction].hero.power + this.equipSum(o, 'defense') + this.equipSum(o, 'power');
+      dLines.push([d.hero ? `Truppe di ${FACTIONS[o.faction].hero.name}` : `Armata di ${o.name}`, d.troops]);
+      if (d.hero) {
+        dLines.push([`Eroe: ${FACTIONS[o.faction].hero.name}`, FACTIONS[o.faction].hero.power]);
+        for (const id of o.equip) { const v = (CARDS[id].defense || 0) + (CARDS[id].power || 0); if (v) dLines.push([CARDS[id].name, v]); }
+      }
+      defUnits.push({ idx: this.players.indexOf(o), hero: d.hero, troops: d.troops, army: d.hero ? [...o.army] : [], equip: d.hero ? [...o.equip] : [] });
     }
     const defFaction = defOwner?.faction || (defenders[0] && this.player(defenders[0].owner).faction);
-    if (defFaction === 'kurogane') def += 1;
+    if (defFaction === 'kurogane') dLines.push(['Il ferro non si piega (Kurogane)', 1]);
+    const def = dLines.reduce((x, l) => x + l[1], 0);
     p.flags.ambush = 0;
     const ra = d6(), rd = d6();
     const A = att + ra, D = def + rd;
     const defName = t.owner === 'ninja' ? 'i ninja di Kage no Kuni' : defOwner ? defOwner.name : defenders.length ? this.player(defenders[0].owner).name : 'i difensori locali';
+    const rep = { id: Date.now() + Math.random(), round: this.round, hex, hexName: HEX[hex].name, terrain: HEX[hex].terrain, capital: !!HEX[hex].capital,
+      att: { idx: this.players.indexOf(p), unit: this.pawnName(p, pawn), hero: !!pawn.hero, troops: pawn.troops, army: pawn.hero ? [...p.army] : [], equip: pawn.hero ? [...p.equip] : [], lines: aLines, total: att, die: ra, sum: A },
+      def: { kind: t.owner === 'ninja' ? 'ninja' : defOwner || defenders.length ? 'clan' : 'indip', idx: defOwner ? this.players.indexOf(defOwner) : defUnits[0]?.idx ?? null, name: defName, units: defUnits, lines: dLines, total: def, die: rd, sum: D },
+      tokens: [p.token, ...(defOwner ? [defOwner.token] : []), ...defenders.map(d => d.owner)], loot: {}, notes: [] };
     let msg = `⚔ ${this.pawnName(p, pawn)} attacca ${HEX[hex].name} difesa da ${defName}: ${att}+🎲${ra}=${A} contro ${def}+🎲${rd}=${D}. `;
     if (A > D) {
-      if (A - D <= 2 && pawn.troops > 0) pawn.troops--;
-      for (const d of defenders) this.routPawn(d);
+      rep.win = true;
+      rep.attLoss = 0;
+      if (A - D <= 2 && pawn.troops > 0) { pawn.troops--; rep.attLoss = 1; rep.notes.push('Vittoria di misura: l\'attaccante perde 1 truppa.'); }
+      rep.defLoss = t.garrison + defenders.reduce((x, d) => x + d.troops, 0);
+      for (const d of defenders) { this.routPawn(d); rep.notes.push(d.hero ? `${FACTIONS[this.player(d.owner).faction].hero.name} è costretto a ritirarsi senza truppe.` : 'L\'armata in difesa viene distrutta.'); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
       Object.assign(t, { owner: p.token, garrison: 0, devastated: 0 });
       pawn.hex = hex; pawn.moved = true;
       let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
-      p.prestige += pr;
-      if (defOwner) defOwner.prestige = Math.max(0, defOwner.prestige - 1);
-      if (wasNinja) { const t = randomTreasure(0.35); p.hand.push(t); msg += `I ninja si dileguano abbandonando un tesoro: «${CARDS[t].name}»! `; }
+      const before = p.prestige; p.prestige += pr;
+      rep.loot.prestige = p.prestige - before; rep.loot.territory = HEX[hex].name;
+      if (defOwner) { defOwner.prestige = Math.max(0, defOwner.prestige - 1); rep.loot.defPrestige = -1; }
+      if (wasNinja) { const t = randomTreasure(0.35); p.hand.push(t); rep.loot.treasure = t; msg += `I ninja si dileguano abbandonando un tesoro: «${CARDS[t].name}»! `; }
+      if (wasKyoto) rep.loot.kyoto = true;
       msg += `Vittoria! ${HEX[hex].name} è conquistata (+${pr} prestigio).`;
       if (wasKyoto) msg += ' 🏯 La capitale imperiale è nelle sue mani!';
     } else {
+      rep.win = false;
       const loss = Math.min(pawn.troops, 1 + Math.floor((D - A) / 2));
-      pawn.troops -= loss;
-      if (t.garrison > 0) t.garrison--; else if (defenders[0] && defenders[0].troops > 0) defenders[0].troops--;
+      pawn.troops -= loss; rep.attLoss = loss; rep.defLoss = 1;
+      if (t.garrison > 0) t.garrison--; else if (defenders[0] && defenders[0].troops > 0) defenders[0].troops--; else rep.defLoss = 0;
       msg += `Sconfitta: perde ${loss} truppe.`;
-      if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; }
+      if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; rep.notes.push('L\'armata attaccante è annientata.'); }
     }
     this.addLog(msg);
-    this.syncArmy(p);
-    for (const o of new Set(defenders.map(d => d.owner))) this.syncArmy(this.player(o));
+    rep.att.fallen = this.syncArmy(p);
+    rep.def.fallen = [...new Set(defenders.map(d => d.owner))].flatMap(o => this.syncArmy(this.player(o)));
+    (this.battles ||= []).push(rep);
+    if (this.battles.length > 12) this.battles.shift();
   }
   routPawn(d) {
     const o = this.player(d.owner);
@@ -604,7 +652,7 @@ class Game {
   view(me) {
     const meP = this.players.find(p => p.token === me);
     const idx = t => (t === 'ninja' ? 'ninja' : t ? this.players.findIndex(p => p.token === t) : null);
-    const base = { code: this.code, tutorial: !!this.tutorial, phase: this.phase, round: this.round, maxRounds: MAX_ROUNDS, shogunPrestige: SHOGUN_PRESTIGE,
+    const base = { code: this.code, tutorial: !!this.tutorial, difficulty: this.difficulty || 'normale', phase: this.phase, round: this.round, maxRounds: MAX_ROUNDS, shogunPrestige: SHOGUN_PRESTIGE,
       players: this.players.map(p => this.publicPlayer(p, me)), turn: this.turnIdx, log: this.log.slice(-60),
       winner: this.winner ? this.players.findIndex(p => p.token === this.winner) : null };
     if (this.phase === 'lobby') return base;
@@ -615,6 +663,8 @@ class Game {
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
     base.market = this.market;
+    // resoconti delle battaglie in cui il giocatore è coinvolto
+    base.battles = (this.battles || []).filter(b => b.tokens.includes(me)).map(({ tokens, ...b }) => b);
     // domini dei clan: informazione pubblica, usata per l'alone colorato sulla mappa
     base.domains = this.terr.map((t, i) => (t.owner && t.owner !== 'ninja' ? [i, idx(t.owner)] : null)).filter(Boolean);
     base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));

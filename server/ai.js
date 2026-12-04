@@ -9,12 +9,16 @@ function aiStep(g, p, HEX, MAP) {
   const dist = (a, b) => { const A = HEX[a], B = HEX[b]; return (Math.abs(A.q - B.q) + Math.abs(A.r - B.r) + Math.abs(A.q + A.r - B.q - B.r)) / 2; };
   // nella partita guidata i clan IA restano tranquilli per i primi round, mentre il giocatore impara
   if (g.tutorial && g.round <= 3) return finish(g, p, tryAct);
+  // livelli di difficoltà: tregua con i giocatori umani, margine richiesto per attaccare, quando puntare su Kyōto, quante truppe arruolare
+  const D = { facile: { peace: 12, margin: 5, kyoto: 16, army: 3, buy: Infinity, conq: 1 }, normale: { peace: 7, margin: 4, kyoto: 11, army: 5, buy: 22, conq: 1 }, difficile: { peace: 0, margin: 3, kyoto: 6, army: 8, buy: 10, conq: 3 } }[g.difficulty || 'normale'];
+  const isHuman = tok => tok && tok !== 'ninja' && g.players.some(x => x.token === tok && !x.ai);
+  const canHit = tok => !isHuman(tok) || g.round > D.peace;
   const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
 
   // 1) carte: arruola truppe sull'eroe, equipaggia, usa tattiche e tesori (senza azioni)
   for (let i = 0; i < p.hand.length; i++) {
     const c = CARDS[p.hand[i]];
-    if (c.type === 'truppa' && hero && p.army.length < 8) { if (tryAct({ type: 'play', idx: i })) return true; }
+    if (c.type === 'truppa' && hero && p.army.length < D.army) { if (tryAct({ type: 'play', idx: i })) return true; }
     else if ((c.type === 'equip' || c.equip) && p.equip.length < g.heroSlots(p)) { if (tryAct({ type: 'play', idx: i })) return true; }
     else if (c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)) {
       if (c.effect === 'freeSubmit' && !g.terr.some((t, h) => t.owner === null && HEX[h].land && p.explored.has(h))) continue;
@@ -25,7 +29,7 @@ function aiStep(g, p, HEX, MAP) {
   // acquisti al mercato se ricco
   for (let i = 0; i < g.market.length; i++) {
     const cost = g.cardCost(p, g.market[i]);
-    if (p.koku >= cost + 10 && p.hand.length < g.handLimit(p) - 1) { if (tryAct({ type: 'buy', idx: i })) return true; }
+    if (p.koku >= cost + D.buy && p.hand.length < g.handLimit(p) - 1) { if (tryAct({ type: 'buy', idx: i })) return true; }
   }
   if (p.ap <= 0) return finish(g, p, tryAct);
 
@@ -38,15 +42,17 @@ function aiStep(g, p, HEX, MAP) {
       const t = g.terr[h];
       if (!p.explored.has(h) || t.owner === p.token) continue;
       const enemies = g.enemyPawnsAt(h, p.token);
+      if (!canHit(t.owner) || enemies.some(e => !canHit(e.owner))) continue;
+      if (HEX[h].capital && g.round < D.kyoto) continue;
       let def = t.garrison + (t.castle ? 2 : 0) + enemies.reduce((s, e) => s + e.troops + (e.hero ? 3 : 0), 0);
       const margin = strength(pw) - def;
       const value = (HEX[h].capital ? 10 : 0) + HEX[h].value + (t.owner && t.owner !== 'ninja' ? 2 : 0) + (t.owner === 'ninja' ? 3 : 0);
-      if (margin >= 3 && (!best || value > best.value)) best = { h, value };
+      if (margin >= D.margin && (!best || value > best.value)) best = { h, value };
     }
-    if (best && tryAct({ type: 'conquer', pawnId: pw.id, hex: best.h })) return true;
+    if (best && (p.flags.aiConq || 0) < D.conq && tryAct({ type: 'conquer', pawnId: pw.id, hex: best.h })) { p.flags.aiConq = (p.flags.aiConq || 0) + 1; return true; }
     // sottometti un vicino indipendente se ci sono koku
     const subs = adj.filter(h => g.terr[h].owner === null && p.explored.has(h) && !HEX[h].capital).sort((a, b) => HEX[b].value - HEX[a].value);
-    for (const h of subs) if (p.koku >= g.submitCost(p, h) + 2 && tryAct({ type: 'submit', hex: h })) return true;
+    if ((p.flags.aiConq || 0) < D.conq) for (const h of subs) if (p.koku >= g.submitCost(p, h) + 2 && tryAct({ type: 'submit', hex: h })) { p.flags.aiConq = (p.flags.aiConq || 0) + 1; return true; }
     // esplora
     const fog = adj.find(h => !p.explored.has(h));
     if (fog != null && tryAct({ type: 'explore', pawnId: pw.id, hex: fog })) return true;
@@ -62,13 +68,13 @@ function aiStep(g, p, HEX, MAP) {
     const reach = g.reachable(p, pw);
     if (!reach.length) continue;
     let target;
-    if (g.round >= 6 && (strength(pw) >= 12 || (p.prestige >= 20 && strength(pw) >= 9))) target = MAP.kyoto;
+    if (g.round >= D.kyoto && (strength(pw) >= 12 || (p.prestige >= 20 && strength(pw) >= 9))) target = MAP.kyoto;
     else {
       let bd = Infinity;
       for (const h of HEX) {
         if (!h.land) continue;
         const t = g.terr[h.id];
-        const interesting = !p.explored.has(h.id) || (t.owner === null && !h.capital) || (t.owner && t.owner !== p.token && t.owner !== 'ninja' && strength(pw) >= t.garrison + 4);
+        const interesting = !p.explored.has(h.id) || (t.owner === null && !h.capital) || (t.owner && t.owner !== p.token && t.owner !== 'ninja' && canHit(t.owner) && strength(pw) >= t.garrison + 4);
         if (!interesting) continue;
         const d = dist(pw.hex, h.id);
         if (d < bd && d > 0) { bd = d; target = h.id; }

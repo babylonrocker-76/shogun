@@ -701,3 +701,111 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
   #cardBar .cb-group { padding: 0 10px; }
   #cardBar .minis { min-height: 92px; }
 }
+/* selettore di difficoltà nella stanza */
+.lobby-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.diff-box { display: flex; align-items: center; gap: 12px; }
+.diff-label { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+#diffSel { display: flex; border: 1px solid var(--gold); border-radius: 8px; overflow: hidden; }
+#diffSel button { background: #0a1020cc; color: var(--txt); border: none; border-right: 1px solid #c9a13b55; border-radius: 0; padding: 8px 16px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+#diffSel button:last-child { border-right: none; }
+#diffSel button span { font-family: var(--brush); color: var(--gold); font-size: 18px; }
+#diffSel button.on { background: linear-gradient(180deg, #c3392a, #7c170f); color: #fff; }
+#diffSel button.on span { color: #ffe9b0; }
+#diffSel button:disabled { opacity: 1; cursor: default; }
+#diffSel button:disabled:not(.on) { color: var(--dim); }
+#diffSel button:hover:not(:disabled):not(.on) { background: #c9a13b22; }
+
+/* ================= v8: mano a ventaglio e barra laterale in un'unica colonna ================= */
+#side { overflow-y: auto !important; overflow-x: hidden; }
+#sideTop { overflow: visible !important; flex: none !important; min-height: 0; }
+#side > .pane { flex: 1 0 auto !important; min-height: 0 !important; overflow: visible !important; }
+#tabs { box-shadow: none; }
+#pane-log #log { max-height: none; }
+#side::-webkit-scrollbar { width: 10px; } #side::-webkit-scrollbar-thumb { background: #c9a13b66; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+
+#handFan { position: absolute; left: 0; right: var(--side); bottom: 0; z-index: 7; height: 150px; pointer-events: none; display: flex; justify-content: center; align-items: flex-end; }
+#handFan.empty { display: none; }
+#handFan .fan-label { position: absolute; left: 64px; bottom: 14px; pointer-events: auto; font-family: var(--brush); color: var(--gold); font-size: 15px; letter-spacing: 1px;
+  background: #0a1019d9; border: 1px solid var(--line); border-radius: 18px; padding: 5px 12px; display: flex; align-items: center; gap: 6px; }
+#handFan .fan-label .tk { font-size: 18px; }
+#handFan .fan-label b { font-family: 'Shippori Mincho', serif; font-weight: 700; font-size: 12px; background: #ffffff1f; color: var(--txt); border-radius: 8px; padding: 0 6px; }
+#handFan .fan-label b.over { background: #ff5a3c; color: #fff; animation: blink 1.2s infinite; }
+#handFan .fan { display: flex; align-items: flex-end; padding: 0 20px; }
+#handFan .fan-group { display: flex; align-items: flex-end; }
+#handFan .fan-group:empty { display: none; }
+#actions.fan-group { margin-left: 18px; }
+#handFan .card { --w: 112px; pointer-events: auto; flex: none; margin-left: var(--overlap, -12px); transform-origin: 50% 120%;
+  transform: translateY(calc(58px + var(--lift, 0px))) rotate(var(--rot, 0deg)); transition: transform .18s ease, box-shadow .18s; box-shadow: 0 -4px 16px #000a; }
+#handFan .fan-group:first-child .card:first-child { margin-left: 0; }
+#handFan .card:hover, #handFan .card.menu-open { transform: translateY(-62px) rotate(0deg) scale(1.45); z-index: 100 !important; box-shadow: 0 0 0 2px var(--gold), 0 18px 40px #000e; }
+#handFan .card .fl { display: none; }
+#tutor { bottom: auto; top: 220px; }
+#zoomCtl, body.tray-closed #zoomCtl { bottom: 60px; }
+@media (max-height: 820px) {
+  #handFan .card { --w: 98px; transform: translateY(calc(54px + var(--lift, 0px))) rotate(var(--rot, 0deg)); }
+  #handFan .card:hover, #handFan .card.menu-open { transform: translateY(-40px) rotate(0deg) scale(1.4); }
+  #tutor { top: 180px; }
+}
+
+/* ===== v9 · pannello della battaglia ===== */
+#battle { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #2a0d0acc, #000d); animation: btFade .25s; }
+@keyframes btFade { from { opacity: 0; } }
+.bt-box { width: min(940px, 96vw); max-height: 96vh; overflow-y: auto; background: var(--paper); color: var(--ink); border-top: 10px solid var(--red); border-bottom: 10px solid var(--red); border-radius: 6px; box-shadow: 0 20px 80px #000; padding: 16px 22px 14px; position: relative; animation: btIn .35s cubic-bezier(.2,1.4,.4,1); }
+@keyframes btIn { from { transform: scale(.85) translateY(20px); opacity: 0; } }
+.bt-box::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; background: repeating-radial-gradient(circle at 0 100%, transparent 0 18px, #a8261c 19px 20px, transparent 21px 26px) 0 0/52px 26px; }
+.bt-head { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #8b7a5a66; padding-bottom: 8px; }
+.bt-head .kj { font-family: var(--brush); font-size: 44px; color: var(--red); line-height: 1; }
+.bt-head h2 { margin: 0; font-family: var(--brush); font-weight: normal; font-size: 28px; }
+.bt-head small { color: #6b5a40; }
+.bt-field { display: grid; grid-template-columns: 1fr 56px 1fr; gap: 10px; margin: 12px 0 8px; align-items: stretch; }
+.bt-vs { align-self: center; text-align: center; font-family: var(--brush); font-size: 46px; color: var(--red); }
+.bt-side { position: relative; border: 2px solid var(--clan); border-radius: 6px; padding: 10px 12px 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--clan) 18%, transparent), #fffaf033 50%); text-align: center; }
+.bt-role { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--clan); color: #fff; padding: 1px 12px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+.bt-por { margin: 6px auto 4px; }
+.bt-por.hero { width: 74px; height: 104px; border: 2px solid var(--clan); border-radius: 4px; overflow: hidden; background: #efe3c8; }
+.bt-por.hero svg { width: 100%; height: 100%; display: block; }
+.bt-por.mon { width: 70px; height: 70px; border-radius: 50%; background: var(--clan); color: #fff; font-family: var(--brush); font-size: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #f1e6cc, 0 0 0 5px var(--clan); }
+.bt-side h3 { margin: 4px 0 0; font-family: var(--brush); font-weight: normal; font-size: 22px; }
+.bt-sub { color: #6b5a40; font-size: 13px; }
+.bt-cards { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0 2px; }
+.bt-chip { font-size: 12px; padding: 2px 7px 2px 3px; border-radius: 10px; background: #fffaf0; border: 1px solid #8b7a5a; white-space: nowrap; }
+.bt-chip i { font-style: normal; font-family: var(--brush); background: var(--ink); color: #f1e6cc; border-radius: 50%; display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; margin-right: 4px; font-size: 11px; }
+.bt-chip.equip i { background: var(--gold); color: var(--ink); }
+.bt-chip.fallen { background: #3a1a14; color: #f1d6c8; border-color: #3a1a14; padding-left: 7px; }
+.bt-lines { list-style: none; margin: 8px 0 0; padding: 0; text-align: left; font-size: 14px; }
+.bt-lines li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px; border-bottom: 1px dotted #8b7a5a88; }
+.bt-lines li b { font-variant-numeric: tabular-nums; }
+.bt-lines li.none { color: #8b7a5a; }
+.bt-total { display: flex; justify-content: space-between; padding: 4px 2px 0; font-weight: bold; font-size: 15px; }
+.bt-roll { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+.bt-roll .die { font-size: 54px; line-height: 1; width: 56px; color: var(--ink); display: inline-block; }
+#battle:not(.done) .bt-roll .die { animation: btShake .14s infinite alternate; }
+@keyframes btShake { from { transform: rotate(-12deg) translateY(-3px); } to { transform: rotate(12deg) translateY(3px); } }
+.bt-roll .sum { font-size: 22px; transition: opacity .3s; }
+.bt-roll .sum b { font-size: 34px; color: var(--clan); }
+.bt-fallen { margin-top: 6px; display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+#battle:not(.done) .sum, #battle:not(.done) .bt-result, #battle:not(.done) .bt-spoils, #battle:not(.done) .bt-fallen { opacity: 0; }
+.bt-result, .bt-spoils, .bt-fallen { transition: opacity .4s .1s; }
+.bt-result { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px; border-radius: 6px; }
+.bt-result .kj { font-family: var(--brush); font-size: 56px; line-height: 1; }
+.bt-result h2 { margin: 0; font-family: var(--brush); font-weight: normal; font-size: 32px; }
+.bt-result.win { background: linear-gradient(90deg, transparent, #c9a13b55, transparent); }
+.bt-result.win .kj, .bt-result.win h2 { color: #7a5a0c; }
+.bt-result.lose { background: linear-gradient(90deg, transparent, #3a1a1433, transparent); }
+.bt-result.lose .kj, .bt-result.lose h2 { color: #3a1a14; }
+#battle.done .bt-result .kj { animation: btStamp .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes btStamp { from { transform: scale(2.4); opacity: 0; } }
+.bt-spoils { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 14px; }
+.bt-spoils li { padding: 3px 10px; border-radius: 12px; background: #e6d6b0; }
+.bt-spoils li.gain { background: #e9dcae; border: 1px solid var(--gold); }
+.bt-spoils li.gold { background: #c9a13b; color: #1d1a16; font-weight: bold; }
+.bt-spoils li.loss { background: #ead2c8; }
+.bt-spoils li.note { background: transparent; font-style: italic; color: #5c4a30; flex-basis: 100%; text-align: center; padding: 0; }
+.bt-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 10px; }
+.bt-foot small { color: #6b5a40; }
+.bt-foot button { font-size: 17px; padding: 8px 26px; }
+@media (max-height: 820px) {
+  .bt-box { padding: 10px 16px; }
+  .bt-por.hero { width: 56px; height: 78px; } .bt-por.mon { width: 54px; height: 54px; font-size: 30px; }
+  .bt-roll .die { font-size: 42px; } .bt-result .kj { font-size: 42px; } .bt-result h2 { font-size: 26px; }
+}
