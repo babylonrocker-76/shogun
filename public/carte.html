@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Compendio delle carte · Shōgun</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body { overflow: auto; height: auto; }
+  body { background: radial-gradient(120% 60% at 50% 0%, #3a1a14, #171311 60%); color: #efe3c8; padding: 30px 40px 60px; }
+  h1 { font-family: var(--jp); font-weight: normal; color: #efe3c8; } h1 span { color: var(--red); }
+  .intro { color: #a8987c; max-width: 900px; }
+  h2 { font-family: var(--jp); font-weight: normal; color: var(--gold); margin: 34px 0 6px; border-bottom: 1px solid #c9a13b55; padding-bottom: 6px; }
+  h2 small { color: #a8987c; font-family: Georgia, serif; font-size: 14px; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 26px 20px; margin-top: 16px; }
+  .gallery .card { --w: 210px; } .gallery .card .fl { display: block; }
+  .meta { font-size: 12px; color: #a8987c; text-align: center; margin-top: 8px; width: 210px; }
+</style>
+</head>
+<body>
+<h1><span>将軍</span> Compendio delle carte</h1>
+<p class="intro">Tutte le carte del gioco. Le carte si pescano a inizio turno, si comprano al Mercato di Sakai, si trovano esplorando o conquistando i villaggi ninja, e si possono scambiare con gli altri daimyo. I tesori rari (稀) e leggendari (伝) non si possono comprare.</p>
+<div id="out"></div>
+<script src="art.js"></script>
+<script src="cards.js"></script>
+<script>
+fetch('/api/cards').then(r => r.json()).then(CARDS => {
+  const groups = [
+    ['兵 Truppe', 'si arruolano su una pedina', ([, c]) => c.type === 'truppa'],
+    ['装 Arsenale', 'si equipaggiano all\'eroe', ([, c]) => c.type === 'equip'],
+    ['策 Tattiche', 'effetto immediato', ([, c]) => c.type === 'tattica'],
+    ['並 Tesori comuni', 'si trovano e si comprano', ([, c]) => c.tier === 1],
+    ['稀 Tesori rari', 'solo esplorando, conquistando i ninja o scambiando', ([, c]) => c.tier === 2],
+    ['伝 Tesori leggendari', 'i più potenti: solo trovati o scambiati', ([, c]) => c.tier === 3],
+  ];
+  const out = document.getElementById('out');
+  for (const [title, sub, f] of groups) {
+    const list = Object.entries(CARDS).filter(f);
+    out.insertAdjacentHTML('beforeend', `<h2>${title} <small>· ${sub} · ${list.length} carte</small></h2><div class="gallery">${list.map(([id, c]) =>
+      `<div>${cardHTML(id, c, c.copies ? { price: c.cost, afford: true } : {})}<div class="meta">${c.copies ? `${c.copies} copie nel mazzo · costo ${c.cost} koku` : 'non acquistabile'}</div></div>`).join('')}</div>`);
+  }
+});
+</script>
+</body>
+</html>

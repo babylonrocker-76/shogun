@@ -15,6 +15,7 @@
     <label>Il tuo nome <input id="name" maxlength="20" placeholder="Nome del daimyo"></label>
     <button id="btnCreate" class="primary">Crea una nuova stanza</button>
     <div class="row"><input id="code" maxlength="5" placeholder="Codice stanza"><button id="btnJoin">Entra</button></div>
+    <a href="carte.html" target="_blank" class="compendio">📜 Compendio di tutte le carte</a>
     <h3>Stanze aperte</h3>
     <ul id="rooms"></ul>
   </div>
@@ -64,6 +65,7 @@
   <aside id="side">
     <div id="meCard"></div>
     <div id="playersBox"></div>
+    <div id="offersBox"></div>
     <div id="selBox"></div>
     <nav id="tabs">
       <button data-tab="hand" class="active"><span class="tk">手</span>Mano <b id="handCount"></b></button>
@@ -86,6 +88,7 @@
     </div>
   </aside>
   <div id="cardPreview"></div>
+  <div id="tradeModal" class="hidden"></div>
   <div id="zoomCtl"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-z="0">⌂</button></div>
   <div id="hover"></div>
   <div id="winner" class="hidden"></div>
@@ -93,6 +96,8 @@
 
 <div id="toast"></div>
 <script src="/socket.io/socket.io.js"></script>
+<script src="art.js"></script>
+<script src="cards.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

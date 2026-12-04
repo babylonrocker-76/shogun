@@ -55,12 +55,22 @@ Sette villaggi nascosti tra le montagne (忍), senza padroni. Guarnigione 5, non
 Esplorare vicino a loro rischia imboscate. Chi conquista un villaggio ottiene una carta Spia shinobi.
 **Le regole complete sono da definire insieme** (es. ninja ingaggiabili come mercenari, assassinii, missioni).
 
-## Carte
-- **Equipaggiamento** (all'eroe, 3 slot): katana, nodachi, yumi, archibugi teppō, armatura ō-yoroi, menpō, destriero di Kiso, sashimono.
-- **Seguaci** (truppe): ashigaru, rōnin, monaci sōhei.
-- **Tattiche** (effetto immediato): marcia forzata, cerimonia del tè, tributo di riso, matrimonio politico, imboscata notturna, spia shinobi, tradimento, festa del raccolto.
-- **Tesori** (solo esplorando): specchio sacro, antica pergamena, oro sepolto, ventaglio gunbai.
-Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte scoperte), trovandole esplorando. Si possono scartare per 1 koku.
+## Carte (49 in totale, tutte visibili nel Compendio: http://localhost:3000/carte.html)
+Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte scoperte), esplorando, conquistando i villaggi ninja e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
+
+- **Truppe (13)**, con illustrazione in stile stampa giapponese; si arruolano su una pedina:
+  milizia (+1), fanteria leggera ashigaru (+2), fanteria pesante con naginata (+3), arcieri (+2, +2 al prossimo attacco),
+  cavalleria leggera (+2, la pedina rimuove), samurai (+4), arcieri a cavallo (+3, rimuove, +2 attacco), samurai a cavallo (+5, rimuove),
+  ninja (+1, esplora entro 2), rōnin (+3), shinobi (+1, −2 guarnigione ai vicini), wu jen il mago (+1, +2 prestigio, +3 attacco), monaci sōhei (+2, +1 prestigio).
+- **Arsenale (8)**: si equipaggia all'eroe (3 slot, 4 per i Kurogane).
+- **Tattiche (8)**: effetto immediato.
+- **Tesori (20)** in tre livelli:
+  - 並 **comuni (6)**: si trovano e si comprano al mercato;
+  - 稀 **rari (7)** e 伝 **leggendari (7)**: non si comprano, si trovano esplorando (60% comune, 30% raro, 10% leggendario), conquistando i villaggi ninja (più probabilità di leggendari) o si ottengono **scambiando**.
+  I tesori rari e leggendari usati escono dal gioco.
+
+## Scambi
+In qualsiasi momento della partita, anche fuori dal proprio turno e senza spendere azioni: si offrono carte della mano e/o koku a un altro daimyo, chiedendo koku e/o una carta precisa (o facendo un dono). Il destinatario accetta o rifiuta.
 
 ## Prossimi passi proposti
 Regole ninja complete, diplomazia e alleanze fra giocatori, eventi stagionali (tifoni, carestie), bilanciamento dei numeri dopo le prime partite, grafica delle carte, suoni.

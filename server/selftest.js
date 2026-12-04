@@ -51,6 +51,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     while (c.state.players.find(p => p.me).hand.length > 5) { c.s.emit('act', { type: 'discard', idx: 0 }); await wait(20); }
     c.s.emit('act', { type: 'end' }); await wait(40);
   }
+  // scambio: il giocatore 0 offre la prima carta al giocatore 1 in cambio di 1 koku
+  if (clients[0].state.phase === 'playing') {
+    const S0 = clients[0].state, me0 = S0.players.findIndex(p => p.me);
+    const c1 = clients.find(c => c !== clients[0]); const idx1 = c1.state.players.findIndex(p => p.me);
+    if (!S0.players[me0].hand.length) { clients[0].s.emit('act', { type: 'end' }); }
+    const card = clients[0].state.players[me0].hand[0];
+    clients[0].s.emit('trade', { type: 'offer', to: idx1, give: [0], giveKoku: 0, askKoku: 1 }); await wait(80);
+    const off = c1.state.offers.find(o => o.from === me0);
+    if (!off) throw new Error('offerta non ricevuta: ' + clients[0].toasts.slice(-1));
+    c1.s.emit('trade', { type: 'respond', id: off.id, accept: true }); await wait(80);
+    const last = clients[0].state.log.slice(-1)[0].msg;
+    if (!last.includes('Scambio concluso')) throw new Error('scambio fallito: ' + last + ' ' + c1.toasts.slice(-1));
+    console.log('Scambio OK:', last);
+  }
   const fin = clients[0].state;
   console.log(`Round ${fin.round}, ${actions} azioni (${errors} rifiutate dal server come previsto dalle regole).`);
   for (const p of fin.players) console.log(` ${p.name.padEnd(6)} ${p.faction.padEnd(10)} prestigio ${p.prestige} koku ${p.koku} territori ${p.territories}`);

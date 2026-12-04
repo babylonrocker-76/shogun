@@ -212,7 +212,6 @@ function onPawnClick(pw) {
 // ---------- pannelli ----------
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
-const TYPE = { equip: ['装', 'Arsenale'], seguace: ['兵', 'Seguace'], tattica: ['策', 'Tattica'], tesoro: ['宝', 'Tesoro'] };
 let tab = 'hand', lastLogLen = 0;
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
 function setTab(t) {
@@ -245,8 +244,10 @@ function renderGame() {
   // rivali
   $('#playersBox').innerHTML = S.players.filter(p => !p.me || S.players.length === 1).map(p => { const f = FACTIONS[p.faction]; const i = S.players.indexOf(p); return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}" style="--clan:${f.color}">
     ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
-    <div class="stats"><span title="Prestigio">⭐${p.prestige}</span><span title="Koku">石${p.koku}</span><span title="Territori">🗾${p.territories}</span><span title="Carte in mano">🎴${p.handCount}</span></div></div>`; }).join('');
+    ${!p.me && S.phase === 'playing' ? `<button class="tradeBtn" data-p="${i}" title="Proponi uno scambio">交</button>` : ''}<div class="stats"><span title="Prestigio">⭐${p.prestige}</span><span title="Koku">石${p.koku}</span><span title="Territori">🗾${p.territories}</span><span title="Carte in mano">🎴${p.handCount}</span></div></div>`; }).join('');
   $('#playersBox').style.display = S.players.length > 1 ? '' : 'none';
+  for (const b of document.querySelectorAll('.tradeBtn')) b.onclick = () => openTrade(+b.dataset.p);
+  renderOffers();
 
   renderSelection();
   renderCards();
@@ -330,32 +331,15 @@ function renderSelection() {
 }
 
 function cardEl(id, opts = {}) {
-  const c = CARDS[id], [tk, tn] = TYPE[c.type];
-  const st = [];
-  if (c.power) st.push(`⚔ +${c.power}`); if (c.defense) st.push(`🛡 +${c.defense}`); if (c.move) st.push(`🐎 +${c.move}`);
-  if (c.troops) st.push(`兵 +${c.troops}`); if (c.prestige) st.push(`⭐ +${c.prestige}`); if (c.glory) st.push(`⭐ conquista`);
-  const d = html(`<div class="card t-${c.type}" data-id="${id}">
-    ${opts.price != null ? `<span class="price ${opts.afford ? '' : 'no'}">${opts.price}</span>` : ''}
-    <div class="face">
-      <div class="ribbon"><span>${tn}</span><span class="tk">${tk}</span></div>
-      <div class="art"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1d1a16" stroke-width="7" stroke-linecap="round" stroke-dasharray="215 60" transform="rotate(-70 50 50)" opacity=".85"/><circle cx="51" cy="49" r="37" fill="none" stroke="#1d1a16" stroke-width="2" stroke-dasharray="120 140" transform="rotate(30 50 50)" opacity=".4"/></svg>
-        <span class="kj ${c.kanji.length > 1 ? 'long' : ''}">${c.kanji}</span><span class="seal">${tk}</span></div>
-      <div class="nm">${c.name}</div>
-      ${st.length ? `<div class="stats">${st.map(s => `<span class="st">${s}</span>`).join('')}</div>` : ''}
-      <div class="tx">${c.text}</div>
-      <div class="fl">«${c.flavor}»</div>
-    </div>
-    ${opts.buttons ? `<div class="cbar">${opts.buttons}</div>` : ''}
-  </div>`);
-  d.addEventListener('mouseenter', () => showPreview(id, d));
-  d.addEventListener('mouseleave', hidePreview);
+  const d = html(cardHTML(id, CARDS[id], opts));
+  if (!opts.noPreview) { d.addEventListener('mouseenter', () => showPreview(id, d)); d.addEventListener('mouseleave', hidePreview); }
   return d;
 }
 function showPreview(id, src) {
-  const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id)); p.firstChild.onmouseenter = null;
+  const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id, { noPreview: true }));
   const r = src.getBoundingClientRect();
   p.style.display = 'block';
-  p.style.top = Math.max(10, Math.min(innerHeight - 360, r.top - 100)) + 'px';
+  p.style.top = Math.max(10, Math.min(innerHeight - 370, r.top - 100)) + 'px';
 }
 function hidePreview() { $('#cardPreview').style.display = 'none'; }
 
@@ -368,12 +352,12 @@ function renderCards() {
   const hand = $('#hand'); hand.innerHTML = '';
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
-    const label = c.type === 'equip' ? 'Equipaggia' : c.type === 'seguace' ? 'Arruola' : 'Gioca';
+    const label = c.type === 'equip' || c.equip ? 'Equipaggia' : c.type === 'truppa' ? 'Arruola' : c.type === 'tesoro' ? 'Usa' : 'Gioca';
     const d = cardEl(id, { buttons: mine ? `<button class="cbtn play">${label}</button><button class="cbtn sec disc" title="Scarta per 1 koku">Scarta</button>` : '' });
     if (mine) {
       d.querySelector('.play').onclick = e => {
         e.stopPropagation();
-        if (c.type === 'seguace' && !selPawn) return toast('Seleziona prima sulla mappa la pedina a cui aggiungere le truppe.');
+        if (c.type === 'truppa' && !selPawn) return toast('Seleziona prima sulla mappa la pedina a cui aggiungere le truppe.');
         act('play', { idx, pawnId: selPawn });
       };
       d.querySelector('.disc').onclick = e => { e.stopPropagation(); act('discard', { idx }); };
@@ -400,4 +384,60 @@ function renderCards() {
     if (!afford) d.classList.add('disabled');
     mk.appendChild(d);
   });
+}
+
+// ---------- scambi ----------
+const tradeSel = new Set();
+function openTrade(to) {
+  tradeSel.clear();
+  const m = me(), o = S.players[to], f = FACTIONS[o.faction];
+  const modal = $('#tradeModal');
+  const catalog = Object.entries(CARDS).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  modal.innerHTML = `<div class="tm-box"><h3>交 Scambio con ${monEl(f)} ${esc(o.name)}</h3>
+    <div class="sec-title">Offri: scegli le carte dalla tua mano</div>
+    <div class="cards tm-hand"></div>
+    <div class="tm-row"><label>Koku che offri <input type="number" id="tmGive" min="0" max="${m.koku}" value="0"></label>
+      <label>Koku che chiedi <input type="number" id="tmAskK" min="0" value="0"></label></div>
+    <label class="tm-full">Carta che chiedi in cambio (se ce l'ha)
+      <select id="tmAsk"><option value="">— nessuna —</option>${catalog.map(([k, c]) => `<option value="${k}">${c.name}${c.tier ? ' · ' + TIER[c.tier][1] : ''}</option>`).join('')}</select></label>
+    <label class="tm-check"><input type="checkbox" id="tmGift"> È un dono: non chiedo nulla</label>
+    <div class="tm-actions"><button class="cbtn sec" id="tmClose">Annulla</button><button class="cbtn" id="tmSend">Proponi scambio</button></div></div>`;
+  const hand = modal.querySelector('.tm-hand');
+  if (!m.hand.length) hand.innerHTML = '<div class="none">Nessuna carta in mano.</div>';
+  m.hand.forEach((id, idx) => {
+    const d = cardEl(id, { noPreview: true });
+    d.onclick = () => { tradeSel.has(idx) ? tradeSel.delete(idx) : tradeSel.add(idx); d.classList.toggle('picked', tradeSel.has(idx)); };
+    hand.appendChild(d);
+  });
+  modal.classList.remove('hidden');
+  $('#tmClose').onclick = () => modal.classList.add('hidden');
+  $('#tmSend').onclick = () => {
+    socket.emit('trade', { type: 'offer', to, give: [...tradeSel], giveKoku: +$('#tmGive').value, askKoku: +$('#tmAskK').value, ask: $('#tmAsk').value || null, gift: $('#tmGift').checked });
+    modal.classList.add('hidden');
+  };
+}
+function offerText(o) {
+  const give = o.give.map(id => `«${CARDS[id].name}»`).concat(o.giveKoku ? [`${o.giveKoku} koku`] : []).join(', ') || 'nulla';
+  const ask = [o.ask ? `«${CARDS[o.ask].name}»` : '', o.askKoku ? `${o.askKoku} koku` : ''].filter(Boolean).join(' e ') || 'nulla (è un dono)';
+  return { give, ask };
+}
+function renderOffers() {
+  const box = $('#offersBox'); box.innerHTML = '';
+  for (const o of S.offers || []) {
+    const { give, ask } = offerText(o);
+    if (o.to === myIdx()) {
+      const from = S.players[o.from];
+      const d = html(`<div class="offer in"><div class="of-title">交 ${esc(from.name)} ti propone uno scambio</div>
+        <div class="of-cards cards"></div><div class="of-line">Ti dà: <b>${give}</b><br>Chiede: <b>${ask}</b></div>
+        <div class="of-act"><button class="cbtn sec no">Rifiuta</button><button class="cbtn yes">Accetta</button></div></div>`);
+      const cc = d.querySelector('.of-cards'); o.give.forEach(id => cc.appendChild(cardEl(id)));
+      d.querySelector('.yes').onclick = () => socket.emit('trade', { type: 'respond', id: o.id, accept: true });
+      d.querySelector('.no').onclick = () => socket.emit('trade', { type: 'respond', id: o.id, accept: false });
+      box.appendChild(d);
+    } else {
+      const d = html(`<div class="offer out">Proposta inviata a <b>${esc(S.players[o.to].name)}</b>: dai ${give}, chiedi ${ask}. <button class="cbtn sec">Ritira</button></div>`);
+      d.querySelector('button').onclick = () => socket.emit('trade', { type: 'cancel' });
+      box.appendChild(d);
+    }
+  }
 }

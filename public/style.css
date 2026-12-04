@@ -163,12 +163,12 @@ label { display: flex; flex-direction: column; gap: 4px; }
 
 /* ---------- carte ---------- */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
-.card { --w: 110px; --c1: #3c4a5a; --c2: #1f2833; --acc: #9fb4c8; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .07); position: relative; cursor: pointer;
+.card { --w: 110px; --c1: #3c4a5a; --c2: #1f2833; --acc: #9fb4c8; width: var(--w); height: calc(var(--w) * 1.62); border-radius: calc(var(--w) * .07); position: relative; cursor: pointer;
   font-size: calc(var(--w) * .085); color: #2a2018; display: flex; flex-direction: column; padding: calc(var(--w) * .05); user-select: none;
   background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 0 0 1px #000, 0 4px 10px #000a, inset 0 0 0 1px #ffffff22; transition: transform .15s, box-shadow .15s; }
 .card:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 0 0 1px var(--gold), 0 10px 20px #000c; }
 .card.t-equip { --c1: #3d5068; --c2: #1b2532; --acc: #a9c3dd; }
-.card.t-seguace { --c1: #3f6b3c; --c2: #1d331c; --acc: #b9d9a2; }
+.card.t-truppa { --c1: #3f6b3c; --c2: #1d331c; --acc: #b9d9a2; }
 .card.t-tattica { --c1: #a8261c; --c2: #4d0f0a; --acc: #ffb59c; }
 .card.t-tesoro { --c1: #b8860b; --c2: #5c3f05; --acc: #ffe7a0; }
 .card .face { flex: 1; border-radius: calc(var(--w) * .045); display: flex; flex-direction: column; overflow: hidden; position: relative;
@@ -176,8 +176,8 @@ label { display: flex; flex-direction: column; gap: 4px; }
 .card .ribbon { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--w) * .03) calc(var(--w) * .05); background: linear-gradient(90deg, var(--c1), var(--c2)); color: var(--acc);
   font-size: calc(var(--w) * .075); letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; gap: 4px; overflow: hidden; }
 .card .ribbon .tk { font-family: var(--jp); font-size: calc(var(--w) * .1); color: #fff; }
-.card .art { height: calc(var(--w) * .58); display: grid; place-items: center; position: relative; }
-.card .art svg { position: absolute; width: calc(var(--w) * .56); height: calc(var(--w) * .56); }
+.card .art { height: calc(var(--w) * .5); display: grid; place-items: center; position: relative; }
+.card .art svg { position: absolute; width: calc(var(--w) * .48); height: calc(var(--w) * .48); }
 .card .art .kj { font-family: var(--jp); font-weight: 900; color: #1d1a16; font-size: calc(var(--w) * .3); position: relative; text-shadow: 1px 1px 0 #fff8; line-height: 1; }
 .card .art .kj.long { font-size: calc(var(--w) * .22); }
 .card .art .seal { position: absolute; right: calc(var(--w) * .06); bottom: calc(var(--w) * .02); width: calc(var(--w) * .15); height: calc(var(--w) * .15); background: #b3140c; color: #fff; font-family: var(--jp);
@@ -212,3 +212,44 @@ label { display: flex; flex-direction: column; gap: 4px; }
 #winner .big { font-size: 64px; color: var(--red); }
 
 .pane-hint { font-size: 12px; color: var(--dim); margin: -2px 0 12px; font-style: italic; }
+
+/* carte truppa illustrate */
+.card .art { flex: none; }
+.card .face > .tx, .card .face > .fl { overflow: hidden; }
+.card.has-art .art { height: calc(var(--w) * .58); margin: calc(var(--w) * .03) calc(var(--w) * .03) 0; border-radius: calc(var(--w) * .03); overflow: hidden; }
+.card.has-art .art svg.unit-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card.has-art .seal { z-index: 1; }
+.card.has-art .nm { margin-top: calc(var(--w) * .03); }
+/* tesori per rarità */
+.card.tier1 { --c1: #8a6a2a; --c2: #3d2c0c; --acc: #f0d9a0; }
+.card.tier2 { --c1: #8c97a6; --c2: #343b47; --acc: #eef3f8; }
+.card.tier3 { --c1: #f3c94b; --c2: #8a5a00; --acc: #fff6cf; box-shadow: 0 0 0 1px #000, 0 0 14px #f3c94baa, 0 4px 10px #000a; animation: legend 3s ease-in-out infinite; }
+@keyframes legend { 50% { box-shadow: 0 0 0 1px #000, 0 0 22px #ffe58a, 0 4px 10px #000a; } }
+.card.tier3 .face { background: radial-gradient(120% 70% at 50% 30%, #fffbe8, #f3e0a6 70%, #dcb75c); }
+.card .nobuy { color: #8a2a1a; font-size: .9em; }
+/* scambi */
+.tradeBtn { font-family: var(--jp); background: transparent; color: var(--gold); border: 1px solid var(--line); border-radius: 50%; width: 28px; height: 28px; padding: 0; margin-left: auto; }
+.tradeBtn:hover { background: var(--red); color: #fff; }
+.pl .tradeBtn + .stats { margin-left: 8px; }
+#offersBox:empty { display: none; }
+#offersBox { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.offer { border-radius: 6px; padding: 8px 10px; font-size: 12.5px; }
+.offer.in { background: linear-gradient(135deg, #a8261c55, #2a1a14); border: 1px solid var(--gold); animation: glow 2.2s infinite; }
+.offer.out { background: #ffffff0a; border: 1px dashed var(--line); color: var(--dim); }
+.offer.out button { margin-left: 6px; }
+.of-title { font-family: var(--jp); color: var(--gold); margin-bottom: 6px; }
+.of-cards { grid-template-columns: repeat(4, 1fr); margin-bottom: 6px; } .of-cards .card { --w: 70px; }
+.of-act { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+#tradeModal { position: fixed; inset: 0; background: #000a; z-index: 30; display: grid; place-items: center; }
+.tm-box { width: min(620px, 94vw); max-height: 92vh; overflow-y: auto; background: linear-gradient(180deg, #2a1f18, #171311); color: var(--txt); border: 2px solid var(--gold); border-radius: 10px; padding: 18px 20px; box-shadow: 0 20px 60px #000; }
+.tm-box h3 { margin: 0 0 12px; font-weight: normal; display: flex; align-items: center; gap: 10px; }
+.tm-box h3 .mon { width: 34px; height: 34px; font-size: 17px; }
+.tm-hand { grid-template-columns: repeat(5, 1fr); margin-bottom: 12px; } .tm-hand .card { --w: 100px; }
+.card.picked { outline: 3px solid var(--gold); outline-offset: 2px; transform: translateY(-4px); }
+.tm-row { display: flex; gap: 12px; } .tm-row label, .tm-full { flex: 1; font-size: 13px; color: var(--dim); display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.tm-box input[type=number], .tm-box select { background: #0006; color: var(--txt); border: 1px solid var(--line); }
+.tm-check { font-size: 13px; color: var(--dim); display: flex; flex-direction: row; gap: 6px; align-items: center; }
+.tm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; } .tm-actions .cbtn { font-size: 14px; padding: 6px 16px; }
+
+.compendio { color: var(--red); font-weight: bold; text-decoration: none; } .compendio:hover { text-decoration: underline; }
+.card .price ~ .face .ribbon { padding-right: calc(var(--w) * .22); }

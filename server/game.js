@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, TREASURES } = require('./data');
+const { FACTIONS, CARDS, randomTreasure } = require('./data');
 
 const MAP = buildMap();
 const HEX = MAP.hexes;
@@ -254,8 +254,8 @@ class Game {
       else if (pawn.troops > 1) { pawn.troops--; msg += 'imboscata ninja! Perde 1 truppa.'; }
       else msg += 'ombre tra gli alberi, ma nessun attacco.';
     } else if (r < 0.45) {
-      const t = TREASURES[Math.floor(Math.random() * TREASURES.length)];
-      p.hand.push(t); msg += `trova un tesoro: «${CARDS[t].name}»!`;
+      const t = randomTreasure();
+      p.hand.push(t); msg += `trova un tesoro ${['', 'comune', 'RARO', 'LEGGENDARIO'][CARDS[t].tier]}: «${CARDS[t].name}»!`;
     } else if (r < 0.7) {
       const k = 1 + Math.floor(Math.random() * 3); p.koku += k; msg += `villaggi generosi offrono ${k} koku.`;
     } else if (r < 0.8) {
@@ -320,7 +320,7 @@ class Game {
     this.spendAP(p);
     const defenders = this.enemyPawnsAt(hex, p.token);
     const defOwner = t.owner && t.owner !== 'ninja' ? this.player(t.owner) : null;
-    let att = this.attackPower(p, pawn, hex) + (p.flags.ambush ? 3 : 0);
+    let att = this.attackPower(p, pawn, hex) + (p.flags.ambush || 0);
     let def = t.garrison + (t.castle ? 2 : 0);
     for (const d of defenders) {
       const o = this.player(d.owner);
@@ -329,7 +329,7 @@ class Game {
     }
     const defFaction = defOwner?.faction || (defenders[0] && this.player(defenders[0].owner).faction);
     if (defFaction === 'kurogane') def += 1;
-    p.flags.ambush = false;
+    p.flags.ambush = 0;
     const ra = d6(), rd = d6();
     const A = att + ra, D = def + rd;
     const defName = t.owner === 'ninja' ? 'i ninja di Kage no Kuni' : defOwner ? defOwner.name : defenders.length ? this.player(defenders[0].owner).name : 'i difensori locali';
@@ -343,7 +343,7 @@ class Game {
       let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
       p.prestige += pr;
       if (defOwner) defOwner.prestige = Math.max(0, defOwner.prestige - 1);
-      if (wasNinja) { p.hand.push('spia'); msg += 'I ninja si dileguano lasciando un loro informatore (carta Spia shinobi). '; }
+      if (wasNinja) { const t = randomTreasure(0.35); p.hand.push(t); msg += `I ninja si dileguano abbandonando un tesoro: «${CARDS[t].name}»! `; }
       msg += `Vittoria! ${HEX[hex].name} è conquistata (+${pr} prestigio).`;
       if (wasKyoto) msg += ' 🏯 La capitale imperiale è nelle sue mani!';
     } else {
@@ -411,9 +411,10 @@ class Game {
     p.hand.splice(idx, 1);
     return id;
   }
+  recycle(id) { if (CARDS[id].copies > 0) this.discard.push(id); } // tesori rari e leggendari escono dal gioco
   do_discard(p, { idx }) {
     const id = this.takeFromHand(p, idx);
-    if (!CARDS[id].treasure && CARDS[id].type !== 'tesoro') this.discard.push(id);
+    this.recycle(id);
     p.koku += 1;
     this.addLog(`${p.name} scarta «${CARDS[id].name}» (+1 koku).`);
   }
@@ -421,48 +422,100 @@ class Game {
     const id = p.equip[idx];
     if (!id) fail('Equipaggiamento non valido.');
     p.equip.splice(idx, 1);
-    if (!CARDS[id].treasure) this.discard.push(id);
-    this.addLog(`${p.name} scarta l'equipaggiamento «${CARDS[id].name}».`);
+    p.hand.push(id);
+    this.addLog(`${p.name} toglie «${CARDS[id].name}» all'eroe e lo rimette in mano.`);
+  }
+  applyGains(p, c) {
+    const out = [];
+    if (c.gKoku) { p.koku += c.gKoku; out.push(`+${c.gKoku} koku`); }
+    if (c.gPrestige) { p.prestige += c.gPrestige; out.push(`+${c.gPrestige} prestigio`); }
+    if (c.gAp) { p.ap += c.gAp; out.push(`+${c.gAp} azion${c.gAp > 1 ? 'i' : 'e'}`); }
+    if (c.gDraw) { for (let i = 0; i < c.gDraw; i++) p.hand.push(this.draw()); out.push(`pesca ${c.gDraw} cart${c.gDraw > 1 ? 'e' : 'a'}`); }
+    if (c.gAmbush) { p.flags.ambush = (p.flags.ambush || 0) + c.gAmbush; out.push(`+${c.gAmbush} forza al prossimo attacco`); }
+    return out;
   }
   do_play(p, { idx, pawnId }) {
     const id = p.hand[idx];
     const c = CARDS[id];
     if (!c) fail('Carta non valida.');
-    if (c.type === 'equip') {
-      if (p.equip.length >= this.heroSlots(p)) fail('L\'eroe non ha slot liberi: scarta prima un equipaggiamento.');
+    if (c.type === 'equip' || c.equip) {
+      if (p.equip.length >= this.heroSlots(p)) fail('L\'eroe non ha slot liberi: togli prima un equipaggiamento.');
       this.takeFromHand(p, idx); p.equip.push(id);
       this.addLog(`${FACTIONS[p.faction].hero.name} si equipaggia con «${c.name}».`);
       return;
     }
-    if (c.type === 'seguace') {
+    if (c.type === 'truppa') {
       const pawn = this.myPawn(p, pawnId);
       this.takeFromHand(p, idx);
-      pawn.troops += c.troops; p.prestige += c.prestige || 0;
-      this.discard.push(id);
-      this.addLog(`«${c.name}» si unisce a ${this.pawnName(p, pawn)} (+${c.troops} truppe).`);
+      pawn.troops += c.troops;
+      const out = [`+${c.troops} truppe`, ...this.applyGains(p, c)];
+      if (c.ready && pawn.moved) { pawn.moved = false; out.push('la pedina può muovere di nuovo'); }
+      if (c.scout1) { for (const h of bfs(pawn.hex, 2).keys()) p.explored.add(h); out.push('esplora i dintorni'); }
+      if (c.sabotage) {
+        let n = 0;
+        for (const h of HEX[pawn.hex].adj) { const t = this.terr[h]; if (HEX[h].land && t.owner !== p.token && t.garrison > 0) { t.garrison = Math.max(0, t.garrison - c.sabotage); n++; } }
+        out.push(`sabota ${n} guarnigion${n === 1 ? 'e' : 'i'}`);
+      }
+      this.recycle(id);
+      this.addLog(`«${c.name}» si unisce a ${this.pawnName(p, pawn)}: ${out.join(', ')}.`);
       return;
     }
     this.takeFromHand(p, idx);
-    let msg = `${p.name} gioca «${c.name}»: `;
+    const out = [];
     switch (c.effect) {
-      case 'ap': p.ap += 1; msg += '+1 azione.'; break;
-      case 'prestige2': p.prestige += 2; msg += '+2 prestigio.'; break;
-      case 'prestige3': p.prestige += 3; msg += '+3 prestigio.'; break;
-      case 'koku4': p.koku += 4; msg += '+4 koku.'; break;
-      case 'koku6': p.koku += 6; msg += '+6 koku.'; break;
-      case 'draw2': p.hand.push(this.draw(), this.draw()); msg += 'pesca 2 carte.'; break;
-      case 'freeSubmit': p.flags.freeSubmit = true; msg += 'la prossima sottomissione è gratuita.'; break;
-      case 'ambush': p.flags.ambush = true; msg += '+3 forza al prossimo attacco.'; break;
-      case 'scout': for (const pw of this.pawns.filter(x => x.owner === p.token)) for (const h of bfs(pw.hex, 2).keys()) p.explored.add(h); msg += 'le spie mappano le terre vicine.'; break;
+      case 'freeSubmit': p.flags.freeSubmit = true; out.push('la prossima sottomissione è gratuita'); break;
+      case 'scout': for (const pw of this.pawns.filter(x => x.owner === p.token)) for (const h of bfs(pw.hex, 2).keys()) p.explored.add(h); out.push('le spie mappano le terre vicine'); break;
       case 'steal': {
         const rich = this.players.filter(o => o !== p).sort((a, b) => b.koku - a.koku)[0];
-        if (rich) { const s = Math.min(3, rich.koku); rich.koku -= s; p.koku += s; msg += `ruba ${s} koku a ${rich.name}.`; } else msg += 'nessuno da tradire.';
+        if (rich) { const s = Math.min(3, rich.koku); rich.koku -= s; p.koku += s; out.push(`ruba ${s} koku a ${rich.name}`); } else out.push('nessuno da tradire');
         break;
       }
-      case 'harvest': for (const i of this.owned(p)) this.terr[i].devastated = 0; p.koku += 2; msg += 'le terre rifioriscono, +2 koku.'; break;
+      case 'harvest': for (const i of this.owned(p)) this.terr[i].devastated = 0; out.push('le terre rifioriscono'); break;
     }
-    if (c.type !== 'tesoro') this.discard.push(id);
-    this.addLog(msg);
+    out.push(...this.applyGains(p, c));
+    this.recycle(id);
+    this.addLog(`${p.name} ${c.type === 'tesoro' ? 'usa il tesoro' : 'gioca'} «${c.name}»: ${out.join(', ')}.`);
+  }
+
+  // ---------- scambi fra giocatori (in qualsiasi momento, senza azioni) ----------
+  trade(token, a) {
+    if (this.phase !== 'playing') fail('Gli scambi sono possibili solo durante la partita.');
+    const p = this.player(token);
+    this.offers ||= [];
+    if (a.type === 'offer') {
+      const to = this.players[a.to];
+      if (!to || to === p) fail('Scegli un altro daimyo.');
+      const give = [...new Set((a.give || []).map(Number))].filter(i => p.hand[i] != null).map(i => p.hand[i]);
+      const giveKoku = Math.max(0, Math.floor(+a.giveKoku || 0)), askKoku = Math.max(0, Math.floor(+a.askKoku || 0));
+      const ask = a.ask && CARDS[a.ask] ? a.ask : null;
+      if (!give.length && !giveKoku) fail('Offri almeno una carta o dei koku.');
+      if (giveKoku > p.koku) fail('Non hai abbastanza koku.');
+      if (!ask && !askKoku && !a.gift) fail('Chiedi qualcosa in cambio (o segna lo scambio come dono).');
+      this.offers = this.offers.filter(o => o.from !== p.token);
+      this.offers.push({ id: Date.now() + Math.random(), from: p.token, to: to.token, give, giveKoku, askKoku, ask });
+      this.addLog(`🤝 ${p.name} propone uno scambio a ${to.name}.`);
+    } else if (a.type === 'cancel') {
+      this.offers = this.offers.filter(o => o.from !== p.token);
+    } else if (a.type === 'respond') {
+      const o = this.offers.find(x => x.id === a.id && x.to === p.token);
+      if (!o) fail('Offerta non più valida.');
+      this.offers = this.offers.filter(x => x !== o);
+      const from = this.player(o.from);
+      if (!a.accept) { this.addLog(`🤝 ${p.name} rifiuta lo scambio di ${from.name}.`); return; }
+      // verifica che tutto sia ancora disponibile
+      const fromHand = [...from.hand];
+      for (const c of o.give) { const i = fromHand.indexOf(c); if (i < 0) fail(`${from.name} non ha più «${CARDS[c].name}».`); fromHand.splice(i, 1); }
+      if (from.koku < o.giveKoku) fail(`${from.name} non ha più abbastanza koku.`);
+      if (p.koku < o.askKoku) fail('Non hai abbastanza koku.');
+      if (o.ask && !p.hand.includes(o.ask)) fail(`Non hai «${CARDS[o.ask].name}».`);
+      from.hand = fromHand; p.hand.push(...o.give);
+      from.koku -= o.giveKoku; p.koku += o.giveKoku;
+      p.koku -= o.askKoku; from.koku += o.askKoku;
+      if (o.ask) { p.hand.splice(p.hand.indexOf(o.ask), 1); from.hand.push(o.ask); }
+      const what = [...o.give.map(c => `«${CARDS[c].name}»`), o.giveKoku ? `${o.giveKoku} koku` : ''].filter(Boolean).join(' e ');
+      const back = [o.ask ? `«${CARDS[o.ask].name}»` : '', o.askKoku ? `${o.askKoku} koku` : ''].filter(Boolean).join(' e ') || 'nulla (dono)';
+      this.addLog(`🤝 Scambio concluso: ${from.name} dà ${what} a ${p.name} in cambio di ${back}.`);
+    } else fail('Operazione di scambio sconosciuta.');
   }
 
   // ---------- vista per il client ----------
@@ -489,6 +542,7 @@ class Game {
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
     base.market = this.market;
+    base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));
     if (meP && this.current() === meP) {
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
       base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null && HEX[i].land && !HEX[i].capital ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));

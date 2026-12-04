@@ -9,6 +9,7 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.get('/health', (_, res) => res.json({ ok: true }));
+app.get('/api/cards', (_, res) => res.json(CARDS));
 
 const server = http.createServer(app);
 const io = new Server(server);
@@ -69,6 +70,7 @@ io.on('connection', socket => {
   socket.on('faction', wrap(f => { const g = game(); g.pickFaction(socket.data.token, f); broadcast(g); }));
   socket.on('start', wrap(() => { const g = game(); g.start(socket.data.token); broadcast(g); }));
   socket.on('act', wrap(a => { const g = game(); g.act(socket.data.token, a || {}); broadcast(g); }));
+  socket.on('trade', wrap(a => { const g = game(); g.trade(socket.data.token, a || {}); broadcast(g); }));
   socket.on('chat', wrap(msg => {
     const g = game(); const p = g.player(socket.data.token);
     g.addLog(`💬 ${p.name}: ${String(msg).slice(0, 200)}`); broadcast(g);
