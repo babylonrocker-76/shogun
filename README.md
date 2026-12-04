@@ -18,7 +18,7 @@ npm start
 ## Come si gioca
 1. Inserisci il nome, crea una stanza e condividi il codice di 5 caratteri.
 2. Ognuno sceglie un clan; chi ha creato la stanza preme **Inizia**.
-3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (doppio click su un esagono evidenziato = muovi).
+3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (cliccare due volte un esagono evidenziato in giallo = muovi).
 4. Se ricarichi la pagina rientri automaticamente nella tua partita.
 
 ## Struttura
