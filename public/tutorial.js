@@ -96,7 +96,7 @@
         <b>焼 Razzia</b>: koku subito, ma −1 prestigio e il territorio resta devastato.<br><br>
         Clicca un esagono: il pannello a destra mostra quali azioni sono possibili.` },
     { k: '城', title: 'Armate e castelli', target: '#selBox',
-      text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una nuova armata per 3 koku (massimo 4 pedine).<br><br>
+      text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una nuova armata per 3 koku (massimo 4 pedine). Nella <b>営 caserma del castello</b> addestri truppe di guarnigione del tipo che preferisci (ashigaru, arcieri, samurai…) o forgi la carta truppa corrispondente, che va in mano.<br><br>
         Su un tuo territorio senza castello puoi <b>城 costruirne</b> uno per 6 koku: rende 1 koku in più, arriva con 2 ashigaru di guarnigione, dà +3 di mura e +50% ai difensori, e +1 prestigio.` },
     { k: '交', title: 'Scambi e diplomazia', target: '#playersBox', onEnter: () => document.body.classList.remove('rivals-closed'),
       text: `Qui vedi i daimyo rivali, con prestigio, koku e territori.<br><br>

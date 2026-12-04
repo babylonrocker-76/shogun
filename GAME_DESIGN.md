@@ -37,6 +37,8 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Conquista | adiacente alla pedina | al meglio di 3 assalti: attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
 | Recluta | tuo territorio con castello, 3 koku | +2 truppe (o nuova armata, max 4 pedine) |
 | Castello | tuo territorio, 6 koku | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
+| Addestra guarnigione | tuo castello non assediato | +2 truppe di guarnigione del tipo scelto: milizia 2 koku, ashigaru 3, arcieri 4, naginata 4, samurai 6; massimo 10 truppe |
+| Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano al prezzo del mercato: milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
 
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
@@ -79,7 +81,8 @@ Accetta gli scambi solo se ci guadagna.
 - **Vantaggi e svantaggi**: ogni carta forte ▲ contro almeno un tipo schierato dal nemico (carte dell'eroe avversario o tipo della guarnigione) dà **+1** alla sua parte; ogni carta debole ▼ contro un tipo nemico toglie **−1** alla sua parte. Vale per entrambe le parti.
 - **Castello**: +3 di mura e +50% (arrotondato per eccesso) alla forza di guarnigione e truppe in difesa. La cavalleria non ha vantaggi contro un castello e non rende deboli i difensori del castello.
 - **Terreno**: colline e foreste +1 alla difesa, montagne +2.
-- **Guarnigioni indipendenti**: 2-4 truppe secondo il valore del territorio (+1 in montagna), di un tipo che dipende dal terreno, con un bonus: milizia +0, ashigaru/arcieri/rōnin +1, sōhei +2, samurai +3. Pianure: milizia o ashigaru; coste: milizia, rōnin o arcieri; colline: ashigaru, arcieri o samurai; foreste: arcieri, rōnin o sōhei; montagne: sōhei, arcieri o samurai. Ninja: guerrieri ombra (+2).
+- **Guarnigioni**: possono mescolare più tipi di truppa; ogni tipo vale una forza per truppa (arrotondata per eccesso): milizia 1, ashigaru/arcieri/naginata/rōnin/ninja 1,5, sōhei e samurai 2. Nelle perdite cadono prima le truppe più deboli. Si rinforzano nella caserma del castello.
+- **Guarnigioni indipendenti**: 2-4 truppe secondo il valore del territorio (+1 in montagna), di un tipo che dipende dal terreno. Pianure: milizia o ashigaru; coste: milizia, rōnin o arcieri; colline: ashigaru, arcieri o samurai; foreste: arcieri, rōnin o sōhei; montagne: sōhei, arcieri o samurai. Ninja: guerrieri ombra (+2).
 - Il tipo di guarnigione si vede nel riquadro del territorio dopo averlo esplorato. Esempio: eroe iniziale (3 truppe + eroe 2 = attacco 5) contro una guarnigione mediana (difesa 6): servono truppe prima di attaccare.
 
 ## Pannello della battaglia

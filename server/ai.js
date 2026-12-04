@@ -61,6 +61,13 @@ function aiStep(g, p, HEX, MAP) {
   const castles = g.owned(p).filter(h => g.terr[h].castle);
   if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
   if (p.koku >= 12) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
+  // caserma: rinforza la guarnigione dei castelli sguarniti e forgia carte truppa per l'eroe
+  const weakCastle = castles.find(h => g.terr[h].garrison < (g.difficulty === 'facile' ? 3 : 5));
+  if (weakCastle != null && p.koku >= 9 && tryAct({ type: 'train', hex: weakCastle, unit: p.koku >= 14 ? 'samurai' : 'arcieri' })) return true;
+  if (hero && castles.length && p.army.length < D.army && p.koku >= 14 + (D.buy === Infinity ? 6 : 0)) {
+    const u = p.koku >= 20 ? 'samurai' : 'naginata';
+    if (tryAct({ type: 'forge', hex: castles[0], unit: u })) return true;
+  }
   if (p.koku >= 7 && myPawns().length < 2 && castles.length && tryAct({ type: 'recruit', hex: castles[0] })) return true;
 
   // 4) movimento: verso Kyōto se forte, altrimenti verso terre da prendere

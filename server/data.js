@@ -131,11 +131,15 @@ for (const c of Object.values(CARDS)) if (c.unit) c.weak = Object.values(CARDS).
 const CAVALRY = ['cavleggera', 'yabusame', 'samcavallo'];
 const UNIT_SHORT = { milizia: 'Milizia', fanteria: 'Ashigaru', naginata: 'Naginata', arcieri: 'Arcieri', cavleggera: 'Cav. leggera', samurai: 'Samurai', yabusame: 'Arcieri a cavallo', samcavallo: 'Samurai a cavallo', ronin: 'Rōnin', ninja: 'Ninja', shinobi: 'Shinobi', wujen: 'Wu jen', sohei: 'Sōhei' };
 const MATCHUP_BONUS = 1;   // +1 a ogni carta forte contro un tipo nemico, −1 a ogni carta debole
-// Guarnigioni dei territori indipendenti: tipo di truppa e forza in più per ogni tipo
+// Guarnigioni: forza per ogni truppa secondo il tipo (le mura e il terreno si aggiungono a parte)
 const GARRISON = {
-  milizia: { bonus: 0 }, fanteria: { bonus: 1 }, arcieri: { bonus: 1 }, ronin: { bonus: 1 },
-  sohei: { bonus: 2 }, samurai: { bonus: 3 }, ninja: { bonus: 2 },
+  milizia: { rate: 1 }, fanteria: { rate: 1.5 }, arcieri: { rate: 1.5 }, naginata: { rate: 1.5 }, ronin: { rate: 1.5 },
+  sohei: { rate: 2 }, samurai: { rate: 2 }, ninja: { rate: 1.5 },
 };
+// Caserma del castello: truppe di guarnigione addestrabili (costo in koku per 2 truppe) e carte truppa forgiabili
+const CASTLE_GARRISON = { milizia: 2, fanteria: 3, arcieri: 4, naginata: 4, samurai: 6 };
+const CASTLE_CARDS = ['milizia', 'fanteria', 'naginata', 'arcieri', 'cavleggera', 'samurai', 'yabusame', 'samcavallo', 'ronin'];
+const GARRISON_MAX = 10;
 const GARRISON_BY_TERRAIN = {
   pianura: ['milizia', 'fanteria', 'fanteria'], costa: ['milizia', 'ronin', 'arcieri'], colline: ['fanteria', 'arcieri', 'samurai'],
   foresta: ['arcieri', 'ronin', 'sohei'], montagna: ['sohei', 'arcieri', 'samurai'],
@@ -143,4 +147,4 @@ const GARRISON_BY_TERRAIN = {
 const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
 const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE };
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX };

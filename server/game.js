@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE } = require('./data');
+const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX } = require('./data');
 const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
@@ -154,8 +154,8 @@ class Game {
       const home = MAP.nearest(f.home[0], f.home[1]);
       homes.push(home);
       p.home = home;
-      Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2, gtype: 'fanteria' });
-      for (const n of HEX[home].adj.filter(n => HEX[n].land && !this.terr[n].owner).slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1, gtype: 'milizia' });
+      Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2, gtype: 'fanteria', mix: null });
+      for (const n of HEX[home].adj.filter(n => HEX[n].land && !this.terr[n].owner).slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1, gtype: 'milizia', mix: null });
       for (const id of bfs(home, 2).keys()) p.explored.add(id);
       for (const id of always) p.explored.add(id);
       this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex: home, troops: 3, hero: true, moved: false });
@@ -171,7 +171,7 @@ class Game {
       if (avoid.some(a => axialDist(HEX[a], h) < 3)) continue;
       if (this.ninja.some(n => axialDist(HEX[n], h) < 4)) continue;
       this.ninja.push(h.id);
-      Object.assign(this.terr[h.id], { owner: 'ninja', garrison: 5, gtype: 'ninja', castle: false });
+      Object.assign(this.terr[h.id], { owner: 'ninja', garrison: 5, gtype: 'ninja', mix: null, castle: false });
     }
   }
 
@@ -377,7 +377,7 @@ class Game {
     if (p.koku < cost) fail(`Servono ${cost} koku per sottomettere ${HEX[hex].name}.`);
     this.spendAP(p);
     p.koku -= cost; p.flags.freeSubmit = false;
-    Object.assign(t, { owner: p.token, garrison: 1, gtype: 'milizia' });
+    Object.assign(t, { owner: p.token, garrison: 1, gtype: 'milizia', mix: null });
     const pr = p.faction === 'kitsune' ? 2 : 1;
     p.prestige += pr;
     this.addLog(`${p.name} ottiene la fedeltà di ${HEX[hex].name} per ${cost} koku (+${pr} prestigio).`);
@@ -418,6 +418,25 @@ class Game {
     return lines;
   }
   garrisonType(hex) { const t = this.terr[hex]; return t.gtype || (t.owner === 'ninja' ? 'ninja' : t.owner ? 'milizia' : GARRISON_BY_TERRAIN[HEX[hex].terrain]?.[hex % 3] || 'milizia'); }
+  // guarnigione mista: { tipo: numero }; t.garrison resta il totale
+  garrisonMix(hex) { const t = this.terr[hex]; if (!t.garrison) return {}; return t.mix ? { ...t.mix } : { [this.garrisonType(hex)]: t.garrison }; }
+  setMix(hex, mix) {
+    const t = this.terr[hex];
+    for (const k of Object.keys(mix)) if (!mix[k]) delete mix[k];
+    const types = Object.keys(mix);
+    t.garrison = types.reduce((x, k) => x + mix[k], 0);
+    t.gtype = types.sort((a, b) => mix[b] - mix[a])[0] || t.gtype;
+    t.mix = types.length > 1 ? mix : null;
+  }
+  // perdite: cadono prima le truppe più deboli
+  garrisonLose(hex, n) {
+    const mix = this.garrisonMix(hex);
+    for (let k = 0; k < n; k++) {
+      const u = Object.keys(mix).filter(x => mix[x] > 0).sort((a, b) => (GARRISON[a]?.rate || 1) - (GARRISON[b]?.rate || 1))[0];
+      if (!u) break; mix[u]--;
+    }
+    this.setMix(hex, mix);
+  }
   battleCalc(p, pawn, hex) {
     const t = this.terr[hex];
     const defenders = this.enemyPawnsAt(hex, p.token);
@@ -436,10 +455,10 @@ class Game {
     // ---- difensori ----
     const dTroops = [], dOther = [], foeUnits = [];
     const gt = this.garrisonType(hex);
-    if (t.garrison) {
-      const gname = t.owner === 'ninja' ? 'Guerrieri ombra' : `Guarnigione: ${CARDS[UNIT_CARD[gt]].name}`;
-      dTroops.push([`${gname} ×${t.garrison}`, t.garrison + (GARRISON[gt]?.bonus || 0), CARDS[UNIT_CARD[gt]].kanji]);
-      foeUnits.push(gt);
+    for (const [u, n] of Object.entries(this.garrisonMix(hex))) {
+      const gname = t.owner === 'ninja' ? 'Guerrieri ombra' : `Guarnigione: ${CARDS[UNIT_CARD[u]].name}`;
+      dTroops.push([`${gname} ×${n}`, Math.ceil(n * (GARRISON[u]?.rate || 1)), CARDS[UNIT_CARD[u]].kanji]);
+      foeUnits.push(u);
     }
     const defUnits = [];
     for (const d of defenders) {
@@ -504,7 +523,7 @@ class Game {
       rep.defLoss = t.garrison + defenders.reduce((x, d) => x + d.troops, 0);
       for (const d of defenders) { this.routPawn(d); rep.notes.push(d.hero ? `${FACTIONS[this.player(d.owner).faction].hero.name} è costretto a ritirarsi senza truppe.` : 'L\'armata in difesa viene distrutta.'); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
-      Object.assign(t, { owner: p.token, garrison: 0, gtype: 'milizia', devastated: 0 });
+      Object.assign(t, { owner: p.token, garrison: 0, gtype: 'milizia', mix: null, devastated: 0 });
       pawn.hex = hex; pawn.moved = true;
       let pr = 2 + (defOwner ? 1 : 0) + (wasKyoto ? 3 : 0) + (wasNinja ? 1 : 0) + (pawn.hero ? this.equipSum(p, 'glory') : 0);
       const before = p.prestige; p.prestige += pr;
@@ -519,7 +538,7 @@ class Game {
       // sconfitta 0-2: 2 truppe perse, 1-2: 1 truppa (+1 se la difesa era molto più forte); il difensore perde 1 truppa per ogni assalto perso
       const loss = Math.min(pawn.troops, (aw === 0 ? 2 : 1) + (def - att >= 5 ? 1 : 0));
       pawn.troops -= loss; rep.attLoss = loss; rep.defLoss = 0;
-      for (let k = 0; k < aw; k++) { if (t.garrison > 0) { t.garrison--; rep.defLoss++; } else if (defenders[0] && defenders[0].troops > 0) { defenders[0].troops--; rep.defLoss++; } }
+      for (let k = 0; k < aw; k++) { if (t.garrison > 0) { this.garrisonLose(hex, 1); rep.defLoss++; } else if (defenders[0] && defenders[0].troops > 0) { defenders[0].troops--; rep.defLoss++; } }
       msg += `Sconfitta: perde ${loss} truppe.`;
       if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; rep.notes.push('L\'armata attaccante è annientata.'); }
     }
@@ -554,6 +573,37 @@ class Game {
     this.addLog(`${p.name} recluta ${n} truppe a ${HEX[hex].name}.`);
   }
 
+  // caserma del castello: addestra 2 truppe di guarnigione del tipo scelto
+  castleReady(p, hex) {
+    this.needLand(hex);
+    const t = this.terr[hex];
+    if (t.owner !== p.token || !t.castle) fail('Serve un tuo territorio con castello.');
+    if (this.enemyPawnsAt(hex, p.token).length) fail('Il castello è assediato.');
+    return t;
+  }
+  do_train(p, { hex, unit }) {
+    const t = this.castleReady(p, hex);
+    const cost = CASTLE_GARRISON[unit];
+    if (!cost) fail('Questa truppa non si addestra nel castello.');
+    if (t.garrison >= GARRISON_MAX) fail(`La guarnigione è al completo (${GARRISON_MAX} truppe).`);
+    if (p.koku < cost) fail(`Servono ${cost} koku.`);
+    this.spendAP(p); p.koku -= cost;
+    const n = Math.min(2, GARRISON_MAX - t.garrison);
+    const mix = this.garrisonMix(hex); mix[unit] = (mix[unit] || 0) + n; this.setMix(hex, mix);
+    this.addLog(`${p.name} addestra ${n} ${CARDS[UNIT_CARD[unit]].name} nella guarnigione di ${HEX[hex].name}.`);
+  }
+  // caserma del castello: forgia una carta truppa che va in mano
+  forgeCost(p, unit) { return this.cardCost(p, UNIT_CARD[unit]); }
+  do_forge(p, { hex, unit }) {
+    this.castleReady(p, hex);
+    if (!CASTLE_CARDS.includes(unit)) fail('Questa carta non si forgia nel castello.');
+    const cost = this.forgeCost(p, unit);
+    if (p.koku < cost) fail(`Servono ${cost} koku.`);
+    this.spendAP(p); p.koku -= cost;
+    const id = UNIT_CARD[unit]; p.hand.push(id);
+    this.addLog(`${p.name} arruola nel castello di ${HEX[hex].name}: la carta «${CARDS[id].name}» entra nella mano.`);
+  }
+
   do_castle(p, { hex }) {
     this.needLand(hex);
     const t = this.terr[hex];
@@ -562,7 +612,7 @@ class Game {
     if (p.koku < 6) fail('Servono 6 koku.');
     this.spendAP(p); p.koku -= 6; t.castle = true; p.prestige += 1;
     // il castello arriva con la sua guarnigione di ashigaru
-    t.garrison = Math.max(t.garrison, 2); t.gtype = t.garrison > 2 ? t.gtype : 'fanteria';
+    if (t.garrison < 2) { const m = this.garrisonMix(hex); m.fanteria = (m.fanteria || 0) + 2 - t.garrison; this.setMix(hex, m); }
     this.addLog(`${p.name} erige un castello a ${HEX[hex].name} e vi pone una guarnigione di ashigaru (+1 prestigio).`);
   }
 
@@ -640,7 +690,7 @@ class Game {
       if (c.scout1) { for (const h of bfs(pawn.hex, 2).keys()) p.explored.add(h); out.push('esplora i dintorni'); }
       if (c.sabotage) {
         let n = 0;
-        for (const h of HEX[pawn.hex].adj) { const t = this.terr[h]; if (HEX[h].land && t.owner !== p.token && t.garrison > 0) { t.garrison = Math.max(0, t.garrison - c.sabotage); n++; } }
+        for (const h of HEX[pawn.hex].adj) { const t = this.terr[h]; if (HEX[h].land && t.owner !== p.token && t.garrison > 0) { this.garrisonLose(h, c.sabotage); n++; } }
         out.push(`sabota ${n} guarnigion${n === 1 ? 'e' : 'i'}`);
       }
       this.addLog(`«${c.name}» entra nell'esercito di ${this.pawnName(p, pawn)}: ${out.join(', ')}.`);
@@ -728,11 +778,13 @@ class Game {
     if (this.phase === 'lobby') return base;
     const explored = meP ? meP.explored : new Set(HEX.map(h => h.id));
     base.territories = this.terr.map((t, i) => explored.has(i)
-      ? { o: idx(t.owner), g: t.garrison, gt: this.garrisonType(i), c: t.castle ? 1 : 0, d: t.devastated }
+      ? { o: idx(t.owner), g: t.garrison, gt: this.garrisonType(i), gm: this.garrisonMix(i), c: t.castle ? 1 : 0, d: t.devastated }
       : { fog: 1 });
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
     base.market = this.market;
+    // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
+    if (meP) base.barracks = { train: CASTLE_GARRISON, forge: Object.fromEntries(CASTLE_CARDS.map(u => [u, this.forgeCost(meP, u)])), max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
     // resoconti delle battaglie in cui il giocatore è coinvolto
     base.battles = (this.battles || []).filter(b => b.tokens.includes(me)).map(({ tokens, ...b }) => b);
     // domini dei clan: informazione pubblica, usata per l'alone colorato sulla mappa

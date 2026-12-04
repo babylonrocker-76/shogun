@@ -376,7 +376,7 @@ function renderSelection() {
     body = `<div class="chips">
       <span class="chip"><span class="dot" style="background:${oc || 'transparent'};border:1px solid #0005"></span>${ownerLabel(t.o)}</span>
       <span class="chip" title="Rendita">石 ${h.value} koku</span>
-      <span class="chip" title="Difensori: tipo di truppa e numero">${t.g ? `${CARDS[UNIT_OF[t.gt]]?.kanji || '兵'} ${t.o === 'ninja' ? 'guerrieri ombra' : CARDS[UNIT_OF[t.gt]]?.name || 'guarnigione'} ×${t.g}` : '兵 nessuna guarnigione'}</span>
+      ${t.g ? Object.entries(t.gm || { [t.gt]: t.g }).map(([u, n]) => `<span class="chip" title="Guarnigione: tipo di truppa e numero">${CARDS[UNIT_OF[u]]?.kanji || '兵'} ${t.o === 'ninja' ? 'guerrieri ombra' : CARDS[UNIT_OF[u]]?.name || 'guarnigione'} ×${n}</span>`).join('') : '<span class="chip">兵 nessuna guarnigione</span>'}
       ${t.c ? '<span class="chip" title="+3 mura e +50% alla forza delle truppe che lo difendono">🏯 castello</span>' : ''}${TDEF[h.terrain] ? `<span class="chip" title="Difesa del terreno">地 ${h.terrain} +${TDEF[h.terrain]}</span>` : ''}${h.coastal ? '<span class="chip">⚓ costiero</span>' : ''}
       ${t.d ? `<span class="chip warn">🔥 devastato (${t.d})</span>` : ''}</div>`;
   }
@@ -411,7 +411,27 @@ function renderSelection() {
     else btn('城', 'Castello', '6 koku', () => act('castle', { hex: selHex }), m.koku >= 6 && !noAp, 'Servono 6 koku');
   }
   if (grid.children.length) { box.appendChild(grid); requestAnimationFrame(() => grid.scrollIntoView({ block: 'nearest' })); }
+  // caserma: nel proprio castello si addestrano truppe di guarnigione e si forgiano carte truppa
+  if (h.land && !t.fog && t.o === myI && t.c && S.barracks) box.appendChild(barracksEl(t, m, noAp));
   else if (!pawn && h.land) box.appendChild(html('<div class="hint" style="color:var(--dim)">Seleziona una tua pedina per esplorare, muovere, razziare o conquistare.</div>'));
+}
+
+function barracksEl(t, m, noAp) {
+  const B = S.barracks, besieged = S.pawns.some(x => x.hex === selHex && x.o !== myIdx());
+  const units = [...new Set([...Object.keys(B.train), ...Object.keys(B.forge)])];
+  const box = html(`<div class="barracks"><div class="bk-head"><span class="bk-k">営</span><div><b>Caserma del castello</b><small>1 azione ciascuno · guarnigione ${t.g}/${B.max}</small></div></div><div class="bk-cols"><span></span><span>Truppa</span><span title="Attacco / difesa della carta">攻/防</span><span title="Aggiunge 2 truppe alla guarnigione del castello">守 Guarnigione +2</span><span title="Crea la carta truppa e la mette in mano">札 Carta</span></div></div>`);
+  for (const u of units) {
+    const id = UNIT_OF[u], c = CARDS[id]; if (!c) continue;
+    const tc = B.train[u], fc = B.forge[u];
+    const row = html(`<div class="bk-row" title="${c.name}"><span class="bk-kj">${c.kanji}</span><span class="bk-nm">${UNIT_SHORT[u] || c.name}</span><span class="bk-st">${c.atk}/${c.def}</span></div>`);
+    const mk = (label, cost, ok, why, fn) => { const b = html(`<button class="bk-btn">${label}<i>${cost}石</i></button>`); b.disabled = !ok; b.title = ok ? '' : why; b.onclick = fn; return b; };
+    const why = besieged ? 'Il castello è assediato' : noAp ? 'Non hai più azioni in questo turno' : 'Non hai abbastanza koku';
+    row.appendChild(tc ? mk(`+2 (forza ${Math.ceil(2 * (B.rate[u] || 1))})`, tc, !besieged && !noAp && m.koku >= tc && t.g < B.max, t.g >= B.max ? 'Guarnigione al completo' : why, () => act('train', { hex: selHex, unit: u })) : html('<span class="bk-na">—</span>'));
+    row.appendChild(fc != null ? mk('in mano', fc, !besieged && !noAp && m.koku >= fc, why, () => act('forge', { hex: selHex, unit: u })) : html('<span class="bk-na">—</span>'));
+    row.addEventListener('mouseenter', () => showPreview(id, row)); row.addEventListener('mouseleave', hidePreview);
+    box.appendChild(row);
+  }
+  return box;
 }
 
 function cardEl(id, opts = {}) {
