@@ -66,22 +66,16 @@
 
   <aside id="side">
     <div id="meCard"></div>
+    <button id="rivalsToggle" class="fold"><span class="tk">敵</span>Daimyo rivali <i>▾</i></button>
     <div id="playersBox"></div>
     <div id="offersBox"></div>
     <div id="selBox"></div>
     <nav id="tabs">
-      <button data-tab="hand" class="active"><span class="tk">手</span>Mano <b id="handCount"></b></button>
-      <button data-tab="market"><span class="tk">市</span>Mercato</button>
+      <button data-tab="market" class="active"><span class="tk">市</span>Mercato</button>
       <button data-tab="log"><span class="tk">記</span>Cronache <b id="logDot"></b></button>
     </nav>
-    <div id="pane-hand" class="pane">
-      <div class="armory"><div class="sec-title">Armeria dell'eroe</div><div id="equip" class="slots"></div></div>
-      <div class="sec-title">Carte in mano <span id="handLimit"></span></div>
-      <div id="hand" class="cards"></div>
-    </div>
-    <div id="pane-market" class="pane hidden">
-      <div class="sec-title">Mercato di Sakai</div>
-      <div class="pane-hint">Le carte acquistate finiscono in mano e non consumano azioni. Il mercato si rifornisce subito.</div>
+    <div id="pane-market" class="pane">
+      <div class="pane-hint">Le carte acquistate vanno in mano e non consumano azioni.</div>
       <div id="market" class="cards"></div>
     </div>
     <div id="pane-log" class="pane hidden">
@@ -89,6 +83,14 @@
       <input id="chat" placeholder="Scrivi agli altri daimyo e premi Invio">
     </div>
   </aside>
+  <section id="handTray">
+    <button id="trayToggle" class="fold"><span class="tk">手</span>Mano <b id="handCount"></b> <span id="handLimit"></span> <i>▾</i></button>
+    <div class="tray-body">
+      <div class="armory"><div class="tray-label">英 Armeria dell'eroe</div><div id="equip" class="slots"></div></div>
+      <div class="tray-sep"></div>
+      <div class="handwrap"><div id="hand" class="cards"></div></div>
+    </div>
+  </section>
   <div id="cardPreview"></div>
   <div id="tradeModal" class="hidden"></div>
   <div id="zoomCtl"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-z="0">⌂</button></div>

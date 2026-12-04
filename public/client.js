@@ -9,7 +9,7 @@ const socket = io();
 let MAP, FACTIONS, CARDS, S = null;
 let selHex = null, selPawn = null;
 const NINJA_COLOR = '#222';
-const SIDE = 390;
+const SIDE = 370;
 
 // ---------- sessione ----------
 const saved = JSON.parse(localStorage.getItem('shogun') || '{}');
@@ -220,7 +220,9 @@ function onPawnClick(pw) {
 // ---------- pannelli ----------
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
-let tab = 'hand', lastLogLen = 0;
+let tab = 'market', lastLogLen = 0;
+$('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); };
+$('#rivalsToggle').onclick = () => { document.body.classList.toggle('rivals-closed'); };
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
 function setTab(t) {
   tab = t;
@@ -282,7 +284,7 @@ function renderSelection() {
   const mine = myTurn(), myI = myIdx(), m = me();
   if (pawn) {
     const f = FACTIONS[S.players[pawn.o].faction];
-    const tag = html(`<div class="pawn-tag">${monEl(f)}<div><b>${pawn.hero ? f.hero.name : 'Armata'}</b><br><small style="color:var(--dim)">${pawn.troops} truppe${pawn.moved ? ' · ha già marciato' : ' · pronta a marciare'}</small></div><button>✕ deseleziona</button></div>`);
+    const tag = html(`<div class="pawn-tag">${monEl(f)}<div><b>${pawn.hero ? f.hero.name : 'Armata'}</b><br><small style="color:var(--dim)">${pawn.troops} truppe${pawn.moved ? ' · ha già marciato' : ' · pronta a marciare'}</small></div><button title="Deseleziona">✕</button></div>`);
     tag.querySelector('button').onclick = () => { selPawn = null; renderGame(); };
     box.appendChild(tag);
   }
@@ -347,7 +349,8 @@ function showPreview(id, src) {
   const p = $('#cardPreview'); p.innerHTML = ''; p.appendChild(cardEl(id, { noPreview: true }));
   const r = src.getBoundingClientRect();
   p.style.display = 'block';
-  p.style.top = Math.max(10, Math.min(innerHeight - 370, r.top - 100)) + 'px';
+  if (src.closest('#handTray')) { p.style.right = 'auto'; p.style.left = Math.max(10, Math.min(innerWidth - SIDE - 260, r.left + r.width / 2 - 115)) + 'px'; p.style.top = Math.max(10, r.top - 390) + 'px'; }
+  else { p.style.left = 'auto'; p.style.right = ''; p.style.top = Math.max(10, Math.min(innerHeight - 390, r.top - 100)) + 'px'; }
 }
 function hidePreview() { $('#cardPreview').style.display = 'none'; }
 
