@@ -138,13 +138,12 @@ function buildBoard() {
   const labels = $('#labelLayer'); labels.innerHTML = '';
   hexEls = MAP.hexes.map(h => {
     const poly = el('polygon', { points: hexPoints(h.x, h.y, MAP.R), class: 'hex ' + (h.foreign ? 'foreign' : h.sea ? 'sea' : 'land'), 'data-id': h.id }, hl);
-    let glyph = null, castle = null, name = null;
+    let glyph = null, castle = null;
     if (h.land) {
       glyph = el('text', { x: h.x, y: h.y + 3, class: 'glyph' }, labels);
       castle = el('use', { href: '#castleSym', x: h.x - 13, y: h.y - 34, width: 26, height: 30, class: 'castle' }, labels); castle.style.display = 'none';
-      name = el('text', { x: h.x, y: h.y + 16, class: 'hexname' }, labels); name.textContent = h.name;
     }
-    return { poly, glyph, castle, name };
+    return { poly, glyph, castle };
   });
   hl.onclick = e => { const id = e.target.dataset?.id; if (id != null && !dragMoved) onHexClick(+id); };
   hl.onmousemove = e => { const id = e.target.dataset?.id; if (id != null) hover(e, +id); };
@@ -223,7 +222,7 @@ function renderMap() {
     E.glyph.textContent = t.fog ? '' : h.capital ? '京' : t.o === 'ninja' ? '忍' : '';
     E.glyph.setAttribute('class', 'glyph' + (t.fog ? ' fog' : h.capital ? ' capital' : t.o === 'ninja' ? ' ninja' : ''));
     E.castle.style.display = !t.fog && t.c ? '' : 'none';
-    E.name.style.display = t.fog ? 'none' : '';
+
   });
   // alone colorato dei domini di ogni clan: solo lungo il contorno esterno, sfumato verso l'esterno
   const halo = $('#haloLayer'), cut = $('#haloCut'); halo.innerHTML = ''; cut.innerHTML = ''; const lines = $('#domLines'); lines.innerHTML = '';
