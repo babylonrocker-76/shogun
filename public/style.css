@@ -660,3 +660,44 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 #soundPop input[type=range] { accent-color: #c9a13b; width: 100%; padding: 0; }
 #soundPop .sp-mute { background: transparent; color: var(--txt); border: 1px solid var(--line); font-size: 13px; }
 #soundPop .sp-mute:hover { background: #ffffff11; }
+
+/* ---------- v7: barra laterale a due zone con scorrimento proprio ---------- */
+#side { overflow: hidden !important; }
+#sideTop { flex: 0 1 auto !important; min-height: 110px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+#sideTop > * { flex-shrink: 0; }
+#tabs { flex: none !important; position: relative; z-index: 2; background: var(--bg2, #0d1420); box-shadow: 0 -6px 12px #0006; }
+#side > .pane { flex: 1 1 0 !important; min-height: min(56vh, 560px) !important; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; padding-bottom: 24px; }
+#sideTop::-webkit-scrollbar, #side > .pane::-webkit-scrollbar { width: 10px; }
+#sideTop::-webkit-scrollbar-thumb, #side > .pane::-webkit-scrollbar-thumb { background: #c9a13b66; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+#sideTop::-webkit-scrollbar-thumb:hover, #side > .pane::-webkit-scrollbar-thumb:hover { background-color: #c9a13baa; }
+/* rivali compatti, una riga ciascuno */
+#playersBox .pl { padding-top: 3px; padding-bottom: 3px; }
+#playersBox .pl .who small { display: none; }
+/* selezione più compatta */
+.empty-sel { padding: 6px 2px; } .empty-sel .big { font-size: 22px; }
+.actgrid { grid-template-columns: repeat(3, 1fr) !important; gap: 5px !important; }
+.actgrid .act { padding: 5px 4px !important; min-height: 0 !important; }
+.actgrid .act .ai { font-size: 17px !important; }
+/* carte della mano ben visibili */
+.side-cards { gap: 14px 8px; }
+#cardMenu { max-height: calc(100vh - 20px); overflow-y: auto; }
+@media (max-height: 820px) {
+  #meCard { padding: 8px 12px 6px; }
+  #meCard .sub2 { display: none; }
+  #side > .pane { min-height: 50vh !important; }
+  .side-cards .card { --w: 96px; }
+}
+@media (max-height: 820px) {
+  .terr-head small { display: none; }
+  #selBox .chips .chip { font-size: 11px; padding: 1px 6px; }
+  #selBox .scroll-card { padding: 6px 10px; }
+  #selBox { padding: 6px 10px; }
+  .pawn-tag { padding: 4px 8px !important; }
+}
+@media (max-width: 1500px) {
+  #cardBar .minis .card, #cardBar .slot.mini { --w: 54px; }
+  #cardBar .slot.mini { width: 54px; height: calc(54px * 1.62); font-size: 18px; }
+  #cardBar .cb-hero .minis .card.hero-card { --w: 58px; }
+  #cardBar .cb-group { padding: 0 10px; }
+  #cardBar .minis { min-height: 92px; }
+}

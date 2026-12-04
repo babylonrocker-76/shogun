@@ -264,7 +264,9 @@ const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], collin
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
 let tab = 'hand', lastLogLen = 0;
 $('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); $('#trayToggle').textContent = document.body.classList.contains('tray-closed') ? '▾' : '▴'; };
-$('#rivalsToggle').onclick = () => { document.body.classList.toggle('rivals-closed'); };
+$('#rivalsToggle').onclick = () => { saved.rivals = !document.body.classList.toggle('rivals-closed'); persist(); };
+// su schermi bassi i rivali partono chiusi, a meno che il giocatore li abbia aperti
+if (saved.rivals === false || (saved.rivals == null && innerHeight < 900)) document.body.classList.add('rivals-closed');
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
 function setTab(t) {
   tab = t;
@@ -380,7 +382,7 @@ function renderSelection() {
     if (t.c) btn('募', 'Recluta', '3 koku', () => act('recruit', { hex: selHex }), m.koku >= 3 && !noAp, 'Servono 3 koku');
     else btn('城', 'Castello', '6 koku', () => act('castle', { hex: selHex }), m.koku >= 6 && !noAp, 'Servono 6 koku');
   }
-  if (grid.children.length) box.appendChild(grid);
+  if (grid.children.length) { box.appendChild(grid); requestAnimationFrame(() => grid.scrollIntoView({ block: 'nearest' })); }
   else if (!pawn && h.land) box.appendChild(html('<div class="hint" style="color:var(--dim)">Seleziona una tua pedina per esplorare, muovere, razziare o conquistare.</div>'));
 }
 
@@ -472,9 +474,11 @@ function openMenu(anchor, c, opts) {
     menu.appendChild(b);
   }
   const r = anchor.getBoundingClientRect();
-  if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - 232) + 'px'; menu.style.top = Math.min(innerHeight - 200, r.top) + 'px'; }
-  else { menu.style.left = Math.min(innerWidth - SIDE - 230, r.left) + 'px'; menu.style.top = (r.bottom + 8) + 'px'; }
   menu.classList.remove('hidden');
+  // il menu resta sempre dentro lo schermo
+  const mh = menu.offsetHeight, mw = menu.offsetWidth;
+  if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
+  else { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left)) + 'px'; menu.style.top = Math.min(innerHeight - mh - 10, r.bottom + 8) + 'px'; }
 }
 function closeMenu() { $('#cardMenu').classList.add('hidden'); }
 addEventListener('click', closeMenu);
