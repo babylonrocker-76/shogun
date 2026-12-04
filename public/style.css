@@ -872,3 +872,16 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .bk-btn i { font-style: normal; color: #ffd76a; }
 .bk-btn:hover:not(:disabled) { background: #3a2a1c; }
 .bk-na { text-align: center; color: #5c4a30; }
+
+/* ===== v14 · eroe prigioniero o caduto ===== */
+#heroSlot { position: relative; }
+#heroSlot.down .card { filter: grayscale(.9) brightness(.55); }
+#heroSlot.down { display: flex; align-items: center; gap: 8px; }
+.hero-down { width: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; color: #f4ead2; padding: 6px; border: 1px solid #a8261c; border-radius: 8px; background: #2a0d0acc; }
+.hero-down.caduto { border-color: #8a7c66; background: #15110ecc; }
+.hero-down .hd-k { font-family: var(--brush); font-size: 22px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #a8261c; box-shadow: 0 0 0 2px #f4ead2, 0 4px 12px #000; transform: rotate(-12deg); }
+.hero-down.caduto .hd-k { background: #1d1a16; }
+.hero-down b { font-family: var(--brush); font-weight: normal; font-size: 15px; text-shadow: 0 1px 3px #000; }
+.hero-down small { font-size: 11px; line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.hero-down .hd-pay { font-size: 12px; padding: 3px 8px; margin-top: 2px; white-space: nowrap; }
+.downTag { font-family: var(--brush); background: #a8261c; color: #fff; border-radius: 3px; padding: 0 4px; font-size: 11px; }

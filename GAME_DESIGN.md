@@ -104,7 +104,10 @@ Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo 
 | Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: carte −1 koku, mano 7 |
 | Onikuma | 熊 | Rikuchū | reclutamento 3 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
 
-L'eroe non muore mai: se sconfitto ripiega senza truppe su un castello del suo clan.
+L'eroe sconfitto e rimasto senza truppe fugge in un territorio del proprio clan confinante e libero da nemici (preferendo un castello; l'attaccante può anche restare dov'è se il territorio è suo). Se non ha via di fuga, un dado decide il suo destino:
+- **1-3 catturato**: chi lo ha sconfitto guadagna +2 prestigio. Il proprietario può liberarlo in qualsiasi momento del proprio turno pagando un **riscatto in koku** (6 + 1 ogni 3 round + 1 ogni 10 prestigio, senza consumare azioni), che va al clan che lo tiene prigioniero; l'eroe torna subito nella capitale o in un castello. Se nessuno paga, evade da solo dopo 5 turni.
+- **4-6 ucciso**: chi lo ha sconfitto guadagna +4 prestigio e prende in mano il miglior equipaggiamento dell'eroe; il resto dell'equipaggiamento e le carte dell'esercito vanno perduti e il clan perde 3 prestigio. Dopo 3 turni un erede prende il comando nella capitale o in un castello, senza truppe.
+Senza eroe non si arruolano carte truppa.
 
 ## Kage no Kuni, la nazione ninja (provvisorio)
 Sette villaggi nascosti tra le montagne (忍), senza padroni. Guarnigione 5, non si possono sottomettere né razziare.

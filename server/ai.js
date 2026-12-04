@@ -15,6 +15,8 @@ function aiStep(g, p, HEX, MAP) {
   const canHit = tok => !isHuman(tok) || g.round > D.peace;
   const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
 
+  // eroe prigioniero: paga il riscatto appena può permetterselo
+  if (p.heroDown?.state === 'prigioniero' && p.koku >= p.heroDown.ransom + 3 && tryAct({ type: 'ransom' })) return true;
   // 1) carte: arruola truppe sull'eroe, equipaggia, usa tattiche e tesori (senza azioni)
   for (let i = 0; i < p.hand.length; i++) {
     const c = CARDS[p.hand[i]];

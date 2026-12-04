@@ -173,6 +173,9 @@
     if (m.includes('SHOGUN') || m.includes('diventa Shogun')) return ['shogun'];
     if (m.startsWith('⚔')) return ['battle']; // vittoria/sconfitta/bottino suonano dal pannello della battaglia
     if (m.startsWith('—')) return [];
+    if (m.startsWith('⛓')) return ['ambush'];
+    if (m.startsWith('☠')) return ['defeat'];
+    if (m.startsWith('💰')) return ['coins'];
     if (m.includes(' marcia verso ')) return ['move'];
     if (m.includes(' esplora ')) return [m.includes('tesoro') ? 'treasure' : m.includes('imboscata ninja!') ? 'ambush' : 'explore'];
     if (m.includes(' razzia ')) return ['raid'];

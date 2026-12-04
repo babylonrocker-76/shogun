@@ -326,7 +326,7 @@ function renderGame() {
 
   // rivali
   $('#playersBox').innerHTML = S.players.filter(p => !p.me || S.players.length === 1).map(p => { const f = FACTIONS[p.faction]; const i = S.players.indexOf(p); return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}" style="--clan:${f.color}">
-    ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${p.ai ? ' <span class="aiTag" title="Clan guidato dall\'IA">IA</span>' : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${p.ai ? f.hero.name : f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
+    ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${p.ai ? ' <span class="aiTag" title="Clan guidato dall\'IA">IA</span>' : ''}${p.heroDown ? ` <span class="downTag" title="${p.heroDown.state === 'prigioniero' ? 'Eroe prigioniero di ' + esc(p.heroDown.by) : 'Eroe caduto'}">${p.heroDown.state === 'prigioniero' ? '囚' : '弔'}</span>` : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${p.ai ? f.hero.name : f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
     ${!p.me && S.phase === 'playing' ? `<button class="tradeBtn" data-p="${i}" title="Proponi uno scambio">交</button>` : ''}<div class="stats"><span title="Prestigio">⭐${p.prestige}</span><span title="Koku">石${p.koku}</span><span title="Territori">🗾${p.territories}</span><span title="Carte in mano">🎴${p.handCount}</span></div></div>`; }).join('');
   $('#playersBox').style.display = S.players.length > 1 ? '' : 'none';
   for (const b of document.querySelectorAll('.tradeBtn')) b.onclick = () => openTrade(+b.dataset.p);
@@ -486,6 +486,20 @@ function renderCards() {
   hc.onclick = e => { e.stopPropagation(); if (heroPawn) { selPawn = heroPawn.id; selHex = heroPawn.hex; centerOn(heroPawn.hex, Math.max(view.k, 1.2)); renderGame(); } };
   hc.title = 'Clicca per selezionare l\'eroe sulla mappa';
   hs.appendChild(hc);
+  // eroe prigioniero o caduto: sigillo sulla carta e, se prigioniero, pulsante del riscatto
+  const hd = m.heroDown;
+  hs.classList.toggle('down', !!hd);
+  if (hd) {
+    hc.title = hd.state === 'prigioniero' ? `Prigioniero di ${hd.by}` : `Caduto per mano di ${hd.by}`;
+    const ov = html(`<div class="hero-down ${hd.state}"><span class="hd-k">${hd.state === 'prigioniero' ? '囚' : '弔'}</span><b>${hd.state === 'prigioniero' ? 'Prigioniero' : 'Caduto'}</b><small>${hd.state === 'prigioniero' ? `di ${esc(hd.by)} · evade tra ${hd.turns} turni` : `un erede arriva tra ${hd.turns} turni`}</small></div>`);
+    if (hd.state === 'prigioniero') {
+      const b = html(`<button class="primary hd-pay">💰 Riscatto ${hd.ransom}石</button>`);
+      b.disabled = !myTurn() || m.koku < hd.ransom; b.title = !myTurn() ? 'Puoi pagare nel tuo turno' : m.koku < hd.ransom ? `Servono ${hd.ransom} koku` : 'Paga il riscatto: l\'eroe torna subito libero (non costa azioni)';
+      b.onclick = e => { e.stopPropagation(); act('ransom'); };
+      ov.appendChild(b);
+    }
+    hs.appendChild(ov);
+  }
   const armyN = 8;
   for (let i = 0; i < armyN; i++) {
     const id = (m.army || [])[i];

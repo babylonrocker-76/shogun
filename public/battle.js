@@ -82,6 +82,8 @@
       if (l.kyoto) sp('gold', '京', 'Kyōto', 'La capitale imperiale cambia padrone');
       if (l.treasure && CARDS[l.treasure]) sp('gold', '宝', esc(CARDS[l.treasure].name), iAtt ? 'Bottino dei ninja: la carta entra nella tua mano' : 'Bottino dei ninja');
     }
+    if (b.heroFall) { const f = b.heroFall, mine = (f.side === 'att') === iAtt; sp(mine ? 'loss' : 'gold', f.fate === 'catturato' ? '囚' : '弔', `${esc(f.hero.split(',')[0])} ${f.fate}`, f.fate === 'catturato' ? `Eroe catturato: riscatto ${f.ransom} koku` : 'Eroe ucciso: un erede arriverà tra 3 turni');
+      if (f.item && CARDS[f.item]) sp(mine ? 'loss' : 'gold', '宝', esc(CARDS[f.item].name), mine ? 'Il nemico si prende il miglior equipaggiamento' : 'Il miglior equipaggiamento dell\'eroe caduto entra nella tua mano'); }
     return out.join('');
   }
 

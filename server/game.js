@@ -7,6 +7,7 @@ const MAP = buildMap();
 const HEX = MAP.hexes;
 const SHOGUN_PRESTIGE = 30;
 const MAX_ROUNDS = 25;
+const PRISON_TURNS = 5;
 const MAX_PAWNS = 4;
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
@@ -232,6 +233,7 @@ class Game {
     // a livello facile i clan dell'IA hanno 2 azioni per turno invece di 3
     p.ap = p.ai && this.difficulty === 'facile' ? 2 : 3; p.flags = {};
     for (const pw of this.pawns) if (pw.owner === p.token) pw.moved = false;
+    this.heroReturn(p);
     const terrs = this.owned(p);
     const income = terrs.length + terrs.filter(i => this.terr[i].castle).length + (p.faction === 'asagiri' ? 2 : 0) - terrs.filter(i => this.terr[i].devastated).length;
     p.koku += Math.max(0, income);
@@ -521,7 +523,7 @@ class Game {
       rep.attLoss = 0;
       if (dw === 1 && pawn.troops > 0) { pawn.troops--; rep.attLoss = 1; rep.notes.push('Vittoria sofferta (2-1): l\'attaccante perde 1 truppa.'); }
       rep.defLoss = t.garrison + defenders.reduce((x, d) => x + d.troops, 0);
-      for (const d of defenders) { this.routPawn(d); rep.notes.push(d.hero ? `${FACTIONS[this.player(d.owner).faction].hero.name} è costretto a ritirarsi senza truppe.` : 'L\'armata in difesa viene distrutta.'); }
+      for (const d of defenders) { if (!d.hero) rep.notes.push('L\'armata in difesa viene distrutta.'); this.routPawn(d, hex, p, rep); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
       Object.assign(t, { owner: p.token, garrison: 0, gtype: 'milizia', mix: null, devastated: 0 });
       pawn.hex = hex; pawn.moved = true;
@@ -539,23 +541,91 @@ class Game {
       const loss = Math.min(pawn.troops, (aw === 0 ? 2 : 1) + (def - att >= 5 ? 1 : 0));
       pawn.troops -= loss; rep.attLoss = loss; rep.defLoss = 0;
       for (let k = 0; k < aw; k++) { if (t.garrison > 0) { this.garrisonLose(hex, 1); rep.defLoss++; } else if (defenders[0] && defenders[0].troops > 0) { defenders[0].troops--; rep.defLoss++; } }
-      msg += `Sconfitta: perde ${loss} truppe.`;
+      msg += `Sconfitta: perde ${loss} ${loss === 1 ? 'truppa' : 'truppe'}.`;
       if (!pawn.hero && pawn.troops <= 0) { this.pawns = this.pawns.filter(x => x !== pawn); msg += ' L\'armata è annientata.'; rep.notes.push('L\'armata attaccante è annientata.'); }
+      if (pawn.hero && pawn.troops <= 0) {
+        const back = this.escapeHex(p, pawn.hex, true);
+        if (back == null) { this.addLog(msg); msg = ''; this.heroFall(p, pawn, defOwner || (defenders[0] && this.player(defenders[0].owner)) || null, rep, 'att'); }
+        else if (back !== pawn.hex) { pawn.hex = back; rep.notes.push(`${FACTIONS[p.faction].hero.name} ripiega senza truppe a ${HEX[back].name}.`); }
+      }
     }
-    this.addLog(msg);
+    if (msg) this.addLog(msg);
     rep.att.fallen = this.syncArmy(p);
     rep.def.fallen = [...new Set(defenders.map(d => d.owner))].flatMap(o => this.syncArmy(this.player(o)));
     (this.battles ||= []).push(rep);
     if (this.battles.length > 12) this.battles.shift();
   }
-  routPawn(d) {
+  // un'armata sconfitta viene distrutta; un eroe fugge in un proprio territorio confinante libero,
+  // altrimenti viene catturato o ucciso da chi lo ha sconfitto
+  routPawn(d, fromHex, captor, rep) {
     const o = this.player(d.owner);
     if (!d.hero) { this.pawns = this.pawns.filter(x => x !== d); this.addLog(`L'armata di ${o.name} viene distrutta.`); return; }
-    const safe = this.owned(o).filter(i => this.enemyPawnsAt(i, o.token).length === 0);
-    if (!safe.length) { this.pawns = this.pawns.filter(x => x !== d); this.addLog(`${FACTIONS[o.faction].hero.name} fugge in esilio!`); return; }
-    const back = safe.find(i => this.terr[i].castle) ?? safe[0];
+    const back = this.escapeHex(o, fromHex, false);
+    if (back == null) return this.heroFall(o, d, captor, rep, 'def');
     d.hex = back; d.troops = 0;
+    rep?.notes.push(`${FACTIONS[o.faction].hero.name} fugge senza truppe a ${HEX[back].name}.`);
     this.addLog(`${FACTIONS[o.faction].hero.name} ripiega su ${HEX[back].name} senza truppe.`);
+  }
+  // territorio proprio e libero da nemici dove l'eroe può fuggire: confinante con fromHex (o fromHex stesso, se ammesso)
+  escapeHex(o, fromHex, allowSelf) {
+    const ok = i => HEX[i].land && this.terr[i].owner === o.token && !this.enemyPawnsAt(i, o.token).length;
+    if (allowSelf && ok(fromHex)) return fromHex;
+    const safe = HEX[fromHex].adj.filter(ok);
+    return safe.length ? safe.find(i => this.terr[i].castle) ?? safe[0] : null;
+  }
+  // eroe senza via di fuga: catturato (torna dopo 2 turni, pagando un riscatto) o ucciso (un erede arriva dopo 3 turni)
+  heroFall(o, pawn, captor, rep, side) {
+    const hero = FACTIONS[o.faction].hero.name;
+    const by = captor ? captor.name : side === 'att' ? 'i difensori' : 'il nemico';
+    this.pawns = this.pawns.filter(x => x !== pawn);
+    const fate = d6() <= 3 ? 'catturato' : 'ucciso';
+    const info = { side, fate, hero, by };
+    if (fate === 'catturato') {
+      const ransom = this.ransomCost(o); info.ransom = ransom;
+      if (captor) { captor.prestige += 2; info.prestige = 2; }
+      o.heroDown = { state: 'prigioniero', turns: PRISON_TURNS, by, captor: captor?.token || null, ransom };
+      this.addLog(`⛓ ${hero} non ha via di fuga ed è catturato da ${by}! ${o.name} può liberarlo pagando un riscatto di ${ransom} koku, altrimenti fuggirà dopo ${PRISON_TURNS} turni.`);
+    } else {
+      const best = [...o.equip].sort((a, b) => ((CARDS[b].power || 0) + (CARDS[b].defense || 0)) - ((CARDS[a].power || 0) + (CARDS[a].defense || 0)))[0];
+      if (best && captor) { captor.hand.push(best); info.item = best; o.equip = o.equip.filter(x => x !== best); }
+      for (const id of o.equip) this.recycle(id);
+      o.equip = [];
+      const lost = Math.min(o.prestige, 3); o.prestige -= lost; info.lost = lost;
+      if (captor) { captor.prestige += 4; info.prestige = 4; }
+      o.heroDown = { state: 'caduto', turns: 3, by };
+      this.addLog(`☠ ${hero} non ha via di fuga e cade per mano di ${by}! ${o.name} perde ${lost ? lost + ' prestigio e ' : ''}l'equipaggiamento; un erede prenderà il comando tra 3 turni.`);
+    }
+    if (!rep) this.syncArmy(o); // nella conquista le carte cadute si contano nel resoconto
+    if (rep) { rep.heroFall = info; rep.notes.push(fate === 'catturato' ? `${hero} è catturato: si libera con un riscatto di ${info.ransom} koku (o fugge da solo dopo ${PRISON_TURNS} turni).` : `${hero} è ucciso: un erede arriverà tra 3 turni.`); }
+  }
+  // riscatto: cresce con la fama del clan e con il passare della guerra
+  ransomCost(o) { return 6 + Math.floor(this.round / 3) + Math.floor(o.prestige / 10); }
+  heroBack(p, msg) {
+    const own = this.owned(p).filter(i => !this.enemyPawnsAt(i, p.token).length);
+    if (!own.length) return false;
+    const at = own.find(i => i === p.home) ?? own.find(i => this.terr[i].castle) ?? own[0];
+    this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex: at, troops: 0, hero: true, moved: true });
+    this.addLog(msg(HEX[at].name));
+    p.heroDown = null;
+    return true;
+  }
+  // pagare il riscatto non consuma azioni: l'eroe torna subito in un proprio territorio
+  do_ransom(p) {
+    const d = p.heroDown;
+    if (!d || d.state !== 'prigioniero') fail('Il tuo eroe non è prigioniero.');
+    if (p.koku < d.ransom) fail(`Il riscatto è di ${d.ransom} koku.`);
+    const captor = d.captor ? this.player(d.captor) : null;
+    const name = FACTIONS[p.faction].hero.name, cost = d.ransom;
+    if (!this.heroBack(p, at => `💰 ${p.name} paga ${cost} koku di riscatto${captor ? ' a ' + captor.name : ''}: ${name} torna libero a ${at}.`)) fail('Non hai un territorio libero dove accoglierlo.');
+    p.koku -= cost; if (captor) captor.koku += cost;
+  }
+  // all'inizio del turno: l'eroe prigioniero torna libero, o l'erede del caduto arriva in un castello
+  heroReturn(p) {
+    if (!p.heroDown || this.hero(p)) return;
+    if (p.heroDown.state === 'prigioniero') p.heroDown.ransom = Math.max(p.heroDown.ransom, this.ransomCost(p));
+    if (--p.heroDown.turns > 0) return;
+    const name = FACTIONS[p.faction].hero.name;
+    if (!this.heroBack(p, at => p.heroDown.state === 'prigioniero' ? `${name} evade dalla prigionia e raggiunge ${at}.` : `Un erede raccoglie la spada di ${name} e prende il comando a ${at}.`)) p.heroDown.turns = 1;
   }
 
   do_recruit(p, { hex }) {
@@ -766,7 +836,7 @@ class Game {
       token: p.token === me ? p.token : undefined, id: this.players.indexOf(p), name: p.name, faction: p.faction, connected: p.connected,
       host: p.token === this.hostToken, me: p.token === me, ai: !!p.ai,
       koku: p.koku, prestige: p.prestige, ap: p.ap, territories: own.length, castles: own.filter(i => this.terr[i].castle).length,
-      equip: p.equip, army: p.army, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
+      equip: p.equip, army: p.army, heroDown: p.heroDown || null, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
     };
   }
   view(me) {
