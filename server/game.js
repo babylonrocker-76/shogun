@@ -94,6 +94,13 @@ class Game {
     this.setupBoard();
     this.phase = 'playing';
     shuffle(this.players);
+    if (this.tutorial) {
+      // partita guidata: il giocatore muove per primo con una mano pensata per imparare
+      const human = this.players.find(p => !p.ai);
+      this.players = [human, ...this.players.filter(p => p !== human)];
+      human.hand = ['fanteria', 'katana', 'tributo'];
+      human.koku = 15;
+    }
     this.round = 1; this.turnIdx = 0;
     this.addLog(`La guerra comincia! Ordine di turno: ${this.players.map(p => p.name).join(', ')}.`);
     this.beginTurn();
@@ -580,7 +587,7 @@ class Game {
   view(me) {
     const meP = this.players.find(p => p.token === me);
     const idx = t => (t === 'ninja' ? 'ninja' : t ? this.players.findIndex(p => p.token === t) : null);
-    const base = { code: this.code, phase: this.phase, round: this.round, maxRounds: MAX_ROUNDS, shogunPrestige: SHOGUN_PRESTIGE,
+    const base = { code: this.code, tutorial: !!this.tutorial, phase: this.phase, round: this.round, maxRounds: MAX_ROUNDS, shogunPrestige: SHOGUN_PRESTIGE,
       players: this.players.map(p => this.publicPlayer(p, me)), turn: this.turnIdx, log: this.log.slice(-60),
       winner: this.winner ? this.players.findIndex(p => p.token === this.winner) : null };
     if (this.phase === 'lobby') return base;

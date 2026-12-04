@@ -43,6 +43,9 @@ All'inizio della partita entrano in gioco anche tutti i clan non scelti dai gioc
 L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e dal 6° round marcia su Kyōto quando è abbastanza forte. Può vincere e diventare Shōgun.
 Accetta gli scambi solo se ci guadagna. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.
 
+## Partita guidata (tutorial)
+Dalla schermata iniziale si avvia una partita in solitario con il Clan Hayabusa contro i 5 clan dell'IA. Il giocatore muove per primo con una mano preparata (Fanteria leggera, Katana, Tributo di riso) e 15 koku. Per i primi 3 round i clan IA non agiscono, poi giocano normalmente. Un riquadro guida spiega 19 passi: mappa e controlli, risorse e azioni, pannello carte, arruolare, equipaggiare, selezionare l'eroe, marciare, esplorare, sottomettere, mercato, carte azione, fine turno, rendita, conquista e razzia, armate e castelli, scambi, cronache, prestigio e vittoria. I passi pratici avanzano da soli quando l'azione è compiuta e si possono saltare; la guida si può chiudere in ogni momento e riprende dopo un ricaricamento della pagina. Le partite tutorial non compaiono tra le stanze aperte.
+
 ## Le 6 fazioni
 | Clan | Mon | Base | Abilità | Eroe |
 |---|---|---|---|---|

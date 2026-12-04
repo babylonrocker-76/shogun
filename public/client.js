@@ -31,6 +31,7 @@ socket.on('rooms', rooms => {
   }
 });
 socket.on('state', st => {
+  if (!st || (S && st.code !== S.code)) { render.fitted = false; renderGame.shownWin = false; }
   S = st;
   saved.code = st ? st.code : null; persist();
   render();
@@ -38,6 +39,7 @@ socket.on('state', st => {
 
 const myName = () => { const n = $('#name').value.trim() || 'Daimyo'; saved.name = n; persist(); return n; };
 $('#btnCreate').onclick = () => socket.emit('create', { name: myName() });
+$('#btnTutorial').onclick = () => socket.emit('tutorial', { name: myName() });
 const join = () => socket.emit('join', { code: $('#code').value, name: myName() });
 $('#btnJoin').onclick = join;
 $('#btnLeave').onclick = () => socket.emit('leave');
@@ -194,7 +196,7 @@ function renderMap() {
   for (const [hex, list] of Object.entries(byHex)) list.forEach((pw, k) => {
     const h = MAP.hexes[hex], f = FACTIONS[S.players[pw.o].faction];
     const off = list.length > 1 ? (k - (list.length - 1) / 2) * 14 : 0;
-    const g = el('g', { class: 'pawn' + (selPawn === pw.id ? ' sel' : '') + (pw.moved && pw.o === myIdx() && myTurn() ? ' moved' : ''), transform: `translate(${h.x + off},${h.y + 2})` }, pl);
+    const g = el('g', { 'data-id': pw.id, class: 'pawn' + (selPawn === pw.id ? ' sel' : '') + (pw.moved && pw.o === myIdx() && myTurn() ? ' moved' : ''), transform: `translate(${h.x + off},${h.y + 2})` }, pl);
     if (pw.hero) el('circle', { r: 14, fill: 'url(#gold)', stroke: '#5a4100', 'stroke-width': 1.5 }, g);
     el('circle', { r: pw.hero ? 11 : 9, fill: f.color, stroke: '#111', 'stroke-width': 1.5, class: 'body' }, g);
     const tx = el('text', { fill: '#fff', 'font-size': pw.hero ? 12 : 10 }, g); tx.textContent = f.mon;
@@ -270,6 +272,7 @@ function renderGame() {
   if (tab === 'log') { if (atBottom) pl.scrollTop = pl.scrollHeight; lastLogLen = S.log.length; }
   else { const n = S.log.length - lastLogLen; $('#logDot').textContent = n > 0 ? Math.min(n, 99) : ''; }
 
+  if (typeof tutorUpdate === 'function') tutorUpdate();
   const w = $('#winner');
   if (S.phase === 'ended' && S.winner != null) {
     const p = S.players[S.winner];
@@ -366,7 +369,7 @@ function renderCards() {
   $('#handLimit').innerHTML = `<small class="${m.hand.length > limit ? 'over' : ''}">${m.hand.length}/${limit}${m.hand.length > limit ? ' · scartane!' : ''}</small>`;
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
-    const d = cardEl(id);
+    const d = cardEl(id); d.dataset.cid = id;
     const opts = [];
     if (c.type === 'truppa') opts.push(['兵', 'Arruola nell\'esercito', () => act('play', { idx })]);
     else if (c.type === 'equip' || c.equip) opts.push(['装', 'Equipaggia all\'eroe', () => act('play', { idx })]);

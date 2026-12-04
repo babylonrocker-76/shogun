@@ -22,7 +22,7 @@ function broadcast(game) {
   broadcastRooms();
 }
 function roomsList() {
-  return [...games.values()].map(g => ({ code: g.code, phase: g.phase, players: g.players.map(p => p.name), factions: g.players.map(p => p.faction) }));
+  return [...games.values()].filter(g => !g.tutorial).map(g => ({ code: g.code, phase: g.phase, players: g.players.map(p => p.name), factions: g.players.map(p => p.faction) }));
 }
 function broadcastRooms() { io.emit('rooms', roomsList()); }
 
@@ -55,6 +55,18 @@ io.on('connection', socket => {
     socket.data.code = g.code; socket.join(g.code);
     broadcast(g);
   }));
+  // Partita tutorial: un solo giocatore (Clan Hayabusa) contro i clan dell'IA, avviata subito
+  socket.on('tutorial', wrap(({ name }) => {
+    const g = new Game(newCode());
+    g.tutorial = true;
+    g.onChange = () => broadcast(g);
+    games.set(g.code, g);
+    g.addPlayer(socket.data.token, name);
+    g.pickFaction(socket.data.token, 'hayabusa');
+    g.start(socket.data.token);
+    socket.data.code = g.code; socket.join(g.code);
+    broadcast(g);
+  }));
   socket.on('join', wrap(({ code, name }) => {
     const g = games.get((code || '').toUpperCase().trim());
     if (!g) throw new GameError('Stanza inesistente.');
@@ -64,7 +76,8 @@ io.on('connection', socket => {
   }));
   socket.on('leave', wrap(() => {
     const g = games.get(socket.data.code);
-    if (g) { g.removePlayer(socket.data.token); if (!g.players.length) games.delete(g.code); else broadcast(g); }
+    if (g && g.tutorial) { g.phase = 'ended'; games.delete(g.code); }
+    else if (g) { g.removePlayer(socket.data.token); if (!g.players.length) games.delete(g.code); else broadcast(g); }
     socket.leave(socket.data.code); socket.data.code = null;
     socket.emit('state', null); broadcastRooms();
   }));

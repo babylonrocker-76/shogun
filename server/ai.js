@@ -7,6 +7,8 @@ function aiStep(g, p, HEX, MAP) {
   const myPawns = () => g.pawns.filter(x => x.owner === p.token);
   const hero = myPawns().find(x => x.hero);
   const dist = (a, b) => { const A = HEX[a], B = HEX[b]; return (Math.abs(A.q - B.q) + Math.abs(A.r - B.r) + Math.abs(A.q + A.r - B.q - B.r)) / 2; };
+  // nella partita guidata i clan IA restano tranquilli per i primi round, mentre il giocatore impara
+  if (g.tutorial && g.round <= 3) return finish(g, p, tryAct);
   const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
 
   // 1) carte: arruola truppe sull'eroe, equipaggia, usa tattiche e tesori (senza azioni)

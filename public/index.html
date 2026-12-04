@@ -14,6 +14,7 @@
     <p class="sub">L'ascesa dei Daimyo · da 1 a 4 giocatori</p>
     <label>Il tuo nome <input id="name" maxlength="20" placeholder="Nome del daimyo"></label>
     <button id="btnCreate" class="primary">Crea una nuova stanza</button>
+    <button id="btnTutorial" class="tutorial-btn"><span class="kanji">道</span> Partita guidata (tutorial)</button>
     <div class="row"><input id="code" maxlength="5" placeholder="Codice stanza"><button id="btnJoin">Entra</button></div>
     <a href="carte.html" target="_blank" class="compendio">📜 Compendio di tutte le carte</a>
     <h3>Stanze aperte</h3>
@@ -96,6 +97,7 @@
   <div id="zoomCtl"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-z="0">⌂</button></div>
   <div id="hover"></div>
   <div id="winner" class="hidden"></div>
+  <div id="tutor" class="hidden"></div>
 </section>
 
 <div id="toast"></div>
@@ -103,5 +105,6 @@
 <script src="art.js"></script>
 <script src="cards.js"></script>
 <script src="client.js"></script>
+<script src="tutorial.js"></script>
 </body>
 </html>

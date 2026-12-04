@@ -19,7 +19,8 @@ npm start
 1. Inserisci il nome, crea una stanza e condividi il codice di 5 caratteri.
 2. Ognuno sceglie un clan; chi ha creato la stanza preme **Inizia**.
 3. Sulla mappa: **rotella** = zoom, **trascina** = sposta, **click** su una tua pedina per selezionarla, poi click su un esagono e scegli l'azione nel pannello a destra (cliccare due volte un esagono evidenziato in giallo = muovi).
-4. Se ricarichi la pagina rientri automaticamente nella tua partita.
+4. Prima volta? Premi **Partita guidata (tutorial)** nella schermata iniziale: giochi da solo con il Clan Hayabusa contro i clan dell'IA e una guida passo passo spiega mappa, carte, azioni, mercato, scambi e vittoria.
+5. Se ricarichi la pagina rientri automaticamente nella tua partita.
 
 ## Struttura
 - `tools/build_map.py` – genera `public/img/map.jpg` e `server/mapdata.json` da dati di elevazione reali (AWS Terrain Tiles, formato Terrarium, zoom 8)
@@ -27,6 +28,7 @@ npm start
 - `server/data.js` – fazioni, eroi, carte
 - `server/game.js` – regole di gioco (autoritative sul server)
 - `server/index.js` – Express + Socket.io (stanze, sincronizzazione in tempo reale)
+- `public/tutorial.js` – passi della partita guidata
 - `public/` – client web (SVG, nessun framework); font Yuji Syuku e Shippori Mincho (SIL OFL) in `public/fonts/`, ridotti con `tools/subset_fonts.py`
 - `server/selftest.js` – test con 4 giocatori simulati (`npm test` con il server avviato)
 
