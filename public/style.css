@@ -36,16 +36,23 @@ label { display: flex; flex-direction: column; gap: 4px; }
 #game { display: block; background: #1c3352; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; user-select: none; }
 #board.dragging { cursor: grabbing; }
-.land { fill: #e9d9b1; stroke: #3b2f20; stroke-width: 2.5; stroke-linejoin: round; }
-.landShadow { fill: #0a1626; opacity: .45; }
-.hex { stroke: #fffbe9; stroke-opacity: .55; stroke-width: 1; cursor: pointer; transition: fill-opacity .15s; }
-.hex:hover { stroke: #fff; stroke-opacity: 1; stroke-width: 2; }
-.hex.sel { stroke: var(--red); stroke-width: 3.5; stroke-opacity: 1; }
-.hex.reach { stroke: #ffd54a; stroke-width: 2.5; stroke-opacity: 1; stroke-dasharray: 5 3; }
-.terrain { font-size: 13px; fill: #3b2f20; opacity: .35; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
-.fogmark { font-size: 14px; fill: #f1e6cc; opacity: .7; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
-.castle { font-size: 15px; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
-.strait { stroke: #e9d9b1; stroke-width: 3; stroke-dasharray: 4 4; opacity: .8; }
+.hex { cursor: pointer; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hex.sea { stroke: #cfe6f5; stroke-opacity: .16; }
+.hex.land { stroke: #fff8e1; stroke-opacity: .5; }
+.hex.foreign { stroke: #000; stroke-opacity: .18; fill: #1b1b1b; fill-opacity: .38; cursor: default; }
+.hex.owned { stroke-opacity: .95; stroke-width: 2; }
+.hex:hover { stroke: #fff !important; stroke-opacity: 1; stroke-width: 2; }
+.hex.foreign:hover { stroke: #000 !important; stroke-opacity: .18; stroke-width: 1; }
+.hex.sel { stroke: #ff3b2f !important; stroke-width: 3.5; stroke-opacity: 1; }
+.hex.reach { stroke: #ffd54a !important; stroke-width: 2.5; stroke-opacity: 1; stroke-dasharray: 6 4; }
+#labelLayer text { pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+.glyph { font-size: 15px; font-weight: bold; }
+.glyph.fog { fill: #7a5a1e; opacity: .55; font-size: 13px; }
+.glyph.capital { fill: #b3140c; font-size: 20px; paint-order: stroke; stroke: #fff6dc; stroke-width: 3px; }
+.glyph.ninja { fill: #f1e6cc; font-size: 18px; }
+.castle { font-size: 15px; }
+.hexname { font-size: 6.5px; fill: #fffbe9; paint-order: stroke; stroke: #1d1a16cc; stroke-width: 2px; letter-spacing: .3px; display: none; }
+#board.zoomed .hexname { display: inline; }
 .pawn { cursor: pointer; } .pawn text { pointer-events: none; text-anchor: middle; dominant-baseline: central; }
 .pawn.sel circle.body { stroke: #fff; stroke-width: 3; }
 .pawn.moved { opacity: .75; }

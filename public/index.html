@@ -35,17 +35,21 @@
 <section id="game" class="screen hidden">
   <svg id="board" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <pattern id="waves" width="40" height="20" patternUnits="userSpaceOnUse">
-        <path d="M0 20 a20 20 0 0 1 40 0 M5 20 a15 15 0 0 1 30 0 M10 20 a10 10 0 0 1 20 0 M-20 10 a20 20 0 0 1 40 0 M20 10 a20 20 0 0 1 40 0" fill="none" stroke="#2c4a6e" stroke-width="1.2" opacity=".55"/>
+      <pattern id="kumo" width="140" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+        <rect width="140" height="70" fill="#d9c08a" fill-opacity=".42"/>
+        <g fill="#f6ead0" fill-opacity=".55" stroke="#b08a3e" stroke-opacity=".45" stroke-width="1.2">
+          <path d="M4 40 q10 -16 26 -7 q10 -14 27 -3 q14 -9 22 5 q-7 9 -21 6 q-14 8 -29 2 q-14 6 -25 -3z"/>
+          <path d="M78 14 q8 -11 19 -4 q10 -8 19 2 q-5 8 -16 6 q-12 6 -22 -4z"/>
+          <path d="M92 58 q7 -9 16 -3 q8 -6 15 2 q-4 6 -13 5 q-10 4 -18 -4z"/>
+        </g>
       </pattern>
-      <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .3  0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
       <radialGradient id="gold"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
     </defs>
-    <rect x="-5000" y="-5000" width="12000" height="12000" fill="#1c3352"/>
-    <rect x="-5000" y="-5000" width="12000" height="12000" fill="url(#waves)"/>
+    <rect x="-5000" y="-5000" width="12000" height="12000" fill="#0b2342"/>
     <g id="viewport">
       <g id="landLayer"></g>
       <g id="hexLayer"></g>
+      <g id="labelLayer"></g>
       <g id="pawnLayer"></g>
     </g>
   </svg>

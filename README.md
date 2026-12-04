@@ -22,7 +22,8 @@ npm start
 4. Se ricarichi la pagina rientri automaticamente nella tua partita.
 
 ## Struttura
-- `server/map.js` – contorno del Giappone e generazione della griglia esagonale
+- `tools/build_map.py` – genera `public/img/map.jpg` e `server/mapdata.json` da dati di elevazione reali (AWS Terrain Tiles, formato Terrarium, zoom 8)
+- `server/map.js` – nomi delle province e dei mari, terreni, adiacenze degli esagoni
 - `server/data.js` – fazioni, eroi, carte
 - `server/game.js` – regole di gioco (autoritative sul server)
 - `server/index.js` – Express + Socket.io (stanze, sincronizzazione in tempo reale)
@@ -30,3 +31,12 @@ npm start
 - `server/selftest.js` – test con 4 giocatori simulati (`npm test` con il server avviato)
 
 Le partite sono in memoria: riavviando il container si perdono.
+
+## Rigenerare la mappa
+Serve solo se vuoi cambiare stile o dimensione degli esagoni (richiede Python 3 con numpy e Pillow):
+```bash
+mkdir tiles && cd tiles
+for x in $(seq 219 232); do for y in $(seq 91 105); do curl -s -o 8_${x}_${y}.png https://s3.amazonaws.com/elevation-tiles-prod/terrarium/8/$x/$y.png; done; done
+cd .. && python3 tools/build_map.py tiles .
+```
+Dati di elevazione: Mapzen/AWS Terrain Tiles (SRTM, GMTED, ETOPO1 e altre fonti pubbliche).

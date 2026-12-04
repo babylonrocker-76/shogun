@@ -9,7 +9,6 @@ const socket = io();
 let MAP, FACTIONS, CARDS, S = null;
 let selHex = null, selPawn = null;
 const NINJA_COLOR = '#222';
-const TERRAIN_GLYPH = { montagna: '山', foresta: '森', pianura: '田', colline: '丘', costa: '浜' };
 
 // ---------- sessione ----------
 const saved = JSON.parse(localStorage.getItem('shogun') || '{}');
@@ -58,7 +57,7 @@ function render() {
   if (!S) return show('home');
   if (S.phase === 'lobby') { show('lobby'); return renderLobby(); }
   show('game');
-  if (!render.fitted) { fitView(); render.fitted = true; }
+  if (!render.fitted) { const hero = S.pawns.find(p => p.o === myIdx() && p.hero); hero ? centerOn(hero.hex, 1.1) : fitView(); render.fitted = true; }
   renderGame();
 }
 
@@ -85,22 +84,22 @@ let hexEls = [], view = { x: 0, y: 0, k: 1 };
 function hexPoints(x, y, r) { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); pts.push((x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1)); } return pts.join(' '); }
 function buildBoard() {
   const land = $('#landLayer'); land.innerHTML = '';
-  for (const pts of Object.values(MAP.outlines)) el('polygon', { points: pts.map(p => (p[0] + 6) + ',' + (p[1] + 8)).join(' '), class: 'landShadow' }, land);
-  for (const pts of Object.values(MAP.outlines)) { const s = pts.map(p => p.join(',')).join(' '); el('polygon', { points: s, class: 'land' }, land); el('polygon', { points: s, fill: '#fff', filter: 'url(#paper)' }, land); }
-  for (const [a, b] of MAP.straits) el('line', { x1: MAP.hexes[a].x, y1: MAP.hexes[a].y, x2: MAP.hexes[b].x, y2: MAP.hexes[b].y, class: 'strait' }, land);
+  el('image', { href: MAP.image, x: 0, y: 0, width: MAP.width, height: MAP.height, preserveAspectRatio: 'none' }, land);
   const hl = $('#hexLayer'); hl.innerHTML = '';
+  const labels = $('#labelLayer'); labels.innerHTML = '';
   hexEls = MAP.hexes.map(h => {
-    const g = el('g', {}, hl);
-    const poly = el('polygon', { points: hexPoints(h.x, h.y, MAP.R - 0.8), class: 'hex', fill: '#fff', 'fill-opacity': 0.08 }, g);
-    const glyph = el('text', { x: h.x, y: h.y + 8, class: 'terrain' }, g); glyph.textContent = h.capital ? '京' : TERRAIN_GLYPH[h.terrain];
-    if (h.capital) { glyph.setAttribute('style', 'opacity:.9;fill:#a8261c;font-size:18px;font-weight:bold'); }
-    const castle = el('text', { x: h.x, y: h.y - 11, class: 'castle' }, g);
-    poly.addEventListener('click', e => { if (!dragMoved) onHexClick(h.id); });
-    poly.addEventListener('mousemove', e => hover(e, h.id));
-    poly.addEventListener('mouseleave', () => $('#hover').style.display = 'none');
-    return { g, poly, glyph, castle };
+    const poly = el('polygon', { points: hexPoints(h.x, h.y, MAP.R), class: 'hex ' + (h.foreign ? 'foreign' : h.sea ? 'sea' : 'land'), 'data-id': h.id }, hl);
+    let glyph = null, castle = null, name = null;
+    if (h.land) {
+      glyph = el('text', { x: h.x, y: h.y + 3, class: 'glyph' }, labels);
+      castle = el('text', { x: h.x, y: h.y - 12, class: 'castle' }, labels);
+      name = el('text', { x: h.x, y: h.y + 16, class: 'hexname' }, labels); name.textContent = h.name;
+    }
+    return { poly, glyph, castle, name };
   });
-  fitView();
+  hl.onclick = e => { const id = e.target.dataset?.id; if (id != null && !dragMoved) onHexClick(+id); };
+  hl.onmousemove = e => { const id = e.target.dataset?.id; if (id != null) hover(e, +id); };
+  hl.onmouseleave = () => $('#hover').style.display = 'none';
 }
 function fitView() {
   const W = innerWidth, H = innerHeight;
@@ -108,7 +107,14 @@ function fitView() {
   view = { k, x: (W - 360 - MAP.width * k) / 2, y: (H - MAP.height * k) / 2 + 20 };
   applyView();
 }
-function applyView() { $('#viewport').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`); }
+function applyView() {
+  $('#viewport').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  $('#board').classList.toggle('zoomed', view.k > 1.3);
+}
+function centerOn(hexId, k) {
+  const h = MAP.hexes[hexId], W = innerWidth - 360, H = innerHeight;
+  view.k = k; view.x = W / 2 - h.x * k; view.y = H / 2 - h.y * k; applyView();
+}
 function zoomAt(f, cx, cy) {
   const k = Math.min(6, Math.max(0.25, view.k * f)); f = k / view.k;
   view.x = cx - (cx - view.x) * f; view.y = cy - (cy - view.y) * f; view.k = k; applyView();
@@ -145,7 +151,7 @@ addEventListener('resize', () => MAP && S?.phase === 'playing' && applyView());
 function hover(e, id) {
   const h = MAP.hexes[id], t = S?.territories?.[id]; if (!t) return;
   const box = $('#hover');
-  box.innerHTML = t.fog ? `<b>Terra inesplorata</b>` : `<b>${h.name}</b> · ${h.terrain}${h.capital ? ' · capitale' : ''}<br>${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · 🏯' : ''}${t.d ? ' · devastato' : ''}`;
+  box.innerHTML = !h.land ? `<b>${h.name}</b> · ${h.terrain}` : t.fog ? `<b>Terra inesplorata</b>` : `<b>${h.name}</b> · ${h.terrain}${h.capital ? ' · capitale' : ''}<br>${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · 🏯' : ''}${t.d ? ' · devastato' : ''}`;
   box.style.display = 'block'; box.style.left = (e.clientX + 14) + 'px'; box.style.top = (e.clientY + 14) + 'px';
 }
 const ownerLabel = o => o === 'ninja' ? 'Kage no Kuni (ninja)' : o == null ? 'Indipendente' : esc(S.players[o].name);
@@ -154,18 +160,23 @@ function renderMap() {
   const reach = new Set(selPawn && S.reach?.[selPawn] || []);
   MAP.hexes.forEach((h, i) => {
     const t = S.territories[i], E = hexEls[i];
-    let fill = '#fff', op = 0.06;
-    if (t.fog) { fill = '#0d1622'; op = 0.55; }
-    else if (t.o != null) { fill = colorOf(t.o); op = t.o === 'ninja' ? 0.6 : 0.42; }
-    if (t.d) { fill = '#5a3b1c'; op = 0.5; }
+    let fill = 'none', op = 1;
+    if (h.land) {
+      if (t.fog) { fill = 'url(#kumo)'; op = 1; }
+      else if (t.d) { fill = '#4a2a12'; op = 0.5; }
+      else if (t.o != null) { fill = colorOf(t.o); op = t.o === 'ninja' ? 0.62 : 0.4; }
+      else { fill = '#fff'; op = 0.04; }
+    }
     E.poly.setAttribute('fill', fill); E.poly.setAttribute('fill-opacity', op);
     E.poly.classList.toggle('sel', selHex === i);
     E.poly.classList.toggle('reach', reach.has(i));
-    E.glyph.textContent = t.fog ? '?' : h.capital ? '京' : t.o === 'ninja' ? '忍' : TERRAIN_GLYPH[h.terrain];
-    E.glyph.setAttribute('class', t.fog ? 'fogmark' : 'terrain');
-    if (t.o === 'ninja' && !t.fog) E.glyph.setAttribute('style', 'opacity:.95;fill:#e8e0c8;font-size:17px');
-    else if (!h.capital) E.glyph.removeAttribute('style');
-    E.castle.textContent = t.c ? '🏯' : '';
+    E.poly.classList.toggle('owned', h.land && !t.fog && t.o != null && t.o !== 'ninja');
+    if (E.poly.classList.contains('owned')) E.poly.style.stroke = colorOf(t.o); else E.poly.style.stroke = '';
+    if (!h.land) return;
+    E.glyph.textContent = t.fog ? '' : h.capital ? '京' : t.o === 'ninja' ? '忍' : '';
+    E.glyph.setAttribute('class', 'glyph' + (t.fog ? ' fog' : h.capital ? ' capital' : t.o === 'ninja' ? ' ninja' : ''));
+    E.castle.textContent = !t.fog && t.c ? '🏯' : '';
+    E.name.style.display = t.fog ? 'none' : '';
   });
   // pedine
   const pl = $('#pawnLayer'); pl.innerHTML = '';
@@ -233,25 +244,25 @@ function renderSelection() {
   }
   if (selHex == null) { box.appendChild(html(`<div><h4>Territorio</h4><i>Clicca un esagono o una tua pedina. Rotella per lo zoom, trascina per muovere la mappa.</i></div>`)); return; }
   const h = MAP.hexes[selHex], t = S.territories[selHex];
-  const info = t.fog ? `<b>Terra inesplorata</b><br><small>Esplorala con una pedina adiacente.</small>`
+  const info = !h.land ? `<b>${h.name}</b><br>${h.foreign ? 'Terre straniere: fuori dal gioco.' : `Mare (${h.terrain}). Tutti possono attraversarlo; solo gli Shiranami possono fermarsi qui.`}` : t.fog ? `<b>Terra inesplorata</b><br><small>Esplorala con una pedina adiacente.</small>`
     : `<b>${h.name}</b> <small>(${h.region})</small><br>Terreno: ${h.terrain} · valore ${h.value} koku${h.coastal ? ' · costiero' : ''}<br>Signore: ${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · castello 🏯' : ''}${t.d ? ` · <b>devastato</b> (${t.d})` : ''}`;
   box.appendChild(html(`<div><h4>Territorio</h4>${info}</div>`));
-  if (!mine) return;
+  if (!mine || h.foreign) return;
   const acts = document.createElement('div'); acts.className = 'actions';
   const btn = (label, fn, enabled, title = '') => { const b = document.createElement('button'); b.textContent = label; b.disabled = !enabled; b.title = title; b.onclick = fn; acts.appendChild(b); };
   const near = pawn && (pawn.hex === selHex || h.adj.includes(pawn.hex));
   const myI = myIdx();
   if (pawn) {
     btn('🚶 Muovi qui', () => { act('move', { pawnId: pawn.id, hex: selHex }); }, (S.reach?.[pawn.id] || []).includes(selHex));
-    btn('🔍 Esplora', () => act('explore', { pawnId: pawn.id, hex: selHex }), near && t.fog);
-    btn('🔥 Razzia', () => act('raid', { pawnId: pawn.id, hex: selHex }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d, 'Saccheggia: koku subito, ma -1 prestigio e territorio devastato');
-    btn('⚔ Conquista', () => act('conquer', { pawnId: pawn.id, hex: selHex }), !t.fog && pawn.hex !== selHex && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === selHex && x.o !== myI)));
+    if (h.land) btn('🔍 Esplora', () => act('explore', { pawnId: pawn.id, hex: selHex }), near && t.fog);
+    if (h.land) btn('🔥 Razzia', () => act('raid', { pawnId: pawn.id, hex: selHex }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d, 'Saccheggia: koku subito, ma -1 prestigio e territorio devastato');
+    if (h.land) btn('⚔ Conquista', () => act('conquer', { pawnId: pawn.id, hex: selHex }), !t.fog && pawn.hex !== selHex && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === selHex && x.o !== myI)));
   }
-  if (!t.fog && t.o == null && !h.capital) {
+  if (h.land && !t.fog && t.o == null && !h.capital) {
     const cost = S.submitCosts?.[selHex];
     btn(`🤝 Sottometti (${cost} koku)`, () => act('submit', { hex: selHex }), cost != null && me().koku >= cost, 'Ottieni il territorio pagando un tributo');
   }
-  if (!t.fog && t.o === myI) {
+  if (h.land && !t.fog && t.o === myI) {
     if (t.c) btn('🪖 Recluta (3 koku)', () => act('recruit', { hex: selHex }), me().koku >= 3);
     else btn('🏯 Costruisci castello (6 koku)', () => act('castle', { hex: selHex }), me().koku >= 6);
   }

@@ -2,7 +2,7 @@
 
 const FACTIONS = {
   kurogane: {
-    name: 'Clan Kurogane', motto: 'Il ferro non si piega', color: '#5b6770', mon: '鉄',
+    name: 'Clan Kurogane', motto: 'Il ferro non si piega', color: '#7b8a99', mon: '鉄',
     home: [137.9, 36.3], // Shinano
     desc: 'Maestri forgiatori delle montagne. +1 difesa in ogni battaglia; le carte Equipaggiamento costano 2 koku in meno.',
     hero: { name: 'Tetsuo il Forgiatore', power: 2, slots: 4, desc: 'Può equipaggiare 4 carte invece di 3.' },
@@ -16,7 +16,7 @@ const FACTIONS = {
   shiranami: {
     name: 'Clan Shiranami', motto: 'Il mare è la nostra strada', color: '#1f6fb2', mon: '波',
     home: [132.6, 34.4], // Aki
-    desc: 'Signori dei mari interni. Le armate su un esagono costiero possono navigare verso qualsiasi esagono costiero entro 5 passi; razzie costiere +1 koku.',
+    desc: 'Signori dei mari interni. In mare le loro armate muovono a metà costo, possono fermarsi sulle onde e sbarcare all\'attacco; razzie costiere +1 koku.',
     hero: { name: 'Ryūji, Re delle Maree', power: 2, coastBonus: 2, desc: '+2 forza quando combatte su o verso un esagono costiero.' },
   },
   kitsune: {

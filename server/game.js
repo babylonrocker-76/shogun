@@ -12,6 +12,24 @@ const d6 = () => 1 + Math.floor(Math.random() * 6);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const axialDist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
 
+// Costo di movimento minimo (Dijkstra) con costo per esagono variabile
+function paths(start, maxCost, costOf) {
+  const best = new Map([[start, 0]]);
+  const open = [[0, start]];
+  while (open.length) {
+    open.sort((a, b) => a[0] - b[0]);
+    const [c, id] = open.shift();
+    if (c > best.get(id)) continue;
+    for (const n of HEX[id].adj) {
+      const k = costOf(n);
+      if (k == null) continue;
+      const nc = c + k;
+      if (nc <= maxCost && (!best.has(n) || nc < best.get(n))) { best.set(n, nc); open.push([nc, n]); }
+    }
+  }
+  return best;
+}
+
 function bfs(start, maxD, canPass) {
   const dist = new Map([[start, 0]]);
   const queue = [start];
@@ -77,7 +95,8 @@ class Game {
   }
 
   setupBoard() {
-    this.terr = HEX.map(h => ({ owner: null, garrison: h.value === 3 ? 2 : 1 + (h.id % 2), castle: false, devastated: 0 }));
+    this.terr = HEX.map(h => ({ owner: null, garrison: !h.land ? 0 : h.value === 3 ? 2 : 1 + (h.id % 2), castle: false, devastated: 0 }));
+    const always = HEX.filter(h => !h.land).map(h => h.id); // mare e continente sono sempre visibili
     const k = this.terr[MAP.kyoto]; k.garrison = 6; k.castle = true;
     // Mazzo
     this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
@@ -90,15 +109,16 @@ class Game {
       homes.push(home);
       p.home = home;
       Object.assign(this.terr[home], { owner: p.token, castle: true, garrison: 2 });
-      for (const n of HEX[home].adj.slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1 });
+      for (const n of HEX[home].adj.filter(n => HEX[n].land && !this.terr[n].owner).slice(0, 2)) Object.assign(this.terr[n], { owner: p.token, garrison: 1 });
       for (const id of bfs(home, 2).keys()) p.explored.add(id);
+      for (const id of always) p.explored.add(id);
       this.pawns.push({ id: this.nextPawnId++, owner: p.token, hex: home, troops: 3, hero: true, moved: false });
       p.koku = 5; p.prestige = 0;
       p.hand = [this.draw(), this.draw(), this.draw()];
     }
     // Nazione ninja: Kage no Kuni, sparsa tra le montagne lontano da capitali e Kyoto
     const avoid = [...homes, MAP.kyoto];
-    const mountains = HEX.filter(h => h.terrain === 'montagna').sort((a, b) => ((a.q * 7 + a.r * 13) % 11) - ((b.q * 7 + b.r * 13) % 11));
+    const mountains = HEX.filter(h => h.land && h.terrain === 'montagna').sort((a, b) => ((a.q * 7 + a.r * 13) % 11) - ((b.q * 7 + b.r * 13) % 11));
     this.ninja = [];
     for (const h of mountains) {
       if (this.ninja.length >= 7) break;
@@ -202,17 +222,22 @@ class Game {
     pawn.hex = hex; pawn.moved = true;
     this.addLog(`${this.pawnName(p, pawn)} marcia verso ${HEX[hex].name}.`);
   }
+  // Si attraversa il mare (1 movimento per esagono, 0,5 per gli Shiranami) ma solo gli Shiranami possono fermarsi in mare.
   reachable(p, pawn) {
-    const free = id => p.explored.has(id) && this.enemyPawnsAt(id, p.token).length === 0 && (this.terr[id].owner === null || this.terr[id].owner === p.token);
-    const res = new Set([...bfs(pawn.hex, this.moveRange(p, pawn), free).keys()]);
-    if (p.faction === 'shiranami' && HEX[pawn.hex].coastal) {
-      for (const h of HEX) if (h.coastal && free(h.id) && axialDist(h, HEX[pawn.hex]) <= 5) res.add(h.id);
-    }
-    res.delete(pawn.hex);
-    return [...res];
+    const pirate = p.faction === 'shiranami';
+    const cost = id => {
+      const h = HEX[id];
+      if (h.foreign || !p.explored.has(id) || this.enemyPawnsAt(id, p.token).length) return null;
+      if (h.sea) return pirate ? 0.5 : 1;
+      return this.terr[id].owner === null || this.terr[id].owner === p.token ? 1 : null;
+    };
+    const res = [...paths(pawn.hex, this.moveRange(p, pawn), cost).keys()];
+    return res.filter(id => id !== pawn.hex && (HEX[id].land || pirate));
   }
+  needLand(hex) { if (!HEX[hex] || !HEX[hex].land) fail('Serve un territorio di terraferma.'); }
 
   do_explore(p, { pawnId, hex }) {
+    this.needLand(hex);
     const pawn = this.myPawn(p, pawnId);
     if (!this.near(pawn, hex)) fail('Puoi esplorare solo esagoni adiacenti alla pedina.');
     if (p.explored.has(hex)) fail('Territorio già esplorato.');
@@ -241,6 +266,7 @@ class Game {
   }
 
   do_raid(p, { pawnId, hex }) {
+    this.needLand(hex);
     const pawn = this.myPawn(p, pawnId);
     const t = this.terr[hex];
     if (!this.near(pawn, hex)) fail('Il territorio deve essere adiacente alla pedina.');
@@ -264,6 +290,7 @@ class Game {
     return p.faction === 'kitsune' ? Math.ceil(c / 2) : c;
   }
   do_submit(p, { hex }) {
+    this.needLand(hex);
     const t = this.terr[hex];
     if (!p.explored.has(hex)) fail('Devi prima esplorare il territorio.');
     if (t.owner !== null) fail('Si possono sottomettere solo territori indipendenti.');
@@ -282,9 +309,11 @@ class Game {
   }
 
   do_conquer(p, { pawnId, hex }) {
+    this.needLand(hex);
     const pawn = this.myPawn(p, pawnId);
     const t = this.terr[hex];
     if (!HEX[pawn.hex].adj.includes(hex)) fail('Puoi attaccare solo un esagono adiacente alla pedina.');
+    if (HEX[pawn.hex].sea && p.faction !== 'shiranami') fail('Solo i pirati Shiranami attaccano dal mare.');
     if (!p.explored.has(hex)) fail('Devi prima esplorare il territorio.');
     if (t.owner === p.token && !this.enemyPawnsAt(hex, p.token).length) fail('Il territorio è già tuo.');
     if (pawn.troops < 1 && !pawn.hero) fail('L\'armata non ha truppe.');
@@ -337,6 +366,7 @@ class Game {
   }
 
   do_recruit(p, { hex }) {
+    this.needLand(hex);
     const t = this.terr[hex];
     if (t.owner !== p.token || !t.castle) fail('Puoi reclutare solo in un tuo territorio con castello.');
     if (this.enemyPawnsAt(hex, p.token).length) fail('Il castello è assediato.');
@@ -351,6 +381,7 @@ class Game {
   }
 
   do_castle(p, { hex }) {
+    this.needLand(hex);
     const t = this.terr[hex];
     if (t.owner !== p.token) fail('Il territorio deve essere tuo.');
     if (t.castle) fail('C\'è già un castello.');
@@ -460,7 +491,7 @@ class Game {
     base.market = this.market;
     if (meP && this.current() === meP) {
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
-      base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));
+      base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null && HEX[i].land && !HEX[i].capital ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));
       base.cardCosts = this.market.map(id => this.cardCost(meP, id));
     }
     return base;

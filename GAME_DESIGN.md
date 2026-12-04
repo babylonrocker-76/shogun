@@ -8,11 +8,13 @@ Diventare **Shōgun**: all'inizio del tuo turno devi controllare **Kyōto** e av
 Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 
 ## Mappa
-- Il Giappone (Kyūshū, Shikoku, Honshū, Ezo) è coperto da circa 200 esagoni semitrasparenti; ogni esagono è un territorio.
-- Ogni territorio ha un nome di provincia storica, una regione, un terreno (pianura 田, costa 浜, colline 丘, foresta 森, montagna 山) e un valore in koku (1–3).
+- Mappa realistica del Giappone generata da dati reali di rilievo e fondali marini (montagne, pianure, fosse oceaniche).
+- **Tutta la mappa è coperta da esagoni** (circa 1.700): ~235 di terra giapponese (i territori), ~1.300 di mare, e il continente (Corea, Siberia) fuori dal gioco.
+- Ogni territorio ha il nome di una provincia storica, una regione, un terreno ricavato dalla quota reale (pianura, costa, colline, foresta, montagna) e un valore in koku (1–3).
 - Kyōto (京) è la capitale: guarnigione 6, castello, valore 4. Non si può sottomettere, solo conquistare.
-- Gli stretti (Kanmon, Tsugaru…) sono collegamenti via mare tratteggiati.
-- Nebbia di guerra: vedi solo i territori che hai esplorato.
+- **Mare**: tutti possono attraversarlo (1 movimento per esagono) ma solo gli Shiranami possono fermarsi in mare, muovendo a metà costo e attaccando le coste dalle navi. Le battaglie navali sono un'idea per il futuro.
+- Nebbia di guerra: le terre inesplorate sono coperte da nuvole dorate; mare e continente sono sempre visibili.
+- Zoomando compaiono i nomi delle province.
 
 ## Risorse
 - **Koku** (riso/denaro): a ogni turno +1 per territorio, +1 per castello, −1 per territorio devastato.
@@ -41,7 +43,7 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 |---|---|---|---|---|
 | Kurogane | 鉄 | Shinano | +1 difesa; equipaggiamenti −2 koku | Tetsuo il Forgiatore: 4 slot equipaggiamento |
 | Hayabusa | 隼 | Musashi | movimento 3; razzie +2 koku | Akane, Freccia del Vento: movimento 4, immune alle imboscate |
-| Shiranami | 波 | Aki | navigazione fra coste entro 5 esagoni; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
+| Shiranami | 波 | Aki | in mare muovono a metà costo, si fermano e attaccano dal mare; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
 | Kitsune-in | 狐 | Kaga | sottomettere costa metà, +1 prestigio extra | Abate Genshin: +3 forza, immune ai ninja |
 | Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: carte −1 koku, mano 7 |
 | Onikuma | 熊 | Rikuchū | reclutamento 3 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
