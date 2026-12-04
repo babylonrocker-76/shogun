@@ -92,7 +92,7 @@
         Ogni 6 territori guadagni anche +1 prestigio a turno.` },
     { k: '戦', title: 'Conquista e razzia', target: '#selBox',
       text: `Con l'eroe accanto a un territorio puoi:<br>
-        <b>戦 Conquista</b>: la tua forza (attacco 攻 delle carte truppa, eroe, armi e un dado) sfida la guarnigione e le armate che lo difendono, al meglio di 3 assalti. Ogni carta forte ▲ contro un tipo di truppa nemico dà +1, ogni carta debole ▼ toglie 1. Un castello dà +3 e +50% ai difensori, colline e foreste +1, montagne +2. Vincere dà almeno 2 prestigio. Attento all'eroe: se resta senza truppe e senza un tuo territorio vicino dove fuggire, può essere catturato (si libera con un riscatto in koku) o ucciso.<br>
+        <b>戦 Conquista</b>: la tua forza (attacco 攻 delle carte truppa, eroe, armi e un dado) sfida la guarnigione e le armate che lo difendono, al meglio di 3 assalti (di 5 se c'è un castello). Ogni carta forte ▲ contro un tipo di truppa nemico dà +1, ogni carta debole ▼ toglie 1. Un castello dà +3 e +50% ai difensori, colline e foreste +1, montagne +2. Vincere dà almeno 2 prestigio. Attento all'eroe: se resta senza truppe e senza un tuo territorio vicino dove fuggire, può essere catturato (si libera con un riscatto in koku) o ucciso.<br>
         <b>焼 Razzia</b>: koku subito, ma −1 prestigio e il territorio resta devastato.<br><br>
         Clicca un esagono: il pannello a destra mostra quali azioni sono possibili.` },
     { k: '城', title: 'Armate e castelli', target: '#selBox',

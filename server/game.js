@@ -516,9 +516,11 @@ class Game {
     this.spendAP(p);
     const { aLines, dLines, att, def, defenders, defOwner, defUnits } = this.battleCalc(p, pawn, hex);
     p.flags.ambush = 0;
-    // scontro al meglio di 3 assalti: ogni assalto forza + d6 contro forza + d6, il pareggio va al difensore
+    // scontro al meglio di 3 assalti (5 contro un castello): ogni assalto forza + d6 contro forza + d6, il pareggio va al difensore
+    // con un castello l'assedio è al meglio di 5 assalti
+    const need = t.castle ? 3 : 2, bestOf = need * 2 - 1;
     const rounds = []; let aw = 0, dw = 0;
-    while (aw < 2 && dw < 2) {
+    while (aw < need && dw < need) {
       const ra = d6(), rd = d6(), A = att + ra, D = def + rd, w = A > D ? 'att' : 'def';
       rounds.push({ a: ra, d: rd, A, D, w }); if (w === 'att') aw++; else dw++;
     }
@@ -527,12 +529,12 @@ class Game {
     const rep = { id: Date.now() + Math.random(), round: this.round, hex, hexName: HEX[hex].name, terrain: HEX[hex].terrain, capital: !!HEX[hex].capital,
       att: { idx: this.players.indexOf(p), unit: this.pawnName(p, pawn), hero: !!pawn.hero, troops: pawn.troops, army: pawn.hero ? [...p.army] : [], equip: pawn.hero ? [...p.equip] : [], lines: aLines, total: att, die: ra, sum: A },
       def: { kind: t.owner === 'ninja' ? 'ninja' : defOwner || defenders.length ? 'clan' : 'indip', idx: defOwner ? this.players.indexOf(defOwner) : defUnits[0]?.idx ?? null, name: defName, units: defUnits, lines: dLines, total: def, die: rd, sum: D },
-      tokens: [p.token, ...(defOwner ? [defOwner.token] : []), ...defenders.map(d => d.owner)], rounds, score: [aw, dw], loot: {}, notes: [] };
+      tokens: [p.token, ...(defOwner ? [defOwner.token] : []), ...defenders.map(d => d.owner)], rounds, bestOf, score: [aw, dw], loot: {}, notes: [] };
     let msg = `⚔ ${this.pawnName(p, pawn)} attacca ${HEX[hex].name} difesa da ${defName}: forza ${att} contro ${def}, assalti ${rounds.map(r => `${r.A}-${r.D}`).join(', ')} (${aw}-${dw}). `;
-    if (aw === 2) {
+    if (aw === need) {
       rep.win = true;
       rep.attLoss = 0;
-      if (dw === 1 && pawn.troops > 0) { pawn.troops--; rep.attLoss = 1; rep.notes.push('Vittoria sofferta (2-1): l\'attaccante perde 1 truppa.'); }
+      if (dw > 0 && pawn.troops > 0) { const l = Math.min(dw, pawn.troops); pawn.troops -= l; rep.attLoss = l; rep.notes.push(`Vittoria sofferta (${aw}-${dw}): l'attaccante perde ${l} ${l === 1 ? 'truppa' : 'truppe'}.`); }
       rep.defLoss = t.garrison + defenders.reduce((x, d) => x + d.troops, 0);
       for (const d of defenders) { if (!d.hero) rep.notes.push('L\'armata in difesa viene distrutta.'); this.routPawn(d, hex, p, rep); }
       const wasNinja = t.owner === 'ninja', wasKyoto = HEX[hex].capital;
@@ -548,8 +550,8 @@ class Game {
       if (wasKyoto) msg += ' 🏯 La capitale imperiale è nelle sue mani!';
     } else {
       rep.win = false;
-      // sconfitta 0-2: 2 truppe perse, 1-2: 1 truppa (+1 se la difesa era molto più forte); il difensore perde 1 truppa per ogni assalto perso
-      const loss = Math.min(pawn.troops, (aw === 0 ? 2 : 1) + (def - att >= 5 ? 1 : 0));
+      // sconfitta: perde 1 truppa per ogni assalto che mancava alla vittoria (0-2 → 2, 1-2 → 1; 0-3 → 3 …) (+1 se la difesa era molto più forte); il difensore perde 1 truppa per ogni assalto perso
+      const loss = Math.min(pawn.troops, (need - aw) + (def - att >= 5 ? 1 : 0));
       pawn.troops -= loss; rep.attLoss = loss; rep.defLoss = 0;
       for (let k = 0; k < aw; k++) { if (t.garrison > 0) { this.garrisonLose(hex, 1); rep.defLoss++; } else if (defenders[0] && defenders[0].troops > 0) { defenders[0].troops--; rep.defLoss++; } }
       msg += `Sconfitta: perde ${loss} ${loss === 1 ? 'truppa' : 'truppe'}.`;

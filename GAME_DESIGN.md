@@ -66,7 +66,7 @@ Nella caserma ogni tipo costa uguale sia come 2 truppe di guarnigione (solo mili
 | Esplora | esagono adiacente alla pedina | rivela; evento: tesoro, koku, carta, imboscata ninja; +1 prestigio al primo esploratore |
 | Razzia | adiacente, non tuo, non difeso da armate | koku = valore×2; −1 prestigio; territorio devastato per 2 round |
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
-| Conquista | adiacente alla pedina | al meglio di 3 assalti: attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
+| Conquista | adiacente alla pedina | al meglio di 3 assalti (5 se c'è un castello): attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
 | Recluta | tuo territorio con castello, 3 koku e 1 ferro | +2 truppe (o nuova armata, max 4 pedine) |
 | Castello | tuo territorio, 10 koku + 8 pietra + 6 legname + 3 oro | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
 | Addestra guarnigione | tuo castello non assediato | +2 truppe di guarnigione del tipo scelto (costi in «Costi di produzione»); massimo 10 truppe |
@@ -109,7 +109,8 @@ Accetta gli scambi solo se ci guadagna.
 | Monaci guerrieri sōhei | 2 | 3 | 3 | Wu jen, Ninja, Shinobi | Rōnin |
 
 - **Al meglio di 3 assalti**: in ogni assalto ciascuna parte tira un d6 e lo somma alla propria forza; vince l'assalto chi ha il totale più alto (il pareggio va al difensore). Vince la battaglia chi si aggiudica 2 assalti.
-- **Esiti**: attaccante vince 2-0 = nessuna perdita; 2-1 = perde 1 truppa. Attaccante perde 0-2 = 2 truppe, 1-2 = 1 truppa (+1 se la difesa supera l'attacco di 5 o più); il difensore perde 1 truppa per ogni assalto perso.
+- **Assedio (castello)**: contro un territorio con castello la battaglia è **al meglio di 5 assedi**: vince chi se ne aggiudica 3.
+- **Esiti**: se l'attaccante vince perde 1 truppa per ogni assalto perso (2-0 o 3-0 = nessuna perdita; 2-1 = 1; 3-2 = 2). Se perde, perde 1 truppa per ogni assalto che gli mancava per vincere (0-2 = 2, 1-2 = 1; col castello 0-3 = 3, 1-3 = 2, 2-3 = 1), +1 se la difesa supera l'attacco di 5 o più. Il difensore perde 1 truppa per ogni assalto perso.
 - **Vantaggi e svantaggi**: ogni carta forte ▲ contro almeno un tipo schierato dal nemico (carte dell'eroe avversario o tipo della guarnigione) dà **+1** alla sua parte; ogni carta debole ▼ contro un tipo nemico toglie **−1** alla sua parte. Vale per entrambe le parti.
 - **Castello**: +3 di mura e +50% (arrotondato per eccesso) alla forza di guarnigione e truppe in difesa. La cavalleria non ha vantaggi contro un castello e non rende deboli i difensori del castello.
 - **Terreno**: colline e foreste +1 alla difesa, montagne +2.

@@ -100,7 +100,7 @@
       <div class="bt-arena">${side(b, 'att')}
         <div class="bt-mid"><div class="bt-seal ${cls}" data-kj="${kj}">対</div><div class="bt-scoreboard"><b class="sa">0</b><span>–</span><b class="sd">0</b></div><div class="bt-verdict ${cls}">${title}</div></div>
         ${side(b, 'def')}</div>
-      <div class="bt-rounds">${[0, 1, 2].map(k => { const r = (b.rounds || [])[k]; return r ? `<div class="bt-round" data-k="${k}" data-w="${r.w}"><span class="rn">${k + 1}° assalto</span><span class="ra"><span class="die" data-final="${r.a}">🎲</span><b>${r.A}</b></span><span class="vs">vs</span><span class="rd"><b>${r.D}</b><span class="die" data-final="${r.d}">🎲</span></span></div>` : `<div class="bt-round skip"><span class="rn">${k + 1}° assalto</span><span class="na">non necessario</span></div>`; }).join('')}</div>
+      <div class="bt-rounds" style="--n:${b.bestOf || 3}">${(b.bestOf === 5 ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => { const r = (b.rounds || [])[k]; return r ? `<div class="bt-round" data-k="${k}" data-w="${r.w}"><span class="rn">${k + 1}° ${b.bestOf === 5 ? 'assedio' : 'assalto'}</span><span class="ra"><span class="die" data-final="${r.a}">🎲</span><b>${r.A}</b></span><span class="vs">vs</span><span class="rd"><b>${r.D}</b><span class="die" data-final="${r.d}">🎲</span></span></div>` : `<div class="bt-round skip"><span class="rn">${k + 1}° ${b.bestOf === 5 ? 'assedio' : 'assalto'}</span><span class="na">—</span></div>`; }).join('')}</div>
       <div class="bt-bottom"><div class="bt-spoils">${spoils(b)}${notes ? `<div class="bt-note">${notes}</div>` : ''}</div>
         ${queue.length ? `<small>+${queue.length}</small>` : ''}<button class="primary" id="btOk">${queue.length ? 'Avanti' : 'Continua'}</button></div>
     </div>`;
