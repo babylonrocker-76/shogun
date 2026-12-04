@@ -588,3 +588,25 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .pitch b { display: inline-block; margin-top: 8px; font-style: normal; color: var(--gold); font-weight: 700; letter-spacing: .02em; }
 .pitch { font-size: clamp(18px, 1.5vw, 22px); letter-spacing: .02em; }
 .pitch b { font-size: 1.15em; margin-top: 6px; letter-spacing: .06em; }
+
+/* ---------- v6: mano e azioni nella barra laterale, pannello alto solo esercito e speciali ---------- */
+#cardBar { justify-content: center; }
+#cardBar .minis { min-height: 112px; }
+#cardBar .minis .card, #cardBar .slot.mini { --w: 66px; }
+#cardBar .slot.mini { width: 66px; height: calc(66px * 1.62); font-size: 22px; }
+#cardBar .minis .card .art .kj { font-size: 32px; }
+#cardBar .minis .card .art svg:not(.unit-art) { width: 54px; height: 54px; }
+#cardBar .minis .card .badge { width: 20px; height: 20px; font-size: 11px; }
+#cardBar .cb-group { padding: 0 18px; }
+#cardBar .cb-label { font-size: 13px; }
+#zoomCtl, body.tray-closed #zoomCtl { bottom: 14px; }
+#tabs b.over { background: #ff5a3c; animation: blink 1.2s infinite; }
+#tabs b { background: #ffffff1f; color: var(--txt); }
+.hand-head { display: flex; align-items: center; gap: 8px; font-family: var(--brush); color: var(--gold); font-size: 14px; letter-spacing: 1px; margin: 2px 0 8px; }
+.hand-head .tk { font-size: 18px; }
+.hand-head small { font-family: 'Shippori Mincho', serif; color: var(--dim); font-size: 11px; letter-spacing: 0; }
+.hand-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.side-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-bottom: 14px; justify-items: center; padding-top: 6px; }
+.side-cards .card { --w: 104px; }
+.side-cards .none { grid-column: 1 / -1; color: var(--dim); font-style: italic; font-size: 13px; padding: 8px 0 4px; }
+#pane-hand .side-cards .none { padding: 4px 0 2px; text-align: left; }

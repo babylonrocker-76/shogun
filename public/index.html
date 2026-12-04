@@ -85,10 +85,8 @@
   </header>
 
   <section id="cardBar">
-    <div class="cb-group cb-hand"><div class="cb-label">手 Mano <b id="handCount"></b> <span id="handLimit"></span></div><div id="hand" class="minis"></div></div>
     <div class="cb-group"><div class="cb-label">兵 Esercito dell'eroe <span id="armyCount"></span></div><div id="army" class="minis"></div></div>
     <div class="cb-group"><div class="cb-label">装 Speciali <span id="equipCount"></span></div><div id="equip" class="minis"></div></div>
-    <div class="cb-group cb-actions"><div class="cb-label">策 Azioni</div><div id="actions" class="minis"></div></div>
     <button id="trayToggle" title="Riduci / espandi il pannello carte">▴</button>
   </section>
   <div id="cardMenu" class="hidden"></div>
@@ -99,10 +97,18 @@
     <div id="offersBox"></div>
     <div id="selBox"></div>
     <nav id="tabs">
-      <button data-tab="market" class="active"><span class="tk">市</span>Mercato</button>
+      <button data-tab="hand" class="active"><span class="tk">手</span>Mano <b id="handCount"></b></button>
+      <button data-tab="market"><span class="tk">市</span>Mercato</button>
       <button data-tab="log"><span class="tk">記</span>Cronache <b id="logDot"></b></button>
     </nav>
-    <div id="pane-market" class="pane">
+    <div id="pane-hand" class="pane">
+      <div class="hand-head"><span class="tk">兵</span>Truppe e armi</div>
+      <div id="hand" class="side-cards"></div>
+      <div class="hand-head"><span class="tk">策</span>Azioni <small>tattiche e tesori da giocare</small></div>
+      <div id="actions" class="side-cards"></div>
+      <div class="pane-hint">Clicca una carta per arruolarla, equipaggiarla, giocarla o scartarla.</div>
+    </div>
+    <div id="pane-market" class="pane hidden">
       <div class="pane-hint">Le carte acquistate vanno in mano e non consumano azioni.</div>
       <div id="market" class="cards"></div>
     </div>

@@ -261,7 +261,7 @@ function onPawnClick(pw) {
 // ---------- pannelli ----------
 const TERRAIN = { pianura: ['田', '#7a8f3c'], costa: ['浜', '#3f80ab'], colline: ['丘', '#8f7a3c'], foresta: ['森', '#2f5d2a'], montagna: ['山', '#6b5a4a'],
   'acque basse': ['波', '#3f80ab'], 'mare aperto': ['海', '#1b4d7c'], continente: ['外', '#444'] };
-let tab = 'market', lastLogLen = 0;
+let tab = 'hand', lastLogLen = 0;
 $('#trayToggle').onclick = () => { document.body.classList.toggle('tray-closed'); $('#trayToggle').textContent = document.body.classList.contains('tray-closed') ? '▾' : '▴'; };
 $('#rivalsToggle').onclick = () => { document.body.classList.toggle('rivals-closed'); };
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
@@ -405,8 +405,9 @@ function renderCards() {
   const limit = mf.hero.handLimit || 5;
   const hand = $('#hand'), acts = $('#actions'), army = $('#army'), eq = $('#equip');
   hand.innerHTML = ''; acts.innerHTML = ''; army.innerHTML = ''; eq.innerHTML = '';
-  $('#handCount').textContent = m.hand.length || '';
-  $('#handLimit').innerHTML = `<small class="${m.hand.length > limit ? 'over' : ''}">${m.hand.length}/${limit}${m.hand.length > limit ? ' · scartane!' : ''}</small>`;
+  $('#handCount').textContent = `${m.hand.length}/${limit}`;
+  $('#handCount').classList.toggle('over', m.hand.length > limit);
+  $('#handCount').title = m.hand.length > limit ? `Troppe carte: scartane fino a ${limit} prima di finire il turno` : `Carte in mano (massimo ${limit} a fine turno)`;
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
     const d = cardEl(id); d.dataset.cid = id;
@@ -419,7 +420,7 @@ function renderCards() {
     (isAction(c) ? acts : hand).appendChild(d);
   });
   if (!hand.children.length) hand.appendChild(html('<div class="none">Nessuna truppa o arma in mano</div>'));
-  if (!acts.children.length) acts.appendChild(html('<div class="none">—</div>'));
+  if (!acts.children.length) acts.appendChild(html('<div class="none">Nessuna carta azione</div>'));
   const armyN = 8;
   for (let i = 0; i < armyN; i++) {
     const id = (m.army || [])[i];
@@ -459,7 +460,8 @@ function openMenu(anchor, c, opts) {
     menu.appendChild(b);
   }
   const r = anchor.getBoundingClientRect();
-  menu.style.left = Math.min(innerWidth - SIDE - 230, r.left) + 'px'; menu.style.top = (r.bottom + 8) + 'px';
+  if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - 232) + 'px'; menu.style.top = Math.min(innerHeight - 200, r.top) + 'px'; }
+  else { menu.style.left = Math.min(innerWidth - SIDE - 230, r.left) + 'px'; menu.style.top = (r.bottom + 8) + 'px'; }
   menu.classList.remove('hidden');
 }
 function closeMenu() { $('#cardMenu').classList.add('hidden'); }

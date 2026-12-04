@@ -18,22 +18,21 @@
     { k: '石', title: 'Il tuo clan', target: ['#meCard', '#topbar'],
       text: `Qui vedi i <b>koku</b> (riso e denaro), il <b>prestigio</b> verso lo Shōgunato e le <b>lanterne</b>: ogni turno hai <b>3 azioni</b>.<br><br>
         Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione. Giocare carte e comprare al mercato no.` },
-    { k: '札', title: 'Il pannello delle carte', target: '#cardBar', onEnter: () => document.body.classList.remove('tray-closed'),
-      text: `In alto trovi le tue carte:<br>
-        <b>手 Mano</b>: truppe e armi pronte all'uso.<br>
-        <b>兵 Esercito</b>: fino a 8 truppe al seguito dell'eroe.<br>
-        <b>装 Speciali</b>: 5 slot per armi, armature e tesori da indossare.<br>
-        <b>策 Azioni</b>: tattiche e tesori da giocare una volta.<br><br>
+    { k: '札', title: 'Le tue carte', target: ['#cardBar', '#pane-hand'], onEnter: () => { document.body.classList.remove('tray-closed'); setTab('hand'); },
+      text: `In alto c'è ciò che l'eroe porta con sé:<br>
+        <b>兵 Esercito</b>: fino a 8 truppe al suo seguito.<br>
+        <b>装 Speciali</b>: 5 slot per armi, armature e tesori da indossare.<br><br>
+        A destra, nella scheda <b>手 Mano</b>, ci sono le carte in mano: truppe e armi da schierare e, sotto, le <b>策 Azioni</b> da giocare una volta.<br><br>
         All'inizio di ogni turno peschi una carta. Passa il mouse su una carta per ingrandirla.` },
     { k: '兵', title: 'Arruola una truppa', task: true,
       target: () => handCards(c => c.type === 'truppa'),
-      onEnter: b => { b.army = me().army.length; },
+      onEnter: b => { b.army = me().army.length; setTab('hand'); },
       done: b => me().army.length > b.army,
-      text: `Clicca la carta truppa <b>Fanteria leggera</b> nella mano e scegli <b>«Arruola nell'esercito»</b>.<br><br>
+      text: `Clicca la carta truppa <b>Fanteria leggera</b> nella scheda Mano, a destra, e scegli <b>«Arruola nell'esercito»</b>.<br><br>
         Le sue truppe si aggiungono all'eroe. Se l'eroe perde truppe in battaglia, le carte più deboli dell'esercito cadono.` },
     { k: '装', title: 'Equipaggia l\'eroe', task: true,
       target: () => handCards(c => c.type === 'equip' || c.equip),
-      onEnter: b => { b.eq = me().equip.length; },
+      onEnter: b => { b.eq = me().equip.length; setTab('hand'); },
       done: b => me().equip.length > b.eq,
       text: `Ora clicca la <b>katana 刀</b> e scegli <b>«Equipaggia all'eroe»</b>: occupa uno slot speciale e rende l'eroe più forte in battaglia.<br><br>
         Puoi sempre toglierla e rimetterla in mano.` },
@@ -77,10 +76,10 @@
     { k: '市', title: 'Il mercato', task: true, target: '#pane-market',
       onEnter: b => { setTab('market'); b.h = me().hand.length; b.k = me().koku; },
       done: b => me().koku < b.k && me().hand.length >= b.h,
-      text: `Nel <b>mercato</b> a destra puoi comprare carte con i koku. Non costa azioni e la carta va in mano.<br><br>
+      text: `Nella scheda <b>市 Mercato</b> a destra puoi comprare carte con i koku. Non costa azioni e la carta va in mano.<br><br>
         Prova ad acquistarne una. I tesori più rari non si comprano: si trovano esplorando, conquistando i ninja o scambiando.` },
     { k: '策', title: 'Le carte azione', task: true, target: () => handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)),
-      onEnter: b => { b.n = handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length; },
+      onEnter: b => { setTab('hand'); b.n = handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length; },
       done: b => handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length < b.n,
       text: `Tattiche e tesori da usare stanno nella zona <b>策 Azioni</b>. Il <b>Tributo di riso 米</b> ti dà subito 4 koku.<br><br>
         Cliccalo e scegli <b>«Gioca»</b>. Ricorda: a fine turno puoi tenere al massimo 5 carte in mano.` },
