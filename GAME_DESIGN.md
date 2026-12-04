@@ -38,6 +38,11 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Recluta | tuo territorio con castello, 3 koku | +2 truppe (o nuova armata, max 4 pedine) |
 | Castello | tuo territorio, 6 koku | +2 difesa, punto di reclutamento, +1 prestigio |
 
+## Clan guidati dall'IA
+All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
+L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e dal 6° round marcia su Kyōto quando è abbastanza forte. Può vincere e diventare Shōgun.
+Accetta gli scambi solo se ci guadagna. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.
+
 ## Le 6 fazioni
 | Clan | Mon | Base | Abilità | Eroe |
 |---|---|---|---|---|

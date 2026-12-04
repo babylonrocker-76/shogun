@@ -49,6 +49,7 @@ io.on('connection', socket => {
   }));
   socket.on('create', wrap(({ name }) => {
     const g = new Game(newCode());
+    g.onChange = () => broadcast(g);
     games.set(g.code, g);
     g.addPlayer(socket.data.token, name);
     socket.data.code = g.code; socket.join(g.code);

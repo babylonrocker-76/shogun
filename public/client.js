@@ -179,6 +179,14 @@ function renderMap() {
     E.castle.textContent = !t.fog && t.c ? '🏯' : '';
     E.name.style.display = t.fog ? 'none' : '';
   });
+  // alone colorato dei domini di ogni clan
+  const halo = $('#haloLayer'); halo.innerHTML = '';
+  const byOwner = {};
+  for (const [h, o] of S.domains || []) (byOwner[o] ||= []).push(h);
+  for (const [o, list] of Object.entries(byOwner)) {
+    const g = el('g', { opacity: 0.4, fill: colorOf(+o) }, halo);
+    for (const h of list) el('polygon', { points: hexPoints(MAP.hexes[h].x, MAP.hexes[h].y, MAP.R * 1.25) }, g);
+  }
   // pedine
   const pl = $('#pawnLayer'); pl.innerHTML = '';
   const byHex = {};
@@ -243,7 +251,7 @@ function renderGame() {
 
   // rivali
   $('#playersBox').innerHTML = S.players.filter(p => !p.me || S.players.length === 1).map(p => { const f = FACTIONS[p.faction]; const i = S.players.indexOf(p); return `<div class="pl ${i === S.turn ? 'turn' : ''} ${p.connected ? '' : 'off'}" style="--clan:${f.color}">
-    ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
+    ${monEl(f)}<div class="who"><b>${esc(p.name)}</b>${p.me ? ' (tu)' : ''}${p.ai ? ' <span class="aiTag" title="Clan guidato dall\'IA">IA</span>' : ''}${i === S.turn ? ' <span class="turnTag">◆ AL COMANDO</span>' : ''}<br><small>${p.ai ? f.hero.name : f.name}${p.connected ? '' : ' · disconnesso'}</small></div>
     ${!p.me && S.phase === 'playing' ? `<button class="tradeBtn" data-p="${i}" title="Proponi uno scambio">交</button>` : ''}<div class="stats"><span title="Prestigio">⭐${p.prestige}</span><span title="Koku">石${p.koku}</span><span title="Territori">🗾${p.territories}</span><span title="Carte in mano">🎴${p.handCount}</span></div></div>`; }).join('');
   $('#playersBox').style.display = S.players.length > 1 ? '' : 'none';
   for (const b of document.querySelectorAll('.tradeBtn')) b.onclick = () => openTrade(+b.dataset.p);

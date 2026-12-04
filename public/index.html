@@ -25,7 +25,7 @@
 <section id="lobby" class="screen hidden">
   <div class="scroll wide">
     <h2>Stanza <span id="lobbyCode" class="code"></span></h2>
-    <p class="sub">Condividi il codice con gli altri giocatori. Ognuno sceglie un clan; chi ha creato la stanza avvia la partita.</p>
+    <p class="sub">Condividi il codice con gli altri giocatori. Ognuno sceglie un clan; chi ha creato la stanza avvia la partita. I clan non scelti entreranno in guerra guidati dall'IA.</p>
     <div id="lobbyPlayers"></div>
     <div id="factionGrid"></div>
     <div class="row"><button id="btnLeave">Esci</button><button id="btnStart" class="primary">Inizia la partita</button></div>
@@ -44,12 +44,14 @@
           <path d="M92 58 q7 -9 16 -3 q8 -6 15 2 q-4 6 -13 5 q-10 4 -18 -4z"/>
         </g>
       </pattern>
+      <filter id="halo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="8"/></filter>
       <radialGradient id="gold"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
     </defs>
     <rect x="-5000" y="-5000" width="12000" height="12000" fill="#0b2342"/>
     <g id="viewport">
       <g id="landLayer"></g>
       <g id="hexLayer"></g>
+      <g id="haloLayer" filter="url(#halo)" pointer-events="none"></g>
       <g id="labelLayer"></g>
       <g id="pawnLayer"></g>
     </g>

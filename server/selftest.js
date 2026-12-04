@@ -1,3 +1,4 @@
+// Avviare il server con AI_DELAY=5 per non attendere le mosse dell'IA.
 // Test end-to-end: 4 client socket.io creano/entrano in una stanza e giocano turni casuali.
 const { io } = require('socket.io-client');
 const URL = process.env.URL || 'http://localhost:3000';
@@ -23,10 +24,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   clients[0].s.emit('start'); await wait(300);
   if (clients[0].state.phase !== 'playing') throw new Error('partita non avviata: ' + clients[0].toasts);
   console.log('Partita avviata, stanza', code, 'esagoni', clients[0].map.hexes.length);
-  let actions = 0, errors = 0;
+  let actions = 0, errors = 0, aiWaits = 0;
   for (let turn = 0; turn < 60 && clients[0].state.phase === 'playing'; turn++) {
     const st = clients[0].state;
     const c = clients.find(x => x.state.players[st.turn].me);
+    if (!c) { await wait(60); turn--; if (++aiWaits > 3000) throw new Error('IA bloccata'); continue; } // turno di un clan IA
     for (let k = 0; k < 6; k++) {
       const S = c.state, my = S.players.findIndex(p => p.me);
       const pawns = S.pawns.filter(p => p.o === my);
@@ -61,8 +63,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const off = c1.state.offers.find(o => o.from === me0);
     if (!off) throw new Error('offerta non ricevuta: ' + clients[0].toasts.slice(-1));
     c1.s.emit('trade', { type: 'respond', id: off.id, accept: true }); await wait(80);
-    const last = clients[0].state.log.slice(-1)[0].msg;
-    if (!last.includes('Scambio concluso')) throw new Error('scambio fallito: ' + last + ' ' + c1.toasts.slice(-1));
+    const last = (clients[0].state.log.slice().reverse().find(l => l.msg.includes('Scambio concluso') || l.msg.includes('rifiuta lo scambio')) || { msg: 'nessuno' }).msg;
+    if (!last.includes('Scambio concluso')) throw new Error('scambio fallito: ' + last + ' | ' + clients[0].toasts.slice(-2) + ' | ' + c1.toasts.slice(-2) + ' | fase ' + clients[0].state.phase);
     console.log('Scambio OK:', last);
   }
   const fin = clients[0].state;

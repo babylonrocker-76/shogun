@@ -1,6 +1,7 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
 const { FACTIONS, CARDS, randomTreasure } = require('./data');
+const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
 const HEX = MAP.hexes;
@@ -41,7 +42,7 @@ function bfs(start, maxD, canPass) {
   return dist;
 }
 
-class GameError extends Error {}
+class GameError extends Error { constructor(m) { super(m); this.name = 'GameError'; } }
 const fail = m => { throw new GameError(m); };
 
 class Game {
@@ -86,6 +87,10 @@ class Game {
     if (token !== this.hostToken) fail('Solo chi ha creato la stanza può iniziare.');
     if (this.phase !== 'lobby') fail('Partita già iniziata.');
     if (this.players.some(p => !p.faction)) fail('Tutti devono scegliere una fazione.');
+    // i clan non scelti entrano in gioco guidati dall'IA
+    for (const f of Object.keys(FACTIONS)) if (!this.players.some(p => p.faction === f)) {
+      this.players.push({ token: 'ai-' + f, ai: true, name: FACTIONS[f].name, faction: f, connected: true, koku: 0, prestige: 0, hand: [], equip: [], explored: new Set(), ap: 0, flags: {} });
+    }
     this.setupBoard();
     this.phase = 'playing';
     shuffle(this.players);
@@ -181,8 +186,22 @@ class Game {
     this.addLog(`— Turno di ${p.name} (round ${this.round}): +${Math.max(0, income)} koku${glory ? `, +${glory} prestigio` : ''}, pesca ${n} carta/e.`);
     if (this.terr[MAP.kyoto].owner === p.token && p.prestige >= SHOGUN_PRESTIGE) {
       this.phase = 'ended'; this.winner = p.token;
-      this.addLog(`🏯 L'Imperatore nomina ${p.name} (${FACTIONS[p.faction].name}) SHOGUN del Giappone!`);
+      this.addLog(`🏯 L'Imperatore nomina ${p.ai ? p.name : `${p.name} (${FACTIONS[p.faction].name})`} SHOGUN del Giappone!`);
     }
+    if (p.ai && this.phase === 'playing') this.scheduleAI(p);
+  }
+  // L'IA gioca una mossa alla volta, con una breve pausa per renderla visibile ai giocatori
+  scheduleAI(p) {
+    const delay = +process.env.AI_DELAY || 650;
+    const tick = () => {
+      if (this.phase !== 'playing' || this.current() !== p) return;
+      let more = false;
+      try { more = aiStep(this, p, HEX, MAP); }
+      catch (e) { console.error('Errore IA', e); try { p.hand.length = Math.min(p.hand.length, 5); this.endTurn(p); } catch (_) {} }
+      this.onChange?.();
+      if (more) setTimeout(tick, delay);
+    };
+    setTimeout(tick, delay);
   }
   endTurn(p) {
     if (p.hand.length > this.handLimit(p)) fail(`Hai troppe carte: scartane fino a ${this.handLimit(p)}.`);
@@ -494,6 +513,11 @@ class Game {
       this.offers = this.offers.filter(o => o.from !== p.token);
       this.offers.push({ id: Date.now() + Math.random(), from: p.token, to: to.token, give, giveKoku, askKoku, ask });
       this.addLog(`🤝 ${p.name} propone uno scambio a ${to.name}.`);
+      if (to.ai) {
+        const o = this.offers[this.offers.length - 1];
+        const ok = aiAcceptsTrade(o) && (!o.ask || to.hand.includes(o.ask)) && to.koku >= o.askKoku;
+        this.trade(to.token, { type: 'respond', id: o.id, accept: ok });
+      }
     } else if (a.type === 'cancel') {
       this.offers = this.offers.filter(o => o.from !== p.token);
     } else if (a.type === 'respond') {
@@ -523,7 +547,7 @@ class Game {
     const own = this.owned(p);
     return {
       token: p.token === me ? p.token : undefined, id: this.players.indexOf(p), name: p.name, faction: p.faction, connected: p.connected,
-      host: p.token === this.hostToken, me: p.token === me,
+      host: p.token === this.hostToken, me: p.token === me, ai: !!p.ai,
       koku: p.koku, prestige: p.prestige, ap: p.ap, territories: own.length, castles: own.filter(i => this.terr[i].castle).length,
       equip: p.equip, handCount: p.hand.length, hand: p.token === me ? p.hand : undefined, flags: p.token === me ? p.flags : undefined,
     };
@@ -542,6 +566,8 @@ class Game {
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved }));
     base.market = this.market;
+    // domini dei clan: informazione pubblica, usata per l'alone colorato sulla mappa
+    base.domains = this.terr.map((t, i) => (t.owner && t.owner !== 'ninja' ? [i, idx(t.owner)] : null)).filter(Boolean);
     base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));
     if (meP && this.current() === meP) {
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));

@@ -279,3 +279,9 @@ button, input, select { font-family: 'Shippori Mincho', Georgia, serif; }
 .mon, .terr-icon, .act .ai, .coin i, .glyph, #tabs .tk, .sec-title, .logo, .slot, .empty-sel .big, .tradeBtn, .of-title { font-family: var(--brush) !important; }
 .pawn text { font-family: var(--brush); }
 h1, h2, h3, .me-head h3, .terr-head h3, .pl .who b, #turnInfo, .tm-box h3, #btnEnd, .faction h3 { letter-spacing: -.03em; }
+.aiTag { font-size: 9px; letter-spacing: 1px; padding: 0 5px; border-radius: 3px; background: #ffffff1a; color: var(--dim); border: 1px solid var(--line); vertical-align: middle; }
+#playersBox { max-height: 34vh; overflow-y: auto; }
+.pl .stats { gap: 6px; font-size: 11px; white-space: nowrap; flex-wrap: nowrap; }
+.pl .stats span { white-space: nowrap; }
+.pl .who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 150px; }
+.pl { padding: 4px 8px; }

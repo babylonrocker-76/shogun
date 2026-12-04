@@ -1,0 +1,97 @@
+// Intelligenza artificiale dei clan non scelti dai giocatori.
+// Ogni chiamata a aiStep compie UNA mossa (così i giocatori la vedono avvenire); ritorna false quando il turno è finito.
+const { FACTIONS, CARDS } = require('./data');
+
+function aiStep(g, p, HEX, MAP) {
+  const tryAct = a => { try { g.act(p.token, a); return true; } catch (e) { if (e.name !== 'GameError') throw e; return false; } };
+  const myPawns = () => g.pawns.filter(x => x.owner === p.token);
+  const hero = myPawns().find(x => x.hero);
+  const dist = (a, b) => { const A = HEX[a], B = HEX[b]; return (Math.abs(A.q - B.q) + Math.abs(A.r - B.r) + Math.abs(A.q + A.r - B.q - B.r)) / 2; };
+  const strength = pw => g.attackPower(p, pw, pw.hex) + (p.flags.ambush || 0);
+
+  // 1) carte: arruola truppe sull'eroe, equipaggia, usa tattiche e tesori (senza azioni)
+  for (let i = 0; i < p.hand.length; i++) {
+    const c = CARDS[p.hand[i]];
+    if (c.type === 'truppa' && hero) { if (tryAct({ type: 'play', idx: i, pawnId: hero.id })) return true; }
+    else if ((c.type === 'equip' || c.equip) && p.equip.length < g.heroSlots(p)) { if (tryAct({ type: 'play', idx: i })) return true; }
+    else if (c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)) {
+      if (c.effect === 'freeSubmit' && !g.terr.some((t, h) => t.owner === null && HEX[h].land && p.explored.has(h))) continue;
+      if ((c.gAmbush && !c.gAp && !c.gKoku && !c.gPrestige && !c.gDraw) && p.ap < 1) continue;
+      if (tryAct({ type: 'play', idx: i, pawnId: hero?.id })) return true;
+    }
+  }
+  // acquisti al mercato se ricco
+  for (let i = 0; i < g.market.length; i++) {
+    const cost = g.cardCost(p, g.market[i]);
+    if (p.koku >= cost + 10 && p.hand.length < g.handLimit(p) - 1) { if (tryAct({ type: 'buy', idx: i })) return true; }
+  }
+  if (p.ap <= 0) return finish(g, p, tryAct);
+
+  // 2) per ogni pedina: conquista vantaggiosa, sottomissione, esplorazione
+  for (const pw of myPawns()) {
+    const adj = HEX[pw.hex].adj.filter(h => HEX[h].land);
+    // conquista se la forza attesa supera la difesa
+    let best = null;
+    for (const h of adj) {
+      const t = g.terr[h];
+      if (!p.explored.has(h) || t.owner === p.token) continue;
+      const enemies = g.enemyPawnsAt(h, p.token);
+      let def = t.garrison + (t.castle ? 2 : 0) + enemies.reduce((s, e) => s + e.troops + (e.hero ? 3 : 0), 0);
+      const margin = strength(pw) - def;
+      const value = (HEX[h].capital ? 10 : 0) + HEX[h].value + (t.owner && t.owner !== 'ninja' ? 2 : 0) + (t.owner === 'ninja' ? 3 : 0);
+      if (margin >= 3 && (!best || value > best.value)) best = { h, value };
+    }
+    if (best && tryAct({ type: 'conquer', pawnId: pw.id, hex: best.h })) return true;
+    // sottometti un vicino indipendente se ci sono koku
+    const subs = adj.filter(h => g.terr[h].owner === null && p.explored.has(h) && !HEX[h].capital).sort((a, b) => HEX[b].value - HEX[a].value);
+    for (const h of subs) if (p.koku >= g.submitCost(p, h) + 2 && tryAct({ type: 'submit', hex: h })) return true;
+    // esplora
+    const fog = adj.find(h => !p.explored.has(h));
+    if (fog != null && tryAct({ type: 'explore', pawnId: pw.id, hex: fog })) return true;
+  }
+  // 3) recluta o costruisci
+  const castles = g.owned(p).filter(h => g.terr[h].castle);
+  if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
+  if (p.koku >= 12) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
+  if (p.koku >= 7 && myPawns().length < 2 && castles.length && tryAct({ type: 'recruit', hex: castles[0] })) return true;
+
+  // 4) movimento: verso Kyōto se forte, altrimenti verso terre da prendere
+  for (const pw of myPawns().filter(x => !x.moved)) {
+    const reach = g.reachable(p, pw);
+    if (!reach.length) continue;
+    let target;
+    if (g.round >= 6 && (strength(pw) >= 12 || (p.prestige >= 20 && strength(pw) >= 9))) target = MAP.kyoto;
+    else {
+      let bd = Infinity;
+      for (const h of HEX) {
+        if (!h.land) continue;
+        const t = g.terr[h.id];
+        const interesting = !p.explored.has(h.id) || (t.owner === null && !h.capital) || (t.owner && t.owner !== p.token && t.owner !== 'ninja' && strength(pw) >= t.garrison + 4);
+        if (!interesting) continue;
+        const d = dist(pw.hex, h.id);
+        if (d < bd && d > 0) { bd = d; target = h.id; }
+      }
+    }
+    if (target == null) continue;
+    const here = dist(pw.hex, target);
+    const step = reach.reduce((b, h) => (dist(h, target) < dist(b, target) ? h : b), reach[0]);
+    if (dist(step, target) < here && tryAct({ type: 'move', pawnId: pw.id, hex: step })) return true;
+  }
+  return finish(g, p, tryAct);
+}
+
+function finish(g, p, tryAct) {
+  while (p.hand.length > g.handLimit(p)) tryAct({ type: 'discard', idx: 0 });
+  tryAct({ type: 'end' });
+  return false;
+}
+
+// Risposta automatica dell'IA a una proposta di scambio: accetta se ci guadagna.
+function aiAcceptsTrade(offer) {
+  const val = id => (CARDS[id].tier ? CARDS[id].tier * 4 : CARDS[id].cost || 2);
+  const gain = offer.give.reduce((s, id) => s + val(id), 0) + offer.giveKoku;
+  const loss = offer.askKoku + (offer.ask ? val(offer.ask) + 2 : 0);
+  return gain >= loss;
+}
+
+module.exports = { aiStep, aiAcceptsTrade };
