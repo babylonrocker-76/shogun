@@ -945,3 +945,26 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 @keyframes orderPing { from { r: 6; opacity: 1; } to { r: 30; opacity: 0; } }
 #cardMenu button small { color: var(--dim); margin-left: auto; font-size: 11px; }
 .bk-done { color: #9fdc7c; }
+
+/* ===== v15 · azioni al passaggio del mouse ===== */
+#hover { max-width: 280px; }
+#hover .hv-pawn { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: #e9dcc0; }
+#hover .hv-pawn i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; color: #fff; border: 1px solid #000; }
+#hover .hv-acts { margin-top: 5px; padding-top: 4px; border-top: 1px solid #c9a13b55; display: flex; flex-direction: column; gap: 2px; }
+#hover .hv-act { display: flex; align-items: center; gap: 6px; color: #e9dcc0; }
+#hover .hv-act b { font-family: var(--jp); color: var(--gold); font-weight: normal; width: 14px; }
+#hover .hv-act.prim { color: #ffd76a; font-weight: 600; }
+#hover .hv-act.atk.prim { color: #ff8a7a; }
+#hover .hv-act span { margin-left: auto; font-family: var(--brush); font-size: 10px; background: #c9a13b; color: #111; border-radius: 3px; padding: 0 3px; font-weight: normal; }
+#hoverPrev { margin: 8px 12px 0; padding: 7px 9px; border: 1px dashed #c9a13b88; border-radius: 8px; background: #0006; font-size: 12px; }
+#hoverPrev .hp-title { font-family: var(--brush); color: var(--gold); font-size: 14px; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+#hoverPrev .hp-title span { font-size: 10px; background: #c9a13b; color: #111; border-radius: 3px; padding: 0 3px; }
+#hoverPrev .hp-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+#hoverPrev .hp-act { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #5c4a30; border-radius: 12px; padding: 1px 8px 1px 5px; background: #1d1714; }
+#hoverPrev .hp-act b { font-family: var(--jp); color: var(--gold); font-weight: normal; }
+#hoverPrev .hp-act small { color: var(--dim); font-size: 10px; }
+#hoverPrev .hp-act.prim { border-color: var(--gold); box-shadow: 0 0 8px #c9a13b55; }
+#hoverPrev .hp-none, #hoverPrev .hp-far { color: var(--dim); font-size: 11px; }
+#hoverPrev .hp-far { margin-top: 4px; }
+#hoverPrev.stale { opacity: .45; }
+.hex.stop { stroke: #ffd76a !important; stroke-width: 4; stroke-dasharray: none; fill: #ffd76a !important; fill-opacity: .25 !important; }

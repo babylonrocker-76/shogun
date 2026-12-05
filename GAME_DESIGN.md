@@ -74,6 +74,12 @@ Nella caserma il costo indicato è quello della carta truppa in mano; 1 truppa d
 | Addestra guarnigione (senza azioni) | tuo castello non assediato; 1 produzione per castello a turno | +1 truppa di guarnigione del tipo scelto (metà del costo della carta); massimo 10 truppe |
 | Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano (costi in «Costi di produzione»): milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
 
+## Comandi sulla mappa
+- **Clic sinistro**: seleziona l'eroe o un'armata, un territorio, un castello o una pedina rivale. Esc deseleziona.
+- **Passaggio del mouse** su un territorio, un castello o una pedina: vicino al cursore e nella barra laterale compaiono le azioni possibili lì con la pedina selezionata.
+- **A distanza** si può solo muoversi verso il punto (la pedina marcia lungo il percorso più breve fin dove arriva il movimento del turno; l'esagono d'arrivo si illumina) e sottomettere i territori indipendenti. Esplorare, razziare e conquistare richiedono che la pedina sia in un esagono adiacente.
+- **Clic destro**: esegue l'azione principale (conquista, esplora, muovi o muovi verso). Maiusc + clic destro apre il menu con tutte le azioni del punto.
+
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
 L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e marcia su Kyōto quando è abbastanza forte (dal round che dipende dalla difficoltà). Può vincere e diventare Shōgun.

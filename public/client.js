@@ -148,7 +148,7 @@ function buildBoard() {
   hl.onclick = e => { const id = e.target.dataset?.id; if (id != null && !dragMoved) onHexClick(+id); };
   hl.oncontextmenu = e => { const id = e.target.dataset?.id; if (id != null) { e.preventDefault(); e.stopPropagation(); onHexOrder(+id, e); } };
   hl.onmousemove = e => { const id = e.target.dataset?.id; if (id != null) hover(e, +id); };
-  hl.onmouseleave = () => { $('#hover').style.display = 'none'; board.dataset.cur = ''; };
+  hl.onmouseleave = hoverOff;
 }
 function fitView() {
   const W = innerWidth, H = innerHeight;
@@ -198,14 +198,38 @@ board.addEventListener('touchend', () => { touch = null; });
 for (const b of document.querySelectorAll('#zoomCtl button')) b.onclick = () => { const z = +b.dataset.z; if (!z) return fitView(); zoomAt(z, (innerWidth - SIDE) / 2, innerHeight / 2); };
 addEventListener('resize', () => MAP && S?.phase === 'playing' && applyView());
 
-function hover(e, id) {
+function hover(e, id, pw) {
   const h = MAP.hexes[id], t = S?.territories?.[id]; if (!t) return;
   const box = $('#hover');
-  box.innerHTML = !h.land ? `<b>${h.name}</b> · ${h.terrain}` : t.fog ? `<b>Terra inesplorata</b>` : `<b>${h.name}</b> · ${h.terrain}${h.capital ? ' · capitale' : ''}<br>${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · 🏯' : ''}${t.d ? ' · devastato' : ''}`;
-  const o = orderHint(id); if (o) box.innerHTML += `<div class="ord ${o.k === '戦' ? 'atk' : ''}"><span>右</span> ${o.k} ${o.label}${o.k === '進' && /gratis/.test(o.sub) ? ' · gratis' : ''}</div>`;
-  board.dataset.cur = o ? (o.k === '戦' ? 'atk' : o.k === '探' ? 'exp' : 'mov') : '';
+  let head = !h.land ? `<b>${h.name}</b> · ${h.terrain}` : t.fog ? `<b>Terra inesplorata</b>` : `<b>${h.name}</b> · ${h.terrain}${h.capital ? ' · capitale' : ''}<br>${ownerLabel(t.o)} · guarnigione ${t.g}${t.c ? ' · 🏯 castello' : ''}${t.d ? ' · devastato' : ''}`;
+  const foes = S.pawns.filter(x => x.hex === id && x.o !== myIdx());
+  if (pw || foes.length) head += (pw ? [pw] : foes).map(x => { const f = FACTIONS[S.players[x.o].faction]; return `<div class="hv-pawn"><i style="background:${f.color}">${f.mon}</i>${x.hero ? f.hero.name : 'Armata'} · ${esc(S.players[x.o].name)} · ${x.troops} truppe</div>`; }).join('');
+  const pawn = S.pawns.find(p => p.id === selPawn), acts = hexActions(id, pawn), ok = acts.filter(a => a.ok), prim = ok.find(a => a.prim);
+  box.innerHTML = head + (ok.length ? `<div class="hv-acts">${ok.map(a => `<div class="hv-act ${a.prim ? 'prim' : ''} ${a.k === '戦' ? 'atk' : ''}"><b>${a.k}</b>${a.label}${a.k === '進' && a.free ? ' · gratis' : ''}${a.prim ? '<span>右</span>' : ''}</div>`).join('')}</div>` : '');
+  board.dataset.cur = prim ? (prim.k === '戦' ? 'atk' : prim.k === '探' ? 'exp' : 'mov') : '';
+  // «muovi verso»: evidenzia l'esagono dove la pedina si fermerà
+  for (const x of document.querySelectorAll('.hex.stop')) x.classList.remove('stop');
+  if (prim?.stop != null) hexEls[prim.stop]?.poly.classList.add('stop');
   box.style.display = 'block'; box.style.left = (e.clientX + 14) + 'px'; box.style.top = (e.clientY + 14) + 'px';
+  hoverPanel(id, acts, pawn);
 }
+// anteprima nella barra laterale: le azioni possibili sul punto sotto il cursore
+let hoverHex = null;
+function hoverPanel(id, acts, pawn) {
+  const el2 = $('#hoverPrev'); if (!el2) return;
+  const v = [S.round, S.turn, pawn?.id, pawn?.hex, pawn?.mp, me()?.ap, me()?.koku].join('|');
+  if (id === hoverHex && el2.dataset.v === v && !el2.classList.contains('stale')) return;
+  hoverHex = id; el2.dataset.v = v; el2.classList.remove('stale');
+  const h = MAP.hexes[id], t = S.territories[id];
+  const ok = acts.filter(a => a.ok), far = acts.filter(a => !a.ok && a.adj);
+  const name = !h.land ? h.name : t.fog ? 'Terra inesplorata' : h.name;
+  el2.innerHTML = `<div class="hp-title"><span>${ok.length ? '右' : '・'}</span>${name}</div>` +
+    (ok.length ? `<div class="hp-acts">${ok.map(a => `<span class="hp-act ${a.prim ? 'prim' : ''}"><b>${a.k}</b>${a.label}<small>${a.free ? 'gratis' : a.sub}</small></span>`).join('')}</div>` : `<div class="hp-none">${pawn ? 'Nessuna azione possibile qui' : myTurn() ? 'Seleziona l\'eroe con il clic sinistro per vedere dove può andare' : 'Non è il tuo turno'}</div>`) +
+    (far.length ? `<div class="hp-far">${far.map(a => a.k + ' ' + a.label).join(', ')}: porta l'eroe in un esagono adiacente</div>` : '');
+  el2.classList.remove('hidden');
+}
+// all'uscita dalla mappa l'anteprima resta (attenuata) così la barra laterale non salta sotto il mouse
+function hoverOff() { for (const x of document.querySelectorAll('.hex.stop')) x.classList.remove('stop'); $('#hover').style.display = 'none'; board.dataset.cur = ''; $('#hoverPrev')?.classList.add('stale'); }
 const ownerLabel = o => o === 'ninja' ? 'Kage no Kuni (ninja)' : o == null ? 'Indipendente' : esc(S.players[o].name);
 
 function renderMap() {
@@ -275,6 +299,8 @@ function renderMap() {
     const n = el('text', { x: 10, y: 10.5, 'font-size': 8.5, 'font-weight': 'bold' }, g); n.textContent = pw.troops;
     const title = el('title', {}, g); title.textContent = (pw.hero ? f.hero.name : 'Armata') + ` di ${S.players[pw.o].name} · ${pw.troops} truppe`;
     g.addEventListener('click', e => { if (dragMoved) return; e.stopPropagation(); onPawnClick(pw); });
+    g.addEventListener('mousemove', e => hover(e, pw.hex, pw));
+    g.addEventListener('mouseleave', hoverOff);
     g.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (pw.o === myIdx() && !selPawn) return onPawnClick(pw); onHexOrder(pw.hex, e); });
   });
 }
@@ -292,7 +318,7 @@ function onHexOrder(id, e) {
   const pawn = S.pawns.find(p => p.id === selPawn);
   const acts = hexActions(id, pawn), prim = acts.find(a => a.prim), ok = acts.filter(a => a.ok);
   // Maiusc + clic destro, o nessun ordine di pedina possibile: menu con tutte le azioni del punto
-  if (prim && !e.shiftKey) { selHex = id; selOther = null; marker(id, prim.k); prim.fn(); return; }
+  if (prim && !e.shiftKey) { selHex = id; selOther = null; marker(prim.stop ?? id, prim.k); prim.fn(); return; }
   selHex = id; selOther = null; renderGame();
   if (!myTurn()) return toast('Non è il tuo turno.');
   if (!ok.length) return toast(pawn ? ((S.territories[id]?.o === myIdx() || pawn.hex === id ? acts.find(a => a.k === '進') : null) || acts.find(a => ['戦', '探', '進'].includes(a.k)))?.why || 'Nessuna azione possibile qui' : 'Seleziona prima una tua pedina con il clic sinistro, poi clic destro dove vuoi mandarla.');
@@ -387,6 +413,22 @@ function renderGame() {
   }
 }
 
+// percorso più breve verso un punto lontano con le stesse regole del server; restituisce l'ultimo esagono raggiungibile in questo turno
+function stopToward(pawn, dest) {
+  const myI = myIdx(), pirate = S.players[myI].faction === 'shiranami';
+  const cost = id => { const h = MAP.hexes[id], t = S.territories[id]; if (!t || h.foreign || t.fog || S.pawns.some(x => x.hex === id && x.o !== myI)) return null; if (h.sea) return pirate ? 0.5 : 1; return t.o == null || t.o === myI ? 1 : null; };
+  // un bersaglio nemico o occupato non si attraversa: si marcia fino a portarsi accanto
+  const dt = S.territories[dest]; if (!dt || MAP.hexes[dest].foreign || dt.fog || !(MAP.hexes[dest].land || pirate)) return null;
+  const c0 = cost; const costD = id => id === dest ? 1 : c0(id);
+  const best = new Map([[pawn.hex, 0]]), prev = new Map(), open = [[0, pawn.hex]];
+  while (open.length) { open.sort((a, b) => a[0] - b[0]); const [c, id] = open.shift(); if (id === dest) break; if (c > best.get(id)) continue;
+    for (const n of MAP.hexes[id].adj) { const k = costD(n); if (k == null) continue; const nc = c + k; if (!best.has(n) || nc < best.get(n)) { best.set(n, nc); prev.set(n, id); open.push([nc, n]); } } }
+  if (!prev.has(dest)) return null;
+  const path = []; for (let x = dest; x !== pawn.hex; x = prev.get(x)) path.unshift(x);
+  const reach = new Set(S.reach?.[pawn.id] || []);
+  let stop = null; for (const x of path) if (reach.has(x)) stop = x;
+  return stop;
+}
 // azioni possibili su un esagono con la pedina selezionata; prim = azione del clic destro
 function hexActions(id, pawn) {
   const h = MAP.hexes[id], t = S.territories[id], m = me(), myI = myIdx(), out = [];
@@ -397,12 +439,22 @@ function hexActions(id, pawn) {
     const near = pawn.hex === id || h.adj.includes(pawn.hex);
     const canMove = (S.reach?.[pawn.id] || []).includes(id);
     if (h.land) {
-      add('戦', 'Conquista', 'battaglia', () => act('conquer', { pawnId: pawn.id, hex: id }), !t.fog && pawn.hex !== id && h.adj.includes(pawn.hex) && (t.o !== myI || S.pawns.some(x => x.hex === id && x.o !== myI)) && !noAp, 'Serve un territorio nemico o indipendente adiacente alla pedina');
+      const hostile = !t.fog && (t.o !== myI || S.pawns.some(x => x.hex === id && x.o !== myI));
+      add('戦', 'Conquista', 'battaglia', () => act('conquer', { pawnId: pawn.id, hex: id }), hostile && pawn.hex !== id && h.adj.includes(pawn.hex) && !noAp, !hostile ? 'Serve un territorio nemico o indipendente' : 'La pedina deve essere in un esagono adiacente');
+      if (hostile && !near) out.at(-1).adj = true;
       add('探', 'Esplora', '1 azione', () => act('explore', { pawnId: pawn.id, hex: id }), near && t.fog && !noAp, !t.fog ? 'Già esplorato' : 'La pedina deve essere adiacente');
+      if (t.fog && !near) out.at(-1).adj = true;
     }
     const free = (S.reachFree?.[pawn.id] || []).includes(id);
-    add('進', 'Muovi', free ? 'nelle tue terre · gratis' : '1 azione', () => act('move', { pawnId: pawn.id, hex: id }), canMove && (free || !noAp), pawn.moved ? 'La pedina ha esaurito il movimento di questo turno' : pawn.marched && !canMove ? 'La pedina ha già marciato fuori dalle tue terre: ora può solo spostarsi dentro i tuoi territori' : canMove ? apWhy : t.fog ? 'Terra inesplorata: esplorala prima' : t.o != null && t.o !== myI ? 'Territorio altrui: per entrarci devi conquistarlo' : S.pawns.some(x => x.hex === id && x.o !== myI) ? 'C\'è una pedina nemica' : 'Troppo lontano per il movimento rimasto (gli esagoni raggiungibili sono tratteggiati in giallo)');
-    if (h.land) add('焼', 'Razzia', `+${h.value * 2} koku · −1 ⭐`, () => act('raid', { pawnId: pawn.id, hex: id }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d && !noAp, 'Serve un territorio altrui o indipendente, adiacente e non devastato');
+    // destinazione oltre la portata: si marcia verso il punto fin dove arriva il movimento del turno
+    const stop = !canMove && pawn.hex !== id && !pawn.moved ? stopToward(pawn, id) : null;
+    if (stop != null) {
+      const sf = (S.reachFree?.[pawn.id] || []).includes(stop);
+      add('進', 'Muovi verso', `fino a ${MAP.hexes[stop].name}${sf ? ' · gratis' : ''}`, () => act('move', { pawnId: pawn.id, hex: stop }), sf || !noAp, apWhy);
+      out.at(-1).free = sf; out.at(-1).stop = stop;
+    } else add('進', 'Muovi', free ? 'nelle tue terre · gratis' : '1 azione', () => act('move', { pawnId: pawn.id, hex: id }), canMove && (free || !noAp), pawn.moved ? 'La pedina ha esaurito il movimento di questo turno' : pawn.marched && !canMove ? 'La pedina ha già marciato fuori dalle tue terre: ora può solo spostarsi dentro i tuoi territori' : canMove ? apWhy : t.fog ? 'Terra inesplorata: esplorala prima' : t.o != null && t.o !== myI ? 'Territorio altrui: per entrarci devi conquistarlo' : S.pawns.some(x => x.hex === id && x.o !== myI) ? 'C\'è una pedina nemica' : 'Troppo lontano per il movimento rimasto (gli esagoni raggiungibili sono tratteggiati in giallo)');
+    if (stop == null) out.at(-1).free = free;
+    if (h.land) { add('焼', 'Razzia', `+${h.value * 2} koku · −1 ⭐`, () => act('raid', { pawnId: pawn.id, hex: id }), near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d && !noAp, 'Serve un territorio altrui o indipendente, adiacente e non devastato'); if (!near && !t.fog && t.o !== myI && t.o !== 'ninja' && !t.d) out.at(-1).adj = true; }
   }
   if (h.land && !t.fog && t.o == null && !h.capital) {
     const cost = S.submitCosts?.[id];
