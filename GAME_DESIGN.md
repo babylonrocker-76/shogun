@@ -32,7 +32,7 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
   Si parte con 2 legname e 1 ferro. Esplorando si possono trovare depositi abbandonati (2-3 materiali del terreno). I materiali servono per castelli, reclutamento e caserma.
 
 ### Mercato delle merci
-Nella scheda 市 Merci della barra laterale si comprano e vendono i materiali in koku, 1 o 5 alla volta, senza consumare azioni, solo nel proprio turno. Prezzi base: legname 2, pietra 3, ferro 4, oro 6. Ogni unità comprata alza il prezzo del 15% della base (fino a 3 volte la base); ogni unità venduta lo abbassa del 15% (fino a metà della base). Si vende a metà del prezzo corrente (a prezzo pieno per gli Asagiri con Dama Hanae sul campo). A ogni round i prezzi tornano del 30% verso la base. I prezzi sono comuni a tutti i giocatori.
+Nella scheda 市 Merci della barra laterale si comprano e vendono i materiali in koku, 1 o 5 alla volta, senza consumare azioni, solo nel proprio turno. Prezzi base: legname 2, pietra 3, ferro 4, oro 6. Ogni unità comprata alza il prezzo del 15% della base (fino a 3 volte la base); ogni unità venduta lo abbassa del 15% (fino a metà della base). Si vende a metà del prezzo corrente (ai 3/4 per gli Asagiri con Dama Hanae sul campo). A ogni round i prezzi tornano del 30% verso la base. I prezzi sono comuni a tutti i giocatori.
 
 ### Costi di produzione
 | Cosa | Costo | Prerequisiti |
@@ -141,7 +141,7 @@ Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo 
 | Hayabusa | 隼 | Musashi | movimento 3; razzie +2 koku | Akane, Freccia del Vento: movimento 4, immune alle imboscate |
 | Shiranami | 波 | Aki | in mare muovono a metà costo, si fermano e attaccano dal mare; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
 | Kitsune-in | 狐 | Kaga | sottomettere costa metà, +1 prestigio extra | Abate Genshin: +3 forza, immune ai ninja |
-| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: vende le merci a prezzo pieno, mano 7 |
+| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: vende le merci ai 3/4 del prezzo, mano 7 |
 | Onikuma | 熊 | Rikuchū | reclutamento 2 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
 
 L'eroe sconfitto e rimasto senza truppe fugge in un territorio del proprio clan confinante e libero da nemici (preferendo un castello; l'attaccante può anche restare dov'è se il territorio è suo). Se non ha via di fuga, un dado decide il suo destino:

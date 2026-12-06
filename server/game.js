@@ -666,8 +666,8 @@ class Game {
   // ---------- mercato delle merci ----------
   goodsPrice(k) { return Math.max(1, Math.round((this.prices ||= { ...GOODS_BASE })[k] ?? GOODS_BASE[k])); }
   goodsSell(k) { return Math.max(1, Math.floor(this.goodsPrice(k) / 2)); }
-  // Dama Hanae (Asagiri, sul campo) vende le merci a prezzo pieno invece che a metà
-  sellDiv(p) { return p && p.faction === 'asagiri' && this.hero(p) ? 1 : 2; }
+  // Dama Hanae (Asagiri, sul campo) vende le merci ai 3/4 del prezzo invece che a metà (a prezzo pieno si guadagnava comprando e rivendendo)
+  sellDiv(p) { return p && p.faction === 'asagiri' && this.hero(p) ? 4 / 3 : 2; }
   driftPrices() { const pr = (this.prices ||= { ...GOODS_BASE }); for (const k of Object.keys(GOODS_BASE)) pr[k] += (GOODS_BASE[k] - pr[k]) * 0.3; }
   do_goods(p, { res, qty, side }) {
     if (!GOODS_BASE[res]) fail('Merce sconosciuta.');

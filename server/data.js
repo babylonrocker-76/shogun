@@ -29,7 +29,7 @@ const FACTIONS = {
     name: 'Clan Asagiri', motto: 'Chi controlla il riso controlla gli uomini', color: '#8e44ad', mon: '霧',
     home: [130.5, 33.5], // Chikuzen
     desc: 'Mercanti e diplomatici del Kyūshū. +2 koku a ogni turno e pescano 2 carte invece di 1.',
-    hero: { name: 'Dama Hanae, Tessitrice di Intrighi', power: 1, handLimit: 7, desc: 'Vende le merci a prezzo pieno invece che a metà; limite di mano 7.' },
+    hero: { name: 'Dama Hanae, Tessitrice di Intrighi', power: 1, handLimit: 7, desc: 'Vende le merci ai 3/4 del prezzo invece che a metà; limite di mano 7.' },
   },
   onikuma: {
     name: 'Clan Onikuma', motto: 'Il nord non dimentica', color: '#27ae60', mon: '熊',
