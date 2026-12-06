@@ -29,10 +29,10 @@ Se nessuno ci riesce entro 25 round, vince il daimyo con più prestigio.
 | Costa | +1 oro, +1 legname |
 | Kyōto | +2 oro in più |
 
-  Si parte con 2 legname e 1 ferro. Esplorando si possono trovare depositi abbandonati (2-3 materiali del terreno). I materiali servono per castelli, reclutamento e caserma; le carte del mercato (mercenari) si pagano solo in koku.
+  Si parte con 2 legname e 1 ferro. Esplorando si possono trovare depositi abbandonati (2-3 materiali del terreno). I materiali servono per castelli, reclutamento e caserma.
 
 ### Mercato delle merci
-Nella scheda Mercato si comprano e vendono i materiali in koku, 1 o 5 alla volta, senza consumare azioni, solo nel proprio turno. Prezzi base: legname 2, pietra 3, ferro 4, oro 6. Ogni unità comprata alza il prezzo del 15% della base (fino a 3 volte la base); ogni unità venduta lo abbassa del 15% (fino a metà della base). Si vende a metà del prezzo corrente. A ogni round i prezzi tornano del 30% verso la base. I prezzi sono comuni a tutti i giocatori.
+Nella scheda 市 Merci della barra laterale si comprano e vendono i materiali in koku, 1 o 5 alla volta, senza consumare azioni, solo nel proprio turno. Prezzi base: legname 2, pietra 3, ferro 4, oro 6. Ogni unità comprata alza il prezzo del 15% della base (fino a 3 volte la base); ogni unità venduta lo abbassa del 15% (fino a metà della base). Si vende a metà del prezzo corrente (a prezzo pieno per gli Asagiri con Dama Hanae sul campo). A ogni round i prezzi tornano del 30% verso la base. I prezzi sono comuni a tutti i giocatori.
 
 ### Costi di produzione
 | Cosa | Costo | Prerequisiti |
@@ -58,7 +58,7 @@ Nella caserma il costo indicato è quello della carta truppa in mano; 1 truppa d
 ## Turno
 1. Rendita di koku e prestigio, pesca 1 carta.
 2. **3 azioni** fra: Muovi (gratis se resta nelle proprie terre), Esplora, Razzia, Sottometti, Conquista, Costruisci castello. La produzione del castello (recluta, addestra, forgia) non costa azioni: 1 truppa per castello a turno.
-3. Comprare, giocare, equipaggiare e scartare carte non costa azioni.
+3. Giocare, equipaggiare e scartare carte, comprare e vendere merci non costa azioni.
 4. A fine turno puoi tenere al massimo 5 carte (7 per gli Asagiri).
 
 ## Azioni sui territori
@@ -82,7 +82,7 @@ Nella caserma il costo indicato è quello della carta truppa in mano; 1 truppa d
 
 ## Clan guidati dall'IA
 All'inizio della partita entrano in gioco anche tutti i clan non scelti dai giocatori, ciascuno con la sua capitale e 3 territori (capitale + 2 vicini), guidati dall'IA.
-L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca e compra carte, recluta, e marcia su Kyōto quando è abbastanza forte (dal round che dipende dalla difficoltà). Può vincere e diventare Shōgun.
+L'IA segue le stesse regole: esplora, sottomette, conquista quando è in vantaggio, gioca le carte, recluta, e marcia su Kyōto quando è abbastanza forte (dal round che dipende dalla difficoltà). Può vincere e diventare Shōgun.
 Accetta gli scambi solo se ci guadagna.
 
 ### Livelli di difficoltà (scelti nella stanza da chi l'ha creata)
@@ -94,7 +94,6 @@ Accetta gli scambi solo se ci guadagna.
 | Marcia su Kyōto dal round | 16 | 14 | 11 |
 | Vantaggio minimo per attaccare | +5 | +4 | +3 |
 | Armate massime / conquiste per turno | 3 / 1 | 5 / 1 | 8 / 3 |
-| Acquisti al mercato | mai | solo con 22 koku di scorta | con 10 koku di scorta |
 
 ## Battaglie
 **Attacco** = per ogni carta truppa dell'eroe il suo valore 攻 + 1 per ogni truppa senza carta (armate senza eroe: 1 per truppa) + potere dell'eroe + armi + poteri di clan e tattiche.
@@ -130,7 +129,7 @@ Accetta gli scambi solo se ci guadagna.
 Ogni conquista produce un resoconto mostrato in un pop-up a tutti i giocatori coinvolti (attaccante e difensore, anche quando attacca l'IA): le due parti con colori e mon del clan, eroe, carte dell'esercito e speciali, la forza voce per voce (truppe, eroe, equipaggiamento, poteri di fazione, tattiche, guarnigione, castello), il lancio dei dadi animato, l'esito dal punto di vista del giocatore (Vittoria, Sconfitta, Difesa riuscita, Territorio perduto), perdite, carte cadute e bottino (prestigio, territorio, prestigio tolto al difensore, tesoro dei ninja, Kyōto). Suoni: tamburi all'avvio, fanfara di vittoria o lamento di sconfitta all'esito, monete e campanelli per il bottino. Sulla mappa ogni clan ha un alone colorato leggero sui propri domini.
 
 ## Partita guidata (tutorial)
-Dalla schermata iniziale si avvia una partita in solitario con il Clan Hayabusa contro i 5 clan dell'IA. Il giocatore muove per primo con una mano preparata (Fanteria leggera, Katana, Tributo di riso) e 15 koku. Per i primi 3 round i clan IA non agiscono, poi giocano normalmente. Un riquadro guida spiega 19 passi: mappa e controlli, risorse e azioni, pannello carte, arruolare, equipaggiare, selezionare l'eroe, marciare, esplorare, sottomettere, mercato, carte azione, fine turno, rendita, conquista e razzia, armate e castelli, scambi, cronache, prestigio e vittoria. I passi pratici avanzano da soli quando l'azione è compiuta e si possono saltare; la guida si può chiudere in ogni momento e riprende dopo un ricaricamento della pagina. Le partite tutorial non compaiono tra le stanze aperte.
+Dalla schermata iniziale si avvia una partita in solitario con il Clan Hayabusa contro i 5 clan dell'IA. Il giocatore muove per primo con una mano preparata (Fanteria leggera, Katana, Tributo di riso) e 15 koku. Per i primi 3 round i clan IA non agiscono, poi giocano normalmente. Un riquadro guida spiega 19 passi: mappa e controlli, risorse e azioni, pannello carte, arruolare, equipaggiare, selezionare l'eroe, marciare, esplorare, sottomettere, merci, carte azione, fine turno, rendita, conquista e razzia, armate e castelli, scambi, cronache, prestigio e vittoria. I passi pratici avanzano da soli quando l'azione è compiuta e si possono saltare; la guida si può chiudere in ogni momento e riprende dopo un ricaricamento della pagina. Le partite tutorial non compaiono tra le stanze aperte.
 
 ## Salvataggi
 Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo una volta ogni 2 secondi). «Salva ed esci» salva subito e chiude la partita per tutti i giocatori. Nella schermata iniziale, «Partite salvate» mostra le partite in cui il giocatore è presente (riconosciuto dal browser) e le riprende: il primo che rientra ricarica la partita, gli altri si uniscono ai propri clan. Se tocca a un clan dell'IA, riprende a giocare subito. Una partita conclusa cancella il proprio salvataggio.
@@ -138,11 +137,11 @@ Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo 
 ## Le 6 fazioni
 | Clan | Mon | Base | Abilità | Eroe |
 |---|---|---|---|---|
-| Kurogane | 鉄 | Shinano | +1 difesa; equipaggiamenti −2 koku | Tetsuo il Forgiatore: 4 slot equipaggiamento |
+| Kurogane | 鉄 | Shinano | +1 difesa; +1 ferro a ogni turno | Tetsuo il Forgiatore: 4 slot equipaggiamento |
 | Hayabusa | 隼 | Musashi | movimento 3; razzie +2 koku | Akane, Freccia del Vento: movimento 4, immune alle imboscate |
 | Shiranami | 波 | Aki | in mare muovono a metà costo, si fermano e attaccano dal mare; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
 | Kitsune-in | 狐 | Kaga | sottomettere costa metà, +1 prestigio extra | Abate Genshin: +3 forza, immune ai ninja |
-| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: carte −1 koku, mano 7 |
+| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: vende le merci a prezzo pieno, mano 7 |
 | Onikuma | 熊 | Rikuchū | reclutamento 2 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
 
 L'eroe sconfitto e rimasto senza truppe fugge in un territorio del proprio clan confinante e libero da nemici (preferendo un castello; l'attaccante può anche restare dov'è se il territorio è suo). Se non ha via di fuga, un dado decide il suo destino:
@@ -156,7 +155,9 @@ Esplorare vicino a loro rischia imboscate. Chi conquista un villaggio ottiene un
 **Le regole complete sono da definire insieme** (es. ninja ingaggiabili come mercenari, assassinii, missioni).
 
 ## Carte (49 in totale, tutte visibili nel Compendio: http://localhost:3000/carte.html)
-Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte scoperte), esplorando, conquistando i villaggi ninja e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
+Non c'è un mercato delle carte. Si ottengono **pescando dal mazzo** a inizio turno (1 carta, 2 per gli Asagiri), esplorando, conquistando i villaggi ninja, **forgiando** le carte truppa nel castello e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
+
+**Mazzo e cimitero**: le carte giocate, congedate o scartate finiscono nel **cimitero**; quando il mazzo finisce, il cimitero viene rimescolato e diventa il nuovo mazzo. I tesori rari e leggendari non sono nel mazzo e, una volta usati, escono dal gioco. Nella scheda 手 Mano della barra laterale si vedono la mano (5 carte per riga), il mazzo con le carte rimaste e il cimitero, che si apre con un clic per vedere le ultime carte scartate.
 
 - **Truppe (13)**, con illustrazione in stile stampa giapponese; si arruolano negli 8 slot dell'esercito dell'eroe:
   milizia (+1), fanteria leggera ashigaru (+2), fanteria pesante con naginata (+3), arcieri (+2, +2 al prossimo attacco),
@@ -168,8 +169,8 @@ Si ottengono pescando a inizio turno, acquistando al Mercato di Sakai (3 carte s
 - **Arsenale (8)**: si equipaggia negli slot speciali dell'eroe.
 - **Tattiche (8)**: effetto immediato.
 - **Tesori (20)** in tre livelli:
-  - 並 **comuni (6)**: si trovano e si comprano al mercato;
-  - 稀 **rari (7)** e 伝 **leggendari (7)**: non si comprano, si trovano esplorando (60% comune, 30% raro, 10% leggendario), conquistando i villaggi ninja (più probabilità di leggendari) o si ottengono **scambiando**.
+  - 並 **comuni (6)**: sono nel mazzo e si pescano;
+  - 稀 **rari (7)** e 伝 **leggendari (7)**: non sono nel mazzo, si trovano esplorando (60% comune, 30% raro, 10% leggendario), conquistando i villaggi ninja (più probabilità di leggendari) o si ottengono **scambiando**.
   I tesori rari e leggendari usati escono dal gioco.
 
 ## Scambi

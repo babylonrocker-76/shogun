@@ -4,7 +4,7 @@ const FACTIONS = {
   kurogane: {
     name: 'Clan Kurogane', motto: 'Il ferro non si piega', color: '#7b8a99', mon: '鉄',
     home: [137.9, 36.3], // Shinano
-    desc: 'Maestri forgiatori delle montagne. +1 difesa in ogni battaglia; le carte Equipaggiamento costano 2 koku in meno.',
+    desc: 'Maestri forgiatori delle montagne. +1 difesa in ogni battaglia; +1 ferro a ogni turno.',
     hero: { name: 'Tetsuo il Forgiatore', power: 2, slots: 6, desc: 'Ha 6 slot per carte speciali invece di 5.' },
   },
   hayabusa: {
@@ -29,7 +29,7 @@ const FACTIONS = {
     name: 'Clan Asagiri', motto: 'Chi controlla il riso controlla gli uomini', color: '#8e44ad', mon: '霧',
     home: [130.5, 33.5], // Chikuzen
     desc: 'Mercanti e diplomatici del Kyūshū. +2 koku a ogni turno e pescano 2 carte invece di 1.',
-    hero: { name: 'Dama Hanae, Tessitrice di Intrighi', power: 1, handLimit: 7, desc: 'Le carte del mercato costano 1 koku in meno; limite di mano 7.' },
+    hero: { name: 'Dama Hanae, Tessitrice di Intrighi', power: 1, handLimit: 7, desc: 'Vende le merci a prezzo pieno invece che a metà; limite di mano 7.' },
   },
   onikuma: {
     name: 'Clan Onikuma', motto: 'Il nord non dimentica', color: '#27ae60', mon: '熊',

@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1><span>将軍</span> Compendio delle carte</h1>
-<p class="intro">Tutte le carte del gioco. Le carte si pescano a inizio turno, si comprano al Mercato di Sakai, si trovano esplorando o conquistando i villaggi ninja, e si possono scambiare con gli altri daimyo. I tesori rari (稀) e leggendari (伝) non si possono comprare.</p>
+<p class="intro">Tutte le carte del gioco. Le carte si pescano dal mazzo a inizio turno, si trovano esplorando o conquistando i villaggi ninja, le carte truppa si forgiano nel castello, e si possono scambiare con gli altri daimyo. Le carte giocate o scartate finiscono nel cimitero, che torna nel mazzo quando questo finisce. I tesori rari (稀) e leggendari (伝) non sono nel mazzo: una volta usati escono dal gioco.</p>
 <div id="out"></div>
 <script src="art.js"></script>
 <script src="cards.js"></script>
@@ -46,7 +46,7 @@ Promise.all([fetch('/api/cards').then(r => r.json()), fetch('/api/factions').the
   for (const [title, sub, f] of groups) {
     const list = Object.entries(CARDS).filter(f);
     out.insertAdjacentHTML('beforeend', `<h2>${title} <small>· ${sub} · ${list.length} carte</small></h2><div class="gallery">${list.map(([id, c]) =>
-      `<div>${cardHTML(id, c, c.copies ? { price: c.cost, afford: true } : {})}<div class="meta">${c.copies ? `${c.copies} copie nel mazzo · costo ${c.cost} koku` : 'non acquistabile'}</div></div>`).join('')}</div>`);
+      `<div>${cardHTML(id, c, {})}<div class="meta">${c.copies ? `${c.copies} copie nel mazzo` : 'non è nel mazzo: si trova esplorando'}</div></div>`).join('')}</div>`);
     if (title.startsWith('兵')) out.insertAdjacentHTML('beforeend', `<div class="mtable"><h3>攻防 Forze e debolezze</h3>
       <p>In battaglia ogni carta truppa vale il suo <b>attacco 攻</b> quando l'eroe attacca e la sua <b>difesa 防</b> quando è attaccato. Ogni carta forte <b class="g">▲</b> contro un tipo di truppa schierato dal nemico (anche la guarnigione) dà <b class="g">+1</b>, ogni carta debole <b class="r">▼</b> contro un tipo nemico toglie <b class="r">−1</b>. Le battaglie si giocano al meglio di 3 assalti, di 5 contro un castello: forza + d6 contro forza + d6. La cavalleria non ha vantaggi contro un castello: non si caricano le mura. Un <b>castello</b> dà +3 di mura e +50% alla forza delle truppe che lo difendono; colline e foreste danno +1 alla difesa, le montagne +2.</p>
       <table><tr><th></th><th>Truppa</th><th>兵</th><th>攻</th><th>防</th><th class="g">▲ Forte contro</th><th class="r">▼ Debole contro</th></tr>${list.map(([, c]) => `<tr><td class="kj">${c.kanji}</td><td>${c.name}</td><td>${c.troops}</td><td>${c.atk}</td><td>${c.def}</td><td class="g">${(c.strong || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td><td class="r">${(c.weak || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td></tr>`).join('')}</table></div>`);

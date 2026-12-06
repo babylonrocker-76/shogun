@@ -17,18 +17,18 @@
         Gli esagoni con l'alone colorato sono i domini dei clan. Quelli coperti di <b>nuvole</b> sono ancora inesplorati. <b>忍</b> indica un villaggio ninja.` },
     { k: '石', title: 'Il tuo clan', target: ['#meCard', '#topbar'],
       text: `Qui vedi i <b>koku</b> (riso e denaro), il <b>prestigio</b> verso lo Shōgunato e le <b>lanterne</b>: ogni turno hai <b>3 azioni</b>. Sotto ci sono i materiali: <b>木 legname</b>, <b>岩 pietra</b>, <b>鉄 ferro</b> e <b>金 oro</b>, con quanto ne raccogli a ogni turno.<br><br>
-        Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione; spostarsi dentro le proprie terre no, consuma solo movimento. Giocare carte e comprare al mercato no.` },
-    { k: '札', title: 'Le tue carte', target: ['#cardBar', '#handFan'], onEnter: () => { document.body.classList.remove('tray-closed'); },
+        Muovere, esplorare, razziare, sottomettere e conquistare costano 1 azione; spostarsi dentro le proprie terre no, consuma solo movimento. Giocare carte, produrre nel castello e comprare merci no.` },
+    { k: '札', title: 'Le tue carte', target: ['#cardBar', '#handBox'], onEnter: () => { document.body.classList.remove('tray-closed'); setTab('market'); },
       text: `In alto c'è ciò che l'eroe porta con sé:<br>
         <b>兵 Esercito</b>: fino a 8 truppe al suo seguito.<br>
         <b>装 Speciali</b>: 5 slot per armi, armature e tesori da indossare.<br><br>
-        In basso, a ventaglio, c'è la tua <b>手 Mano</b>: truppe e armi da schierare e le <b>策 Azioni</b> rosse da giocare una volta.<br><br>
-        All'inizio di ogni turno peschi una carta. Passa il mouse su una carta per sollevarla e leggerla: un clic apre il menu, un <b>doppio clic</b> la gioca, la arruola o la equipaggia subito.` },
+        Nella barra a destra c'è la tua <b>手 Mano</b>: truppe e armi da schierare e le <b>策 Azioni</b> rosse da giocare una volta.<br><br>
+        All'inizio di ogni turno peschi una carta; altre si trovano esplorando o si forgiano nel castello. Passa il mouse su una carta per vederla in grande: un clic apre il menu, un <b>doppio clic</b> la gioca, la arruola o la equipaggia subito.` },
     { k: '兵', title: 'Arruola una truppa', task: true,
       target: () => handCards(c => c.type === 'truppa'),
       onEnter: b => { b.army = me().army.length },
       done: b => me().army.length > b.army,
-      text: `Clicca la carta truppa <b>Fanteria leggera</b> nella mano in basso e scegli <b>«Arruola nell'esercito»</b>.<br><br>
+      text: `Clicca la carta truppa <b>Fanteria leggera</b> nella mano a destra e scegli <b>«Arruola nell'esercito»</b>.<br><br>
         Le sue truppe si aggiungono all'eroe. Se l'eroe perde truppe in battaglia, le carte più deboli dell'esercito cadono.` },
     { k: '装', title: 'Equipaggia l\'eroe', task: true,
       target: () => handCards(c => c.type === 'equip' || c.equip),
@@ -73,15 +73,15 @@
       done: b => me().territories > b.t,
       text: `I territori <b>indipendenti</b> si possono comprare senza combattere. Clicca un esagono che pulsa, accanto alle tue terre o all'eroe, e premi <b>従 Sottometti</b>.<br><br>
         Costa koku (rendita × 2 + guarnigione) e dà +1 prestigio.` },
-    { k: '市', title: 'Il mercato', task: true, target: '#pane-market',
-      onEnter: b => { setTab('market'); b.h = me().hand.length; b.k = me().koku; },
-      done: b => me().koku < b.k && me().hand.length >= b.h,
-      text: `Nella scheda <b>市 Mercato</b> a destra puoi comprare carte con i koku: non costa azioni e la carta va in mano. In cima ci sono le <b>merci</b>: legname, pietra, ferro e oro si comprano e si vendono in koku, e i prezzi salgono quando si compra e scendono quando si vende.<br><br>
-        Prova ad acquistarne una. I tesori più rari non si comprano: si trovano esplorando, conquistando i ninja o scambiando.` },
+    { k: '市', title: 'Le merci', task: true, target: '#goods',
+      onEnter: b => { setTab('goods'); b.k = me().koku; b.r = JSON.stringify(me().res); },
+      done: b => me().koku !== b.k && JSON.stringify(me().res) !== b.r,
+      text: `Nella scheda <b>市 Merci</b> a destra c'è il mercato dei materiali: legname, pietra, ferro e oro si comprano e si vendono in koku, senza spendere azioni. I prezzi salgono quando si compra e scendono quando si vende.<br><br>
+        Prova a comprare o vendere un materiale. Servono per castelli, reclutamento e caserma. Poi torna alla scheda <b>手 Mano</b>.` },
     { k: '策', title: 'Le carte azione', task: true, target: () => handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)),
-      onEnter: b => { b.n = handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length; },
+      onEnter: b => { setTab('market'); b.n = handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length; },
       done: b => handCards(c => c.type === 'tattica' || (c.type === 'tesoro' && !c.equip)).length < b.n,
-      text: `Tattiche e tesori da usare sono le carte <b>策 Azioni</b> in fondo al ventaglio. Il <b>Tributo di riso 米</b> ti dà subito 4 koku.<br><br>
+      text: `Tattiche e tesori da usare sono le carte <b>策 Azioni</b> in fondo alla mano. Il <b>Tributo di riso 米</b> ti dà subito 4 koku.<br><br>
         Cliccalo e scegli <b>«Gioca»</b>. Ricorda: a fine turno puoi tenere al massimo 5 carte in mano.` },
     { k: '終', title: 'Fine del turno', task: true, target: '#btnEnd',
       done: () => !myTurn(),
@@ -90,12 +90,12 @@
       waitText: 'I clan rivali stanno giocando il loro turno…',
       text: `Tocca di nuovo a te. All'inizio del turno hai incassato <b>1 koku per territorio</b> (+1 per castello e per ogni pianura) e i materiali dei tuoi territori: le foreste danno legname, le colline pietra e ferro, le montagne ferro e oro, le coste oro e legname. Hai anche pescato una carta.<br><br>
         Ogni 6 territori guadagni anche +1 prestigio a turno.` },
-    { k: '戦', title: 'Conquista e razzia', target: '#selBox',
+    { k: '戦', title: 'Conquista e razzia', target: '#selBox', onEnter: () => setTab('sel'),
       text: `Con l'eroe accanto a un territorio puoi:<br>
         <b>戦 Conquista</b>: la tua forza (attacco 攻 delle carte truppa, eroe, armi e un dado) sfida la guarnigione e le armate che lo difendono, al meglio di 3 assalti (di 5 se c'è un castello). Ogni carta forte ▲ contro un tipo di truppa nemico dà +1, ogni carta debole ▼ toglie 1. Un castello dà +3 e +50% ai difensori, colline e foreste +1, montagne +2. Vincere dà almeno 2 prestigio. Attento all'eroe: se resta senza truppe e senza un tuo territorio vicino dove fuggire, può essere catturato (si libera con un riscatto in koku) o ucciso.<br>
         <b>焼 Razzia</b>: koku subito, ma −1 prestigio e il territorio resta devastato.<br><br>
         Clicca un esagono: il pannello a destra mostra quali azioni sono possibili. Con l'eroe selezionato, il <b>clic destro</b> su un territorio nemico adiacente attacca subito (Maiusc + clic destro apre tutte le azioni).` },
-    { k: '城', title: 'Armate e castelli', target: '#selBox',
+    { k: '城', title: 'Armate e castelli', target: '#selBox', onEnter: () => setTab('sel'),
       text: `Su un tuo territorio con castello 🏯 puoi <b>募 reclutare</b> una truppa per 2 koku e 1 ferro (nuova armata, massimo 4 pedine). Nella <b>営 caserma del castello</b> addestri truppe di guarnigione del tipo che preferisci (ashigaru, arcieri, samurai…) o forgi la carta truppa corrispondente, che va in mano: ognuna costa koku e materiali, e cavalleria e samurai richiedono pianure o prestigio. La produzione del castello non costa azioni, ma ogni castello produce una sola truppa per turno.<br><br>
         Su un tuo territorio senza castello puoi <b>城 costruirne</b> uno: serve un clan già sviluppato, perché costa 10 koku, 8 pietra, 6 legname e 3 oro. Il castello rende 1 koku in più, arriva con 2 ashigaru di guarnigione, dà +3 di mura e +50% ai difensori, e +1 prestigio.` },
     { k: '交', title: 'Scambi e diplomazia', target: '#playersBox', onEnter: () => document.body.classList.remove('rivals-closed'),

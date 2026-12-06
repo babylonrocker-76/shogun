@@ -28,11 +28,6 @@ function aiStep(g, p, HEX, MAP) {
       if (tryAct({ type: 'play', idx: i, pawnId: hero?.id })) return true;
     }
   }
-  // acquisti al mercato se ricco
-  for (let i = 0; i < g.market.length; i++) {
-    const cost = g.cardCost(p, g.market[i]);
-    if (p.koku >= cost + D.buy && p.hand.length < g.handLimit(p) - 1) { if (tryAct({ type: 'buy', idx: i })) return true; }
-  }
   if (p.ap <= 0) return finish(g, p, tryAct);
 
   // 2) per ogni pedina: conquista vantaggiosa, sottomissione, esplorazione

@@ -9,7 +9,7 @@ const socket = io();
 let MAP, FACTIONS, CARDS, S = null;
 let selHex = null, selPawn = null, selOther = null;
 const NINJA_COLOR = '#222';
-const SIDE = 370;
+const SIDE = 520;
 
 // ---------- sessione ----------
 const saved = JSON.parse(localStorage.getItem('shogun') || '{}');
@@ -306,12 +306,12 @@ function renderMap() {
 }
 
 // clic sinistro = seleziona (esagono, pedina propria o altrui); clic destro = ordine alla pedina selezionata verso quel punto
-function onHexClick(id) { selHex = id; selOther = null; closeMenu(); renderGame(); }
+function onHexClick(id) { selHex = id; selOther = null; closeMenu(); setTab('sel'); renderGame(); }
 function onPawnClick(pw) {
   closeMenu();
   if (pw.o === myIdx()) { selPawn = selPawn === pw.id ? null : pw.id; selOther = null; }
   else selOther = selOther === pw.id ? null : pw.id;
-  selHex = pw.hex; renderGame();
+  selHex = pw.hex; setTab('sel'); renderGame();
 }
 function onHexOrder(id, e) {
   closeMenu();
@@ -360,6 +360,7 @@ function setTab(t) {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === t);
   for (const p of document.querySelectorAll('.pane')) p.classList.toggle('hidden', p.id !== 'pane-' + t);
   if (t === 'log') { $('#logDot').textContent = ''; lastLogLen = S?.log.length || 0; }
+  if (t === 'market') $('#handDot').textContent = '';
 }
 const monEl = (f, extra = '') => `<span class="mon" style="--clan:${f.color}" ${extra}>${f.mon}</span>`;
 
@@ -572,7 +573,7 @@ function renderCards() {
   $('#handCount').title = m.hand.length > limit ? `Troppe carte: scartane fino a ${limit} prima di finire il turno` : `Carte in mano (massimo ${limit} a fine turno)`;
   (m.hand || []).forEach((id, idx) => {
     const c = CARDS[id];
-    const d = cardEl(id, { noPreview: true }); d.dataset.cid = id;
+    const d = cardEl(id); d.dataset.cid = id;
     const opts = [];
     if (c.type === 'truppa') opts.push(['兵', 'Arruola nell\'esercito', () => act('play', { idx })]);
     else if (c.type === 'equip' || c.equip) opts.push(['装', 'Equipaggia all\'eroe', () => act('play', { idx })]);
@@ -584,11 +585,11 @@ function renderCards() {
     d.title = mine ? 'Clic: menu · doppio clic: ' + opts[0][1].toLowerCase() : '';
     (isAction(c) ? acts : hand).appendChild(d);
   });
-  // ventaglio: ogni carta ruota un poco attorno al centro; con molte carte si sovrappongono di più
-  const fanCards = [...hand.children, ...acts.children], nC = fanCards.length;
-  $('#handFan').classList.toggle('empty', !nC);
-  $('#handFan').style.setProperty('--overlap', nC > 7 ? '-46px' : nC > 5 ? '-30px' : '-12px');
-  fanCards.forEach((c, i) => { const o = i - (nC - 1) / 2; c.style.setProperty('--rot', (o * 3.2) + 'deg'); c.style.setProperty('--lift', (Math.abs(o) * Math.abs(o) * 2.2) + 'px'); c.style.zIndex = 10 + i; });
+  // mano nella barra laterale: 5 carte per riga; oltre il limite la riga si stringe
+  const nC = hand.children.length + acts.children.length;
+  $('#handEmpty').style.display = nC ? 'none' : '';
+  $('#handDot').textContent = tab !== 'market' && nC ? nC : '';
+  $('#handRow').classList.toggle('many', nC > 5);
   // carta dell'eroe, prima a sinistra
   const hs = $('#heroSlot'); hs.innerHTML = '';
   const heroPawn = S.pawns.find(p => p.o === myIdx() && p.hero);
@@ -635,16 +636,25 @@ function renderCards() {
   $('#equipCount').innerHTML = `<small>${m.equip.length}/${slots}</small>`;
   // mercato delle merci: compra e vendi materiali in koku (non consuma azioni)
   renderGoods(m, mine);
-  // mercato nella barra laterale
-  const mk = $('#market'); mk.innerHTML = '';
-  S.market.forEach((id, idx) => {
-    const cost = S.cardCosts ? S.cardCosts[idx] : CARDS[id].cost;
-    const afford = m.koku >= cost;
-    const d = cardEl(id, { price: cost, afford, buttons: mine ? `<button class="cbtn" ${afford ? '' : 'disabled'}>Acquista</button>` : '' });
-    if (mine) d.querySelector('button').onclick = e => { e.stopPropagation(); act('buy', { idx }); };
-    if (!afford) d.classList.add('disabled');
-    mk.appendChild(d);
-  });
+  renderPiles();
+}
+// mazzo di pesca e cimitero delle carte scartate
+let graveOpen = false;
+function renderPiles() {
+  const box = $('#piles'), P = S.pile; if (!P) { box.innerHTML = ''; return; }
+  const top = P.recent[0];
+  box.innerHTML = `<div class="sec-sub">札 Carte <small>· peschi ${P.draw} ${P.draw > 1 ? 'carte' : 'carta'} a ogni turno · il mazzo si rimescola dal cimitero quando finisce</small></div>
+    <div class="pile-row">
+      <div class="pile deck" title="Mazzo di pesca: ${P.deck} carte"><div class="pile-stack">${'<i></i>'.repeat(Math.min(4, Math.ceil(P.deck / 12)))}<div class="card-back"><span>将</span></div></div><div class="pile-lbl"><b>山</b> Mazzo <em>${P.deck}</em></div></div>
+      <div class="pile grave ${graveOpen ? 'open' : ''}" title="Cimitero: carte giocate e scartate (clic per vederle)"><div class="pile-stack">${P.discard ? '<i></i>'.repeat(Math.min(4, Math.ceil(P.discard / 12))) : ''}<div class="pile-top"></div></div><div class="pile-lbl"><b>墓</b> Cimitero <em>${P.discard}</em></div></div>
+      <div class="pile-note">Le carte giocate o scartate finiscono nel cimitero. I tesori rari e leggendari, una volta usati, escono dal gioco.</div>
+    </div>
+    <div class="grave-list ${graveOpen ? '' : 'hidden'}"><small>Ultime carte nel cimitero, dalla più recente</small><div class="gl-row"></div></div>`;
+  const slot = box.querySelector('.pile-top');
+  if (top) slot.appendChild(cardEl(top)); else slot.innerHTML = '<div class="card-empty">墓</div>';
+  const row = box.querySelector('.gl-row');
+  for (const id of P.recent) row.appendChild(cardEl(id));
+  box.querySelector('.grave').onclick = e => { e.stopPropagation(); graveOpen = !graveOpen; renderPiles(); };
 }
 let goodsQty = 1;
 function renderGoods(m, mine) {
@@ -677,8 +687,7 @@ function openMenu(anchor, c, opts) {
   menu.classList.remove('hidden');
   // il menu resta sempre dentro lo schermo
   const mh = menu.offsetHeight, mw = menu.offsetWidth;
-  if (anchor.closest('#handFan')) { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left + r.width / 2 - mw / 2)) + 'px'; menu.style.top = Math.max(10, r.top - mh - 12) + 'px'; }
-  else if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
+  if (anchor.closest('#side')) { menu.style.left = Math.max(10, r.left - mw - 10) + 'px'; menu.style.top = Math.max(10, Math.min(innerHeight - mh - 10, r.top)) + 'px'; }
   else { menu.style.left = Math.max(10, Math.min(innerWidth - SIDE - mw - 10, r.left)) + 'px'; menu.style.top = Math.min(innerHeight - mh - 10, r.bottom + 8) + 'px'; }
 }
 function openMenuAt(x, y, title, opts) {

@@ -44,7 +44,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       else if (t.o == null && S.submitCosts?.[target] <= me.koku) a = { type: 'submit', hex: target };
       else if (t.o !== my) a = { type: Math.random() < 0.3 ? 'raid' : 'conquer', pawnId: pw.id, hex: target };
       else if (S.reach?.[pw.id]?.length) a = { type: 'move', pawnId: pw.id, hex: S.reach[pw.id][0] };
-      else a = { type: 'buy', idx: 0 };
+      else a = { type: 'goods', res: 'legna', qty: 1, side: 'buy' };
       const before = c.toasts.length;
       c.s.emit('act', a); await wait(25); actions++;
       if (c.toasts.length > before) errors++;

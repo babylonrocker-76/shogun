@@ -75,6 +75,8 @@ class Game {
     Object.assign(g, o);
     g.players = o.players.map(p => ({ ...p, connected: !!p.ai, explored: new Set(p.explored) }));
     for (const p of g.players) if (p.ai) g.handicap(p);
+    // vecchi salvataggi: le carte rimaste sul banco del mercato tornano nel cimitero
+    if (g.market?.length) { g.discard = [...(g.discard || []), ...g.market]; g.market = []; }
     return g;
   }
   // Riprende la partita dopo il caricamento: se tocca a un clan dell'IA, riparte a giocare.
@@ -148,7 +150,7 @@ class Game {
     // Mazzo
     this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
     this.discard = [];
-    this.market = [this.draw(), this.draw(), this.draw()];
+    this.market = []; // il mercato delle carte non c'è più: mazzo di pesca e cimitero
     const homes = [];
     for (const p of this.players) {
       const f = FACTIONS[p.faction];
@@ -240,6 +242,8 @@ class Game {
     const income = terrs.length + terrs.filter(i => this.terr[i].castle).length + (p.faction === 'asagiri' ? 2 : 0) - terrs.filter(i => this.terr[i].devastated).length + (gather.koku || 0);
     p.koku += Math.max(0, income);
     const r = this.res(p);
+    // i Kurogane, maestri forgiatori, ricavano 1 ferro in più a ogni turno
+    if (p.faction === 'kurogane') gather.ferro = (gather.ferro || 0) + 1;
     for (const k of Object.keys(RESOURCES)) r[k] += gather[k] || 0;
     const mats = Object.keys(RESOURCES).filter(k => gather[k]).map(k => `+${gather[k]} ${RESOURCES[k][0]}`).join(' ');
     const glory = Math.floor(terrs.length / 6) + (this.terr[MAP.kyoto].owner === p.token ? 1 : 0);
@@ -662,6 +666,8 @@ class Game {
   // ---------- mercato delle merci ----------
   goodsPrice(k) { return Math.max(1, Math.round((this.prices ||= { ...GOODS_BASE })[k] ?? GOODS_BASE[k])); }
   goodsSell(k) { return Math.max(1, Math.floor(this.goodsPrice(k) / 2)); }
+  // Dama Hanae (Asagiri, sul campo) vende le merci a prezzo pieno invece che a metà
+  sellDiv(p) { return p && p.faction === 'asagiri' && this.hero(p) ? 1 : 2; }
   driftPrices() { const pr = (this.prices ||= { ...GOODS_BASE }); for (const k of Object.keys(GOODS_BASE)) pr[k] += (GOODS_BASE[k] - pr[k]) * 0.3; }
   do_goods(p, { res, qty, side }) {
     if (!GOODS_BASE[res]) fail('Merce sconosciuta.');
@@ -678,14 +684,15 @@ class Game {
     } else if (side === 'sell') {
       if ((r[res] || 0) < n) fail(`Hai solo ${r[res] || 0} ${RESOURCES[res][1].toLowerCase()}.`);
       let x = pr[res];
-      for (let i = 0; i < n; i++) { total += Math.max(1, Math.floor(Math.round(x) / 2)); x = Math.max(GOODS_BASE[res] / 2, x - GOODS_BASE[res] * 0.15); }
+      const dv = this.sellDiv(p);
+      for (let i = 0; i < n; i++) { total += Math.max(1, Math.floor(Math.round(x) / dv)); x = Math.max(GOODS_BASE[res] / 2, x - GOODS_BASE[res] * 0.15); }
       r[res] -= n; p.koku += total; pr[res] = x;
       this.addLog(`${p.name} vende ${n} ${RESOURCES[res][1].toLowerCase()} ${RESOURCES[res][0]} al mercato per ${total} koku.`);
     } else fail('Operazione non valida.');
   }
-  goodsQuote(k, n, side) {
-    const b = GOODS_BASE[k]; let x = (this.prices ||= { ...GOODS_BASE })[k], t = 0;
-    for (let i = 0; i < n; i++) { if (side === 'buy') { t += Math.max(1, Math.round(x)); x = Math.min(b * 3, x + b * 0.15); } else { t += Math.max(1, Math.floor(Math.round(x) / 2)); x = Math.max(b / 2, x - b * 0.15); } }
+  goodsQuote(k, n, side, p) {
+    const b = GOODS_BASE[k], dv = this.sellDiv(p); let x = (this.prices ||= { ...GOODS_BASE })[k], t = 0;
+    for (let i = 0; i < n; i++) { if (side === 'buy') { t += Math.max(1, Math.round(x)); x = Math.min(b * 3, x + b * 0.15); } else { t += Math.max(1, Math.floor(Math.round(x) / dv)); x = Math.max(b / 2, x - b * 0.15); } }
     return t;
   }
 
@@ -781,7 +788,9 @@ class Game {
     if (p.faction === 'asagiri') c -= 1;
     return Math.max(0, c);
   }
+  // il mercato delle carte è stato tolto: le carte arrivano pescando, esplorando e forgiando nel castello
   do_buy(p, { idx }) {
+    fail('Il mercato delle carte è chiuso: le carte si pescano a ogni turno, si trovano esplorando e si forgiano nel castello.');
     const id = this.market[idx];
     if (!id) fail('Carta non disponibile.');
     const cost = this.cardCost(p, id);
@@ -940,21 +949,20 @@ class Game {
       : { fog: 1 });
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved, marched: x.owner === me ? !!x.marched : undefined, mp: x.owner === me ? this.mpOf(this.players.find(q => q.token === x.owner), x) : undefined, mpMax: x.owner === me ? this.moveRange(this.players.find(q => q.token === x.owner), x) : undefined }));
-    base.market = this.market;
     // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
     if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, train: this.trainCost(u), req: c.req || null, miss: this.unitReq(meP, u) }])), produced: meP.flags?.prod || [], castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
     base.yields = TERRAIN_YIELD; base.capitalYield = CAPITAL_YIELD;
-    base.goods = Object.fromEntries(Object.keys(GOODS_BASE).map(k => [k, { base: GOODS_BASE[k], buy1: this.goodsQuote(k, 1, 'buy'), buy5: this.goodsQuote(k, 5, 'buy'), sell1: this.goodsQuote(k, 1, 'sell'), sell5: this.goodsQuote(k, 5, 'sell') }]));
+    base.goods = Object.fromEntries(Object.keys(GOODS_BASE).map(k => [k, { base: GOODS_BASE[k], buy1: this.goodsQuote(k, 1, 'buy'), buy5: this.goodsQuote(k, 5, 'buy'), sell1: this.goodsQuote(k, 1, 'sell', meP), sell5: this.goodsQuote(k, 5, 'sell', meP) }]));
     // resoconti delle battaglie in cui il giocatore è coinvolto
     base.battles = (this.battles || []).filter(b => b.tokens.includes(me)).map(({ tokens, ...b }) => b);
     // domini dei clan: informazione pubblica, usata per l'alone colorato sulla mappa
     base.domains = this.terr.map((t, i) => (t.owner && t.owner !== 'ninja' ? [i, idx(t.owner)] : null)).filter(Boolean);
     base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));
     if (meP && this.current() === meP) {
+      base.pile = { deck: this.deck.length, discard: this.discard.length, recent: this.discard.slice(-15).reverse(), draw: meP.faction === 'asagiri' ? 2 : 1 };
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
       base.reachFree = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachFree(meP, x)]));
       base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null && HEX[i].land && !HEX[i].capital ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));
-      base.cardCosts = this.market.map(id => this.cardCost(meP, id));
     }
     return base;
   }

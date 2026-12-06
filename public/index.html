@@ -112,28 +112,33 @@
     <button id="trayToggle" title="Riduci / espandi il pannello carte">▴</button>
   </section>
   <div id="cardMenu" class="hidden"></div>
-  <!-- la mano: carte a ventaglio sul bordo basso della mappa -->
-  <section id="handFan">
-    <div class="fan-label"><span class="tk">手</span>Mano <b id="handCount"></b></div>
-    <div class="fan"><div id="hand" class="fan-group"></div><div id="actions" class="fan-group"></div></div>
-  </section>
   <aside id="side">
     <div id="sideTop">
     <div id="meCard"></div>
     <button id="rivalsToggle" class="fold"><span class="tk">敵</span>Daimyo rivali <i>▾</i></button>
     <div id="playersBox"></div>
     <div id="offersBox"></div>
-    <div id="hoverPrev" class="hidden"></div>
-    <div id="selBox"></div>
+    <div id="hoverPrev"><div class="hp-none">Passa il mouse sulla mappa: qui compaiono le azioni possibili in quel punto.</div></div>
     </div>
     <nav id="tabs">
-      <button data-tab="market" class="active"><span class="tk">市</span>Mercato</button>
+      <button data-tab="market" class="active"><span class="tk">手</span>Mano <b id="handDot"></b></button>
+      <button data-tab="sel"><span class="tk">地</span>Territorio</button>
+      <button data-tab="goods"><span class="tk">市</span>Merci</button>
       <button data-tab="log"><span class="tk">記</span>Cronache <b id="logDot"></b></button>
     </nav>
     <div id="pane-market" class="pane">
+      <div id="handBox">
+        <div class="sec-sub hand-head"><span class="tk">手</span>Mano <b id="handCount"></b><small>clic: menu · doppio clic: gioca</small></div>
+        <div id="handRow"><div id="hand"></div><div id="actions"></div></div>
+        <div id="handEmpty" class="hint">Nessuna carta in mano: ne peschi una a ogni turno, altre si trovano esplorando o si forgiano nel castello.</div>
+      </div>
+      <div id="piles"></div>
+    </div>
+    <div id="pane-sel" class="pane hidden">
+      <div id="selBox"></div>
+    </div>
+    <div id="pane-goods" class="pane hidden">
       <div id="goods"></div>
-      <div class="sec-sub">札 Carte <small>· vanno in mano e non consumano azioni</small></div>
-      <div id="market" class="cards"></div>
     </div>
     <div id="pane-log" class="pane hidden">
       <input id="chat" placeholder="Scrivi agli altri daimyo e premi Invio">

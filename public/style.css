@@ -290,7 +290,7 @@ h1, h2, h3, .me-head h3, .terr-head h3, .pl .who b, #turnInfo, .tm-box h3, #btnE
    v2: palette unica inchiostro-indaco e oro (in armonia con mare e mappa),
    mano in un vassoio in basso sempre visibile
    ===================================================================== */
-:root { --side: 370px; --bg1: #121b2a; --bg2: #0a1019; --line: #c9a13b4d; --txt: #ece2c9; --dim: #9fa6b2; --panel: #ffffff09; }
+:root { --side: 520px; --bg1: #121b2a; --bg2: #0a1019; --line: #c9a13b4d; --txt: #ece2c9; --dim: #9fa6b2; --panel: #ffffff09; }
 #topbar { background: linear-gradient(#0a1019f2, #0a1019b8); border-bottom: 1px solid var(--line); box-shadow: 0 2px 14px #0009; }
 #side { background: linear-gradient(180deg, var(--bg1), var(--bg2)); border-left: 1px solid var(--line); overflow-y: auto; }
 #side::before { opacity: .045; }
@@ -968,3 +968,53 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 #hoverPrev .hp-far { margin-top: 4px; }
 #hoverPrev.stale { opacity: .45; }
 .hex.stop { stroke: #ffd76a !important; stroke-width: 4; stroke-dasharray: none; fill: #ffd76a !important; fill-opacity: .25 !important; }
+
+/* ===== v16 · mano nella barra laterale (il mercato delle carte non c'è più) ===== */
+#handBox { margin-bottom: 12px; }
+#handBox .hand-head { display: flex; align-items: center; gap: 6px; }
+#handBox .hand-head .tk { font-family: var(--brush); color: var(--gold); font-size: 16px; }
+#handBox .hand-head b { font-family: 'Shippori Mincho', serif; font-weight: 700; font-size: 12px; background: #ffffff1f; color: var(--txt); border-radius: 8px; padding: 0 6px; }
+#handBox .hand-head b.over { background: #ff5a3c; color: #fff; animation: blink 1.2s infinite; }
+#handBox .hand-head small { margin-left: auto; color: var(--dim); font-size: 11px; }
+#handRow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 7px; justify-items: center; }
+#handRow > div { display: contents; }
+#handRow .card { --w: 90px; transition: transform .15s, box-shadow .15s; }
+#handRow .card:hover, #handRow .card.menu-open { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--gold), 0 10px 22px #000c; z-index: 3; }
+#handRow .card .fl { display: none; }
+#handEmpty { font-size: 12px; color: var(--dim); font-style: italic; }
+#piles { margin-bottom: 12px; }
+.pile-row { display: grid; grid-template-columns: auto auto 1fr; gap: 14px; align-items: center; }
+.pile { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; }
+.pile.grave { cursor: pointer; }
+.pile-stack { position: relative; width: 78px; height: calc(78px * 1.62); }
+.pile-stack i { position: absolute; inset: 0; border-radius: 6px; background: #2a1f18; border: 1px solid #c9a13b66; }
+.pile-stack i:nth-child(1) { transform: translate(4px, 4px); } .pile-stack i:nth-child(2) { transform: translate(3px, 3px); } .pile-stack i:nth-child(3) { transform: translate(2px, 2px); } .pile-stack i:nth-child(4) { transform: translate(1px, 1px); }
+.card-back { position: absolute; inset: 0; border-radius: 6px; border: 2px solid #c9a13b; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 45%, #7a1f17 0 32%, transparent 33%), repeating-linear-gradient(45deg, #241a14 0 6px, #2d2118 6px 12px); box-shadow: inset 0 0 0 4px #1a1310, inset 0 0 0 5px #c9a13b88; }
+.card-back span { font-family: var(--brush); font-size: 30px; color: #ffd76a; text-shadow: 0 2px 0 #000; }
+.pile-top { position: absolute; inset: 0; }
+.pile-top .card { --w: 78px; filter: grayscale(.55) brightness(.8); }
+.pile.grave:hover .pile-top .card, .pile.grave.open .pile-top .card { filter: none; box-shadow: 0 0 0 2px var(--gold); }
+.card-empty { position: absolute; inset: 0; border: 1px dashed #c9a13b55; border-radius: 6px; display: grid; place-items: center; font-family: var(--brush); color: #c9a13b55; font-size: 28px; }
+.pile-lbl { font-size: 12px; color: var(--txt); display: flex; align-items: center; gap: 4px; }
+.pile-lbl b { font-family: var(--brush); color: var(--gold); font-weight: normal; }
+.pile-lbl em { font-style: normal; background: #ffffff1f; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.pile-note { font-size: 11px; color: var(--dim); line-height: 1.4; }
+.grave-list { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #0005; }
+.grave-list small { color: var(--dim); font-size: 11px; }
+.gl-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; justify-items: center; margin-top: 4px; }
+.gl-row .card { --w: 80px; }
+/* v16: barra laterale a schede senza scorrimento generale: in alto clan, rivali e anteprima; sotto le schede */
+#side { overflow: hidden !important; }
+#sideTop { flex: none !important; overflow: visible !important; }
+#side > .pane { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; }
+#hoverPrev.hidden { display: block !important; }
+#hoverPrev { min-height: 50px; }
+#pane-sel #selBox { padding: 0; border: none; }
+#tabs button { white-space: nowrap; }
+#piles .pile-top .card { --w: 78px; }
+#cardBar .minis .card, #cardBar .slot.mini { --w: 56px; }
+#cardBar .slot.mini { width: 56px; height: calc(56px * 1.62); font-size: 18px; }
+#cardBar .cb-group { padding: 0 10px; }
+#cardBar .minis { min-height: 92px; }
+#cardBar .cb-hero .minis .card.hero-card { --w: 58px; }
