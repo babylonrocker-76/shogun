@@ -33,12 +33,14 @@
 <script>
 Promise.all([fetch('/api/cards').then(r => r.json()), fetch('/api/factions').then(r => r.json())]).then(([CARDS, FACTIONS]) => {
   const out0 = document.getElementById('out');
+  const L = [['troops', '兵 Truppe che porta all\'eroe'], ['atk', '攻 Attacco: forza quando l\'eroe attacca'], ['def', '防 Difesa: forza quando l\'eroe è attaccato'], ['power', 'Forza in più all\'eroe'], ['move', 'Movimento in più'], ['star', 'Prestigio'], ['koku', '石 Koku'], ['ap', '灯 Azioni in più'], ['draw', 'Carte pescate'], ['bolt', 'Imboscata: forza al prossimo attacco'], ['fire', 'Sabotaggio delle guarnigioni'], ['eye', 'Esplorazione a distanza'], ['again', 'La pedina può muovere di nuovo'], ['up', 'Forte contro (+1)'], ['down', 'Debole contro (−1)']];
+  out0.insertAdjacentHTML('beforeend', `<div class="icon-legend">${L.map(([k, t]) => `<span>${icon(k)}${t}</span>`).join('')}</div>`);
   out0.insertAdjacentHTML('beforeend', `<h2>英 Eroi <small>· uno per clan, guida l'esercito e porta le carte speciali · 6 carte</small></h2><div class="gallery heroes">${Object.entries(FACTIONS).map(([id, f]) => `<div>${heroCardHTML(id, f)}<div class="meta">${f.name}</div></div>`).join('')}</div>`);
   const groups = [
     ['兵 Truppe', 'entrano negli 8 slot dell\'esercito dell\'eroe', ([, c]) => c.type === 'truppa'],
     ['装 Arsenale', 'si equipaggiano all\'eroe', ([, c]) => c.type === 'equip'],
     ['策 Tattiche', 'effetto immediato', ([, c]) => c.type === 'tattica'],
-    ['並 Tesori comuni', 'si trovano e si comprano', ([, c]) => c.tier === 1],
+    ['並 Tesori comuni', 'sono nel mazzo e si pescano', ([, c]) => c.tier === 1],
     ['稀 Tesori rari', 'solo esplorando, conquistando i ninja o scambiando', ([, c]) => c.tier === 2],
     ['伝 Tesori leggendari', 'i più potenti: solo trovati o scambiati', ([, c]) => c.tier === 3],
   ];
@@ -49,7 +51,7 @@ Promise.all([fetch('/api/cards').then(r => r.json()), fetch('/api/factions').the
       `<div>${cardHTML(id, c, {})}<div class="meta">${c.copies ? `${c.copies} copie nel mazzo` : 'non è nel mazzo: si trova esplorando'}</div></div>`).join('')}</div>`);
     if (title.startsWith('兵')) out.insertAdjacentHTML('beforeend', `<div class="mtable"><h3>攻防 Forze e debolezze</h3>
       <p>In battaglia ogni carta truppa vale il suo <b>attacco 攻</b> quando l'eroe attacca e la sua <b>difesa 防</b> quando è attaccato. Ogni carta forte <b class="g">▲</b> contro un tipo di truppa schierato dal nemico (anche la guarnigione) dà <b class="g">+1</b>, ogni carta debole <b class="r">▼</b> contro un tipo nemico toglie <b class="r">−1</b>. Le battaglie si giocano al meglio di 3 assalti, di 5 contro un castello: forza + d6 contro forza + d6. La cavalleria non ha vantaggi contro un castello: non si caricano le mura. Un <b>castello</b> dà +3 di mura e +50% alla forza delle truppe che lo difendono; colline e foreste danno +1 alla difesa, le montagne +2.</p>
-      <table><tr><th></th><th>Truppa</th><th>兵</th><th>攻</th><th>防</th><th class="g">▲ Forte contro</th><th class="r">▼ Debole contro</th></tr>${list.map(([, c]) => `<tr><td class="kj">${c.kanji}</td><td>${c.name}</td><td>${c.troops}</td><td>${c.atk}</td><td>${c.def}</td><td class="g">${(c.strong || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td><td class="r">${(c.weak || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td></tr>`).join('')}</table></div>`);
+      <table><tr><th></th><th>Truppa</th><th>${icon('troops')} 兵</th><th>${icon('atk')} 攻</th><th>${icon('def')} 防</th><th class="g">${icon('up')} Forte contro</th><th class="r">${icon('down')} Debole contro</th></tr>${list.map(([, c]) => `<tr><td class="kj">${c.kanji}</td><td>${c.name}</td><td>${c.troops}</td><td>${c.atk}</td><td>${c.def}</td><td class="g">${(c.strong || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td><td class="r">${(c.weak || []).map(u => UNIT_SHORT[u]).join(', ') || '—'}</td></tr>`).join('')}</table></div>`);
   }
 });
 </script>

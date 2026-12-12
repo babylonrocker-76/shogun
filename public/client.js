@@ -533,7 +533,7 @@ function barracksEl(t, m, noAp) {
     const ok = canPay(m, info.cost), miss = info.miss || [];
     const why = besieged ? 'Il castello è assediato' : done ? 'Il castello ha già prodotto una truppa in questo turno: riprova al prossimo' : miss.length ? miss.join(', ') : !ok ? costWhy(info.cost, m) : '';
     const whyT = besieged || done || miss.length ? why : !canPay(m, info.train) ? costWhy(info.train, m) : '';
-    const row = html(`<div class="bk-row ${miss.length ? 'locked' : ''}"><span class="bk-kj">${c.kanji}</span><div class="bk-mid"><span class="bk-nm">${UNIT_SHORT[u] || c.name} <small>攻${c.atk} 防${c.def}</small></span><span class="bk-cost">${costHTML(info.cost, m)}${miss.length ? `<em>🔒 ${miss.join(', ')}</em>` : ''}</span></div></div>`);
+    const row = html(`<div class="bk-row ${miss.length ? 'locked' : ''}"><span class="bk-kj">${c.kanji}</span><div class="bk-mid"><span class="bk-nm">${UNIT_SHORT[u] || c.name} <small>${icon('atk')}攻${c.atk} ${icon('def')}防${c.def}</small></span><span class="bk-cost">${costHTML(info.cost, m)}${miss.length ? `<em>🔒 ${miss.join(', ')}</em>` : ''}</span></div></div>`);
     const go = !why;
     const mk = (label, title, enabled, fn, w = why) => { const b = html(`<button class="bk-btn" title="${title}">${label}</button>`); b.disabled = !enabled; if (!enabled) b.title = w || title; b.onclick = fn; return b; };
     const btns = html('<div class="bk-btns"></div>');

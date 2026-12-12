@@ -1018,3 +1018,21 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 #cardBar .cb-group { padding: 0 10px; }
 #cardBar .minis { min-height: 92px; }
 #cardBar .cb-hero .minis .card.hero-card { --w: 58px; }
+
+/* ===== v17 · icone leggibili sulle carte ===== */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+.ic-atk { color: #ff7a5c; } .ic-def { color: #7fb4ff; } .ic-troops { color: #f3d27a; } .ic-power { color: #ff9a6a; }
+.ic-move { color: #8fe08a; } .ic-star { color: #ffd54a; } .ic-koku { color: #f0c060; } .ic-ap { color: #ffb347; }
+.ic-draw { color: #d9c7ff; } .ic-fire { color: #ff6a3a; } .ic-eye { color: #bfe3ff; } .ic-again { color: #8fe08a; }
+.ic-bolt { color: #ffe06a; } .ic-slots { color: #e0cfa0; }
+.card .st { display: inline-flex; align-items: center; gap: calc(var(--w) * .015); }
+.card .st .ic { width: calc(var(--w) * .12); height: calc(var(--w) * .12); }
+.card .st .skj { font-style: normal; font-size: .75em; opacity: .7; }
+.card .st b { font-weight: 700; }
+.card .mu .ic { width: calc(var(--w) * .1); height: calc(var(--w) * .1); }
+.card .mu-s .ic { color: #2f6a2a; } .card .mu-w .ic { color: #a8261c; }
+.bk-nm small .ic { width: 12px; height: 12px; }
+.icon-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 14px; font-size: 13px; }
+.icon-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.icon-legend .ic { width: 18px; height: 18px; }
+.hero-card .st .ic-power { color: #a8261c; } .hero-card .st .ic-move { color: #2f6a2a; } .hero-card .st .ic-troops { color: #6a4a10; } .hero-card .st .ic-slots { color: #5a4a30; }
