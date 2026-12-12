@@ -226,6 +226,7 @@ class Game {
       if (p.faction === 'shiranami' && (HEX[targetHex].coastal || HEX[pawn.hex].coastal)) s += FACTIONS.shiranami.hero.coastBonus;
     }
     if (p.faction === 'onikuma') s += 1;
+    if (p.faction === 'kurogane' && pawn.hero) s += Math.min(3, p.equip.length);
     return s;
   }
 
@@ -243,7 +244,7 @@ class Game {
     p.koku += Math.max(0, income);
     const r = this.res(p);
     // i Kurogane, maestri forgiatori, ricavano 1 ferro in più a ogni turno
-    if (p.faction === 'kurogane') gather.ferro = (gather.ferro || 0) + 1;
+    if (p.faction === 'kurogane') { gather.ferro = (gather.ferro || 0) + 1; gather.pietra = (gather.pietra || 0) + 1; }
     for (const k of Object.keys(RESOURCES)) r[k] += gather[k] || 0;
     const mats = Object.keys(RESOURCES).filter(k => gather[k]).map(k => `+${gather[k]} ${RESOURCES[k][0]}`).join(' ');
     const glory = Math.floor(terrs.length / 6) + (this.terr[MAP.kyoto].owner === p.token ? 1 : 0);
@@ -485,6 +486,7 @@ class Game {
       if (p.faction === 'shiranami' && (HEX[hex].coastal || HEX[pawn.hex].coastal)) aLines.push(['Re delle Maree: costa', FACTIONS.shiranami.hero.coastBonus, '波']);
     }
     if (p.faction === 'onikuma') aLines.push(['Furia Onikuma', 1, '熊']);
+    if (p.faction === 'kurogane' && pawn.hero && p.equip.length) aLines.push(['Acciaio forgiato (Kurogane)', Math.min(3, p.equip.length), '鉄']);
     if (p.flags.ambush) aLines.push(['Tattica e sorpresa', p.flags.ambush, '策']);
     // ---- difensori ----
     const dTroops = [], dOther = [], foeUnits = [];
@@ -769,13 +771,20 @@ class Game {
     this.addLog(`${p.name} arruola nel castello di ${HEX[hex].name}: la carta «${CARDS[id].name}» entra nella mano.`);
   }
 
+  // ogni castello già posseduto rende il successivo più caro del 50% (i Kurogane, maestri costruttori, pagano un quarto in meno)
+  castleCost(p) {
+    const n = this.owned(p).filter(h => this.terr[h].castle).length;
+    const mult = (1 + 0.5 * n) * (p.faction === 'kurogane' ? 0.75 : 1);
+    return Object.fromEntries(Object.entries(CASTLE_BUILD).map(([k, v]) => [k, Math.ceil(v * mult)]));
+  }
   do_castle(p, { hex }) {
     this.needLand(hex);
     const t = this.terr[hex];
     if (t.owner !== p.token) fail('Il territorio deve essere tuo.');
     if (t.castle) fail('C\'è già un castello.');
-    this.needPay(p, CASTLE_BUILD);
-    this.spendAP(p); this.pay(p, CASTLE_BUILD); t.castle = true; p.prestige += 1;
+    const cost = this.castleCost(p);
+    this.needPay(p, cost);
+    this.spendAP(p); this.pay(p, cost); t.castle = true; p.prestige += 1;
     // il castello arriva con la sua guarnigione di ashigaru
     if (t.garrison < 2) { const m = this.garrisonMix(hex); m.fanteria = (m.fanteria || 0) + 2 - t.garrison; this.setMix(hex, m); }
     this.addLog(`${p.name} erige un castello a ${HEX[hex].name} e vi pone una guarnigione di ashigaru (+1 prestigio).`);
@@ -950,7 +959,7 @@ class Game {
     base.pawns = this.pawns.filter(x => explored.has(x.hex) || x.owner === me)
       .map(x => ({ id: x.id, o: idx(x.owner), hex: x.hex, troops: x.troops, hero: x.hero, moved: x.moved, marched: x.owner === me ? !!x.marched : undefined, mp: x.owner === me ? this.mpOf(this.players.find(q => q.token === x.owner), x) : undefined, mpMax: x.owner === me ? this.moveRange(this.players.find(q => q.token === x.owner), x) : undefined }));
     // caserma dei castelli: costi di addestramento e di forgia per questo giocatore
-    if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, train: this.trainCost(u), req: c.req || null, miss: this.unitReq(meP, u) }])), produced: meP.flags?.prod || [], castle: CASTLE_BUILD, recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
+    if (meP) base.barracks = { train: CASTLE_GARRISON, forge: CASTLE_CARDS, cost: Object.fromEntries(Object.entries(UNIT_COST).map(([u, c]) => [u, { cost: c.cost, train: this.trainCost(u), req: c.req || null, miss: this.unitReq(meP, u) }])), produced: meP.flags?.prod || [], castle: this.castleCost(meP), recruit: RECRUIT_COST, max: GARRISON_MAX, rate: Object.fromEntries(Object.entries(GARRISON).map(([k, v]) => [k, v.rate])) };
     base.yields = TERRAIN_YIELD; base.capitalYield = CAPITAL_YIELD;
     base.goods = Object.fromEntries(Object.keys(GOODS_BASE).map(k => [k, { base: GOODS_BASE[k], buy1: this.goodsQuote(k, 1, 'buy'), buy5: this.goodsQuote(k, 5, 'buy'), sell1: this.goodsQuote(k, 1, 'sell', meP), sell5: this.goodsQuote(k, 5, 'sell', meP) }]));
     // resoconti delle battaglie in cui il giocatore è coinvolto

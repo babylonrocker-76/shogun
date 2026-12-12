@@ -58,10 +58,12 @@ function aiStep(g, p, HEX, MAP) {
   const castles = g.owned(p).filter(h => g.terr[h].castle);
   if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
   // mercato delle merci: vende i materiali in eccesso, compra ciò che manca per un castello se è ricco
-  { const { CASTLE_BUILD, GOODS_BASE } = require('./data'), r = g.res(p);
+  // castelli: al massimo 1 ogni 6 territori (minimo 1), e solo se c'è un territorio di valore dove costruirlo
+  const castleCap = Math.max(1, Math.floor(g.owned(p).length / 6)), CB = g.castleCost(p);
+  { const { GOODS_BASE } = require('./data'), r = g.res(p), CASTLE_BUILD = CB;
     for (const k of Object.keys(GOODS_BASE)) if (r[k] > 25 && tryAct({ type: 'goods', res: k, qty: 5, side: 'sell' })) return true;
-    if (p.koku >= 30 && castles.length < 4) for (const k of Object.keys(GOODS_BASE)) { const need = (CASTLE_BUILD[k] || 0) - r[k]; if (need > 0 && g.goodsQuote(k, Math.min(5, need), 'buy') <= p.koku - CASTLE_BUILD.koku - 4) { if (tryAct({ type: 'goods', res: k, qty: Math.min(5, need), side: 'buy' })) return true; } } }
-  if (g.canPay(p, require('./data').CASTLE_BUILD)) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
+    if (p.koku >= 30 && castles.length < castleCap) for (const k of Object.keys(GOODS_BASE)) { const need = (CASTLE_BUILD[k] || 0) - r[k]; if (need > 0 && g.goodsQuote(k, Math.min(5, need), 'buy') <= p.koku - CASTLE_BUILD.koku - 4) { if (tryAct({ type: 'goods', res: k, qty: Math.min(5, need), side: 'buy' })) return true; } } }
+  if (castles.length < castleCap && g.canPay(p, CB)) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
   // caserma: rinforza la guarnigione dei castelli sguarniti e forgia carte truppa per l'eroe
   // sceglie il tipo migliore che può permettersi (dall'ultimo, il più forte), lasciando qualche koku di riserva
   const best = list => [...list].reverse().find(u => !g.unitReq(p, u).length && g.canPay(p, Object.fromEntries(Object.entries(require('./data').UNIT_COST[u].cost).map(([k, v]) => [k, k === 'koku' ? v + 3 : v]))));
