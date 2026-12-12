@@ -55,7 +55,10 @@ function cardStats(c) {
 function cardHTML(id, c, opts = {}) {
   const [tk, tn] = TYPE[c.type];
   const tier = c.tier ? TIER[c.tier] : null;
-  const st = cardStats(c);
+  const all = cardStats(c);
+  // carte truppa: truppe, attacco e difesa in una fascia sotto l'illustrazione; gli altri bonus sotto il nome
+  const nCore = c.unit ? [c.troops, c.atk, c.def].filter(Boolean).length : 0;
+  const core = all.slice(0, nCore), st = all.slice(nCore);
   const art = c.unit && window.unitArt ? unitArt(c.unit)
     : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1d1a16" stroke-width="7" stroke-linecap="round" stroke-dasharray="215 60" transform="rotate(-70 50 50)" opacity=".85"/><circle cx="51" cy="49" r="37" fill="none" stroke="#1d1a16" stroke-width="2" stroke-dasharray="120 140" transform="rotate(30 50 50)" opacity=".4"/></svg><span class="kj ${c.kanji.length > 1 ? 'long' : ''}">${c.kanji}</span>`;
   const badgeTitle = tier ? `Tesoro ${tier[1]}${c.equip ? ' da equipaggiare' : ''}` : tn;
@@ -64,11 +67,12 @@ function cardHTML(id, c, opts = {}) {
     <span class="badge" title="${badgeTitle}">${tier ? tier[0] : tk}</span>${c.equip ? '<span class="badge2" title="Si equipaggia all\'eroe">装</span>' : ''}
     <div class="face">
       <div class="art">${art}${c.unit ? `<span class="seal">${c.kanji}</span>` : ''}</div>
+      ${core.length ? `<div class="core">${core.map(([t, d]) => `<span class="st" title="${d}">${t}</span>`).join('')}</div>` : ''}
       <div class="nm">${c.name}</div>
       ${st.length ? `<div class="stats">${st.map(([t, d]) => `<span class="st" title="${d}">${t}</span>`).join('')}</div>` : ''}
       ${matchupHTML(c)}
       ${c.text ? `<div class="tx">${c.text}</div>` : ''}
-      <div class="fl">«${c.flavor}»</div>
+      ${c.flavor ? `<div class="fl" title="${c.flavor.replace(/"/g, '&quot;')}">«${c.flavor}»</div>` : ''}
     </div>
     ${opts.buttons ? `<div class="cbar">${opts.buttons}</div>` : ''}
   </div>`;

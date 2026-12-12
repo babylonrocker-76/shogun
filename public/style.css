@@ -1036,3 +1036,24 @@ body.tray-closed #cardBar { transform: translateY(calc(-100% + 24px)); }
 .icon-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .icon-legend .ic { width: 18px; height: 18px; }
 .hero-card .st .ic-power { color: #a8261c; } .hero-card .st .ic-move { color: #2f6a2a; } .hero-card .st .ic-troops { color: #6a4a10; } .hero-card .st .ic-slots { color: #5a4a30; }
+
+/* ===== v18 · carte truppa: impaginazione compatta ===== */
+.card.has-art .art { height: calc(var(--w) * .56); }
+.card .core { position: relative; z-index: 2; display: flex; justify-content: center; gap: calc(var(--w) * .025); margin: calc(var(--w) * -.075) calc(var(--w) * .04) 0; }
+.card .core .st { font-size: calc(var(--w) * .085); padding: calc(var(--w) * .008) calc(var(--w) * .03); box-shadow: 0 1px 3px #0008; border: 1px solid #c9a13b88; }
+.card .core .st .skj { display: none; }
+.card.has-art .nm { margin-top: calc(var(--w) * .025); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card.has-art .stats { margin: calc(var(--w) * .02) 0 0; }
+.card.has-art .mu { margin-top: calc(var(--w) * .025); flex-wrap: nowrap; }
+.card.has-art .mu span { flex-wrap: nowrap; }
+.card.has-art .fl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: auto; padding-bottom: calc(var(--w) * .03); }
+#cardPreview .card.has-art .core .st .skj { display: inline; }
+.card.has-art .art { height: calc(var(--w) * .64); }
+.card .core { gap: calc(var(--w) * .02); margin-left: calc(var(--w) * .02); margin-right: calc(var(--w) * .02); }
+.card .core .st { font-size: calc(var(--w) * .095); padding: calc(var(--w) * .008) calc(var(--w) * .035); }
+.card .core .st .ic { width: calc(var(--w) * .11); height: calc(var(--w) * .11); }
+.card.has-art .art .seal { top: calc(var(--w) * .04); bottom: auto; }
+.card .core .st { flex: 1 1 0; min-width: 0; justify-content: center; }
+#cardPreview .card .core .st { font-size: calc(var(--w) * .078); }
+#cardPreview .card .core .st .ic { width: calc(var(--w) * .09); height: calc(var(--w) * .09); }
+#cardPreview .card.has-art .fl { white-space: normal; display: block; }
