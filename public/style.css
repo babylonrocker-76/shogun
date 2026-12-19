@@ -229,6 +229,9 @@ label { display: flex; flex-direction: column; gap: 4px; }
 .card.tier3 { --c1: #f3c94b; --c2: #8a5a00; --acc: #fff6cf; box-shadow: 0 0 0 1px #000, 0 0 14px #f3c94baa, 0 4px 10px #000a; animation: legend 3s ease-in-out infinite; }
 @keyframes legend { 50% { box-shadow: 0 0 0 1px #000, 0 0 22px #ffe58a, 0 4px 10px #000a; } }
 .card.tier3 .face { background: radial-gradient(120% 70% at 50% 30%, #fffbe8, #f3e0a6 70%, #dcb75c); }
+.card.tier4 { --c1: #b0492c; --c2: #3a120a; --acc: #ffd3b8; box-shadow: 0 0 0 1px #000, 0 0 12px #ff7a3a99, 0 4px 10px #000a; animation: forge 2.4s ease-in-out infinite; }
+@keyframes forge { 50% { box-shadow: 0 0 0 1px #000, 0 0 20px #ffa060, 0 4px 10px #000a; } }
+.card.tier4 .face { background: radial-gradient(120% 70% at 50% 30%, #fff4ec, #f0d2bf 70%, #d39a7a); }
 .card .nobuy { color: #8a2a1a; font-size: .9em; }
 /* scambi */
 .tradeBtn { font-family: var(--jp); background: transparent; color: var(--gold); border: 1px solid var(--line); border-radius: 50%; width: 28px; height: 28px; padding: 0; margin-left: auto; }

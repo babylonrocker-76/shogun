@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE } = require('./data');
+const { FACTIONS, CARDS, randomTreasure, MASTER_FIND, randomMasterwork, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE } = require('./data');
 const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
@@ -373,6 +373,8 @@ class Game {
     } else msg += 'terre tranquille.';
     if (firstEver) { p.prestige += 1; msg += ' Primo a mapparle: +1 prestigio.'; }
     if (msg) this.addLog(msg);
+    // i maestri al seguito dell'eroe cercano materiali rari: a volte ne nasce un capolavoro
+    if (pawn.hero) for (const m of p.equip.filter(id => CARDS[id].master)) if (Math.random() < MASTER_FIND) this.forgeMasterwork(p, m);
   }
 
   do_raid(p, { pawnId, hex }) {
@@ -790,6 +792,16 @@ class Game {
     this.addLog(`${p.name} erige un castello a ${HEX[hex].name} e vi pone una guarnigione di ashigaru (+1 prestigio).`);
   }
 
+  // ---------- maestri e capolavori ----------
+  takenMasterworks() { return this.players.flatMap(o => [...o.hand, ...o.equip]); }
+  forgeMasterwork(p, masterId) {
+    const m = CARDS[masterId];
+    const id = randomMasterwork(m.master, this.takenMasterworks());
+    p.hand.push(id);
+    this.addLog(`⚒ ${m.name} di ${p.name} forgia un capolavoro: «${CARDS[id].name}»!`);
+    return id;
+  }
+
   // ---------- carte ----------
   cardCost(p, id) {
     let c = CARDS[id].cost;
@@ -852,6 +864,8 @@ class Game {
       if (p.equip.length >= this.heroSlots(p)) fail('L\'eroe non ha slot liberi: togli prima un equipaggiamento.');
       this.takeFromHand(p, idx); p.equip.push(id);
       this.addLog(`${FACTIONS[p.faction].hero.name} si equipaggia con «${c.name}».`);
+      // un maestro forgia subito un capolavoro, la prima volta che entra al servizio di questo daimyo
+      if (c.master && !(p.mastersHired ||= []).includes(id)) { p.mastersHired.push(id); this.forgeMasterwork(p, id); }
       return;
     }
     if (c.type === 'truppa') {

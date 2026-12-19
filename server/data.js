@@ -99,6 +99,9 @@ const CARDS = {
   kabuto:     { name: 'Elmo del drago', type: 'tesoro', tier: 2, equip: true, kanji: '兜', cost: 0, copies: 0, power: 1, defense: 2, text: '', flavor: 'Le corna dorate brillano sopra la mischia.' },
   mappa:      { name: 'Mappa dei passi segreti', type: 'tesoro', tier: 2, equip: true, kanji: '図', cost: 0, copies: 0, move: 2, text: '', flavor: 'Sentieri che nessun esercito conosce.' },
   taiko:      { name: 'Tamburo taiko di guerra', type: 'tesoro', tier: 2, kanji: '鼓', cost: 0, copies: 0, gAmbush: 4, gAp: 1, text: '', flavor: 'Il cuore dell\'esercito batte all\'unisono.' },
+  // I due maestri: equipaggiati all'eroe, forgiano capolavori (tier 4) che non si trovano in nessun altro modo
+  mspade:     { name: 'Maestro di spade', type: 'tesoro', tier: 2, equip: true, master: 'arma', kanji: '師', cost: 0, copies: 0, power: 1, text: 'Forgia armi capolavoro.', rule: 'Quando lo equipaggi per la prima volta forgia subito un\'arma capolavoro; poi ogni esplorazione dell\'eroe ha 1 probabilità su 3 di fartene trovare un\'altra.', flavor: 'Tre generazioni di lame.' },
+  marmaiolo:  { name: 'Maestro armaiolo', type: 'tesoro', tier: 2, equip: true, master: 'armatura', kanji: '匠', cost: 0, copies: 0, defense: 1, text: 'Forgia armature capolavoro.', rule: 'Quando lo equipaggi per la prima volta forgia subito un\'armatura capolavoro; poi ogni esplorazione dell\'eroe ha 1 probabilità su 3 di fartene trovare un\'altra.', flavor: 'Ogni piastra cucita a mano.' },
   sigillo:    { name: 'Sigillo d\'oro del reggente', type: 'tesoro', tier: 2, kanji: '印', cost: 0, copies: 0, gPrestige: 4, text: '', flavor: 'Chi lo imprime parla con la voce della corte.' },
 
   // ---- Tesori leggendari (solo trovati o scambiati) ----
@@ -109,6 +112,18 @@ const CARDS = {
   venti:      { name: 'Rotolo degli Otto Venti', type: 'tesoro', tier: 3, kanji: '風', cost: 0, copies: 0, gAmbush: 6, gDraw: 1, text: '', flavor: 'Chi conosce i venti non perde battaglie.' },
   kirin:      { name: 'Kirin d\'avorio', type: 'tesoro', tier: 3, equip: true, kanji: '麒', cost: 0, copies: 0, move: 2, glory: 1, power: 1, text: '', flavor: 'Appare solo quando un grande signore sta per nascere.' },
   ryujin:     { name: 'Forziere del Re Drago', type: 'tesoro', tier: 3, kanji: '宝', cost: 0, copies: 0, gKoku: 15, text: '', flavor: 'Dal palazzo sotto il mare, oro che non conosce ruggine.' },
+
+  // ---- Capolavori (tier 4): solo dai maestri. Armi dal Maestro di spade, armature dal Maestro armaiolo ----
+  amanokawa:  { name: 'Katana del Fiume Celeste', type: 'tesoro', tier: 4, equip: true, forge: 'arma', kanji: '天', cost: 0, copies: 0, power: 3, text: '', flavor: 'Il filo è così sottile che taglia la luce delle stelle.' },
+  daisho:     { name: 'Daishō del maestro', type: 'tesoro', tier: 4, equip: true, forge: 'arma', kanji: '双', cost: 0, copies: 0, power: 2, glory: 1, text: '', flavor: 'Lama lunga e lama corta: l\'onore e la vita del samurai.' },
+  jumonji:    { name: 'Lancia a croce jūmonji', type: 'tesoro', tier: 4, equip: true, forge: 'arma', kanji: '戟', cost: 0, copies: 0, power: 2, defense: 1, text: '', flavor: 'Aggancia, para e trafigge: tre colpi in uno.' },
+  nagamaki:   { name: 'Nagamaki del Tuono', type: 'tesoro', tier: 4, equip: true, forge: 'arma', kanji: '雷', cost: 0, copies: 0, power: 2, move: 1, text: '', flavor: 'Più veloce del lampo che le ha dato il nome.' },
+  tachi:      { name: 'Tachi del Cielo d\'Autunno', type: 'tesoro', tier: 4, equip: true, forge: 'arma', kanji: '秋', cost: 0, copies: 0, power: 4, text: '', flavor: 'Forgiata in una sola notte, sotto la luna del raccolto.' },
+  gusoku:     { name: 'Armatura tōsei-gusoku', type: 'tesoro', tier: 4, equip: true, forge: 'armatura', kanji: '具', cost: 0, copies: 0, defense: 3, text: '', flavor: 'Piastre d\'acciaio a prova di archibugio.' },
+  urushi:     { name: 'Corazza di lacca nera', type: 'tesoro', tier: 4, equip: true, forge: 'armatura', kanji: '漆', cost: 0, copies: 0, defense: 3, power: 1, text: '', flavor: 'Nera come la notte, dura come la roccia.' },
+  tsuki:      { name: 'Kabuto della Mezzaluna', type: 'tesoro', tier: 4, equip: true, forge: 'armatura', kanji: '月', cost: 0, copies: 0, defense: 2, glory: 1, text: '', flavor: 'Sul campo tutti cercano con lo sguardo la mezzaluna d\'oro.' },
+  kote:       { name: 'Kote d\'acciaio intarsiati', type: 'tesoro', tier: 4, equip: true, forge: 'armatura', kanji: '籠', cost: 0, copies: 0, defense: 1, power: 1, text: '', flavor: 'Braccia protette, mani libere per la spada.' },
+  haidate:    { name: 'Schinieri leggeri haidate', type: 'tesoro', tier: 4, equip: true, forge: 'armatura', kanji: '脛', cost: 0, copies: 0, defense: 2, move: 1, text: '', flavor: 'Proteggono le gambe senza rallentare la marcia.' },
 };
 const TREASURES = {
   1: Object.keys(CARDS).filter(k => CARDS[k].tier === 1),
@@ -120,6 +135,15 @@ function randomTreasure(bonus = 0) {
   const r = Math.random() + bonus;
   const tier = r > 0.9 ? 3 : r > 0.6 ? 2 : 1;
   const list = TREASURES[tier];
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// I maestri forgiano un capolavoro del proprio tipo, preferendo quelli che nessuno possiede ancora
+const MASTERWORKS = { arma: Object.keys(CARDS).filter(k => CARDS[k].forge === 'arma'), armatura: Object.keys(CARDS).filter(k => CARDS[k].forge === 'armatura') };
+const MASTER_FIND = 1 / 3; // probabilità di trovare un capolavoro a ogni esplorazione dell'eroe, per ogni maestro equipaggiato
+function randomMasterwork(kind, taken = []) {
+  const all = MASTERWORKS[kind], free = all.filter(k => !taken.includes(k));
+  const list = free.length ? free : all;
   return list[Math.floor(Math.random() * list.length)];
 }
 
@@ -175,4 +199,4 @@ const GARRISON_BY_TERRAIN = {
 const TERRAIN_DEF = { montagna: 2, foresta: 1, colline: 1 };
 const CASTLE = { walls: 3, shelter: 0.5 }; // +3 mura, +50% alla forza delle truppe al riparo
 
-module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE };
+module.exports = { FACTIONS, CARDS, TREASURES, randomTreasure, MASTERWORKS, MASTER_FIND, randomMasterwork, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE };
