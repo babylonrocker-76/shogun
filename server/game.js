@@ -1,6 +1,6 @@
 // Logica di gioco autoritativa (lato server).
 const { buildMap } = require('./map');
-const { FACTIONS, CARDS, randomTreasure, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE } = require('./data');
+const { FACTIONS, CARDS, randomTreasure, MASTER_FIND, randomMasterwork, UNIT_SHORT, UNIT_CARD, CAVALRY, MATCHUP_BONUS, GARRISON, GARRISON_BY_TERRAIN, TERRAIN_DEF, CASTLE, CASTLE_GARRISON, CASTLE_CARDS, GARRISON_MAX, RESOURCES, TERRAIN_YIELD, CAPITAL_YIELD, START_RES, CASTLE_BUILD, RECRUIT_COST, UNIT_COST, GOODS_BASE } = require('./data');
 const { aiStep, aiAcceptsTrade } = require('./ai');
 
 const MAP = buildMap();
@@ -75,6 +75,8 @@ class Game {
     Object.assign(g, o);
     g.players = o.players.map(p => ({ ...p, connected: !!p.ai, explored: new Set(p.explored) }));
     for (const p of g.players) if (p.ai) g.handicap(p);
+    // vecchi salvataggi: Kyōto è sempre visibile a tutti
+    if (g.phase !== 'lobby') for (const p of g.players) p.explored.add(MAP.kyoto);
     // vecchi salvataggi: le carte rimaste sul banco del mercato tornano nel cimitero
     if (g.market?.length) { g.discard = [...(g.discard || []), ...g.market]; g.market = []; }
     return g;
@@ -145,7 +147,7 @@ class Game {
   setupBoard() {
     // guarnigioni indipendenti: 2-4 truppe secondo il valore (+1 in montagna), di un tipo che dipende dal terreno
     this.terr = HEX.map(h => ({ owner: null, garrison: !h.land ? 0 : 1 + (h.value || 1) + (h.terrain === 'montagna' ? 1 : 0), gtype: h.land ? GARRISON_BY_TERRAIN[h.terrain]?.[h.id % 3] || 'milizia' : null, castle: false, devastated: 0 }));
-    const always = HEX.filter(h => !h.land).map(h => h.id); // mare e continente sono sempre visibili
+    const always = [...HEX.filter(h => !h.land).map(h => h.id), MAP.kyoto]; // mare, continente e la capitale Kyōto sono sempre visibili
     const k = this.terr[MAP.kyoto]; k.garrison = 6; k.gtype = 'samurai'; k.castle = true;
     // Mazzo
     this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
@@ -375,6 +377,8 @@ class Game {
     } else msg += 'terre tranquille.';
     if (firstEver) { p.prestige += 1; msg += ' Primo a mapparle: +1 prestigio.'; }
     if (msg) this.addLog(msg);
+    // i maestri al seguito dell'eroe cercano materiali rari: a volte ne nasce un capolavoro
+    if (pawn.hero) for (const m of p.equip.filter(id => CARDS[id].master)) if (Math.random() < MASTER_FIND) this.forgeMasterwork(p, m);
   }
 
   do_raid(p, { pawnId, hex }) {
@@ -791,6 +795,16 @@ class Game {
     this.addLog(`${p.name} erige un castello a ${HEX[hex].name} e vi pone una guarnigione di ashigaru (+1 prestigio).`);
   }
 
+  // ---------- maestri e capolavori ----------
+  takenMasterworks() { return this.players.flatMap(o => [...o.hand, ...o.equip]); }
+  forgeMasterwork(p, masterId) {
+    const m = CARDS[masterId];
+    const id = randomMasterwork(m.master, this.takenMasterworks());
+    p.hand.push(id);
+    this.addLog(`⚒ ${m.name} di ${p.name} forgia un capolavoro: «${CARDS[id].name}»!`);
+    return id;
+  }
+
   // ---------- carte ----------
   cardCost(p, id) {
     let c = CARDS[id].cost;
@@ -853,6 +867,8 @@ class Game {
       if (p.equip.length >= this.heroSlots(p)) fail('L\'eroe non ha slot liberi: togli prima un equipaggiamento.');
       this.takeFromHand(p, idx); p.equip.push(id);
       this.addLog(`${FACTIONS[p.faction].hero.name} si equipaggia con «${c.name}».`);
+      // un maestro forgia subito un capolavoro, la prima volta che entra al servizio di questo daimyo
+      if (c.master && !(p.mastersHired ||= []).includes(id)) { p.mastersHired.push(id); this.forgeMasterwork(p, id); }
       return;
     }
     if (c.type === 'truppa') {

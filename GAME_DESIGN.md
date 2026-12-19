@@ -168,10 +168,14 @@ Non c'è un mercato delle carte. Si ottengono **pescando dal mazzo** a inizio tu
 - **Carte azione** (tattiche e tesori da usare) stanno in una zona a parte del pannello.
 - **Arsenale (8)**: si equipaggia negli slot speciali dell'eroe.
 - **Tattiche (8)**: effetto immediato.
-- **Tesori (20)** in tre livelli:
+- **Tesori (22)** in tre livelli:
   - 並 **comuni (6)**: sono nel mazzo e si pescano;
-  - 稀 **rari (7)** e 伝 **leggendari (7)**: non sono nel mazzo, si trovano esplorando (60% comune, 30% raro, 10% leggendario), conquistando i villaggi ninja (più probabilità di leggendari) o si ottengono **scambiando**.
+  - 稀 **rari (9, compresi i due maestri)** e 伝 **leggendari (7)**: non sono nel mazzo, si trovano esplorando (60% comune, 30% raro, 10% leggendario), conquistando i villaggi ninja (più probabilità di leggendari) o si ottengono **scambiando**.
   I tesori rari e leggendari usati escono dal gioco.
+- **Maestri (2, fra i tesori rari)**: il **Maestro di spade** 師 (+1 forza) e il **Maestro armaiolo** 匠 (+1 difesa) si equipaggiano all'eroe e occupano uno slot speciale. La prima volta che un daimyo ne equipaggia uno, il maestro forgia subito un **capolavoro**; poi ogni esplorazione dell'eroe ha 1 probabilità su 3 (per ogni maestro equipaggiato) di farne trovare un altro.
+- **Capolavori 匠 (10)**: armi e armature speciali che si ottengono solo dai maestri (o scambiandole). Il maestro forgia prima quelli che nessuno possiede ancora.
+  - Armi (Maestro di spade): Katana del Fiume Celeste (+3 forza), Tachi del Cielo d'Autunno (+4 forza), Daishō del maestro (+2 forza, +1 gloria), Lancia a croce jūmonji (+2 forza, +1 difesa), Nagamaki del Tuono (+2 forza, +1 movimento).
+  - Armature (Maestro armaiolo): Armatura tōsei-gusoku (+3 difesa), Corazza di lacca nera (+3 difesa, +1 forza), Kabuto della Mezzaluna (+2 difesa, +1 gloria), Kote d'acciaio intarsiati (+1 difesa, +1 forza), Schinieri leggeri haidate (+2 difesa, +1 movimento).
 
 ## Scambi
 In qualsiasi momento della partita, anche fuori dal proprio turno e senza spendere azioni: si offrono carte della mano e/o koku a un altro daimyo, chiedendo koku e/o una carta precisa (o facendo un dono). Il destinatario accetta o rifiuta.

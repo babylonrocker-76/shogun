@@ -1,6 +1,6 @@
 /* Disegno delle carte, condiviso fra gioco e compendio. */
 const TYPE = { equip: ['装', 'Arsenale'], truppa: ['兵', 'Truppa'], tattica: ['策', 'Tattica'], tesoro: ['宝', 'Tesoro'] };
-const TIER = { 1: ['並', 'comune'], 2: ['稀', 'raro'], 3: ['伝', 'leggendario'] };
+const TIER = { 1: ['並', 'comune'], 2: ['稀', 'raro'], 3: ['伝', 'leggendario'], 4: ['匠', 'capolavoro'] };
 // icone leggibili accanto ai kanji: SVG semplici, colorati per significato
 const ICON_PATHS = {
   atk: '<path d="M5 3l11 11M3 5l2-2M14 16l2-2 3 3-2 2zM19 3L8 14M21 5l-2-2M10 16l-2-2-3 3 2 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -61,7 +61,7 @@ function cardHTML(id, c, opts = {}) {
   const core = all.slice(0, nCore), st = all.slice(nCore);
   const art = c.unit && window.unitArt ? unitArt(c.unit)
     : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1d1a16" stroke-width="7" stroke-linecap="round" stroke-dasharray="215 60" transform="rotate(-70 50 50)" opacity=".85"/><circle cx="51" cy="49" r="37" fill="none" stroke="#1d1a16" stroke-width="2" stroke-dasharray="120 140" transform="rotate(30 50 50)" opacity=".4"/></svg><span class="kj ${c.kanji.length > 1 ? 'long' : ''}">${c.kanji}</span>`;
-  const badgeTitle = tier ? `Tesoro ${tier[1]}${c.equip ? ' da equipaggiare' : ''}` : tn;
+  const badgeTitle = c.tier === 4 ? `Capolavoro forgiato dal ${c.forge === 'arma' ? 'Maestro di spade' : 'Maestro armaiolo'}` : tier ? `Tesoro ${tier[1]}${c.equip ? ' da equipaggiare' : ''}` : tn;
   return `<div class="card t-${c.type} ${c.unit ? 'has-art' : ''} ${tier ? 'tier' + c.tier : ''}" data-id="${id}">
     ${opts.price != null ? `<span class="price ${opts.afford ? '' : 'no'}">${opts.price}</span>` : ''}
     <span class="badge" title="${badgeTitle}">${tier ? tier[0] : tk}</span>${c.equip ? '<span class="badge2" title="Si equipaggia all\'eroe">装</span>' : ''}
@@ -71,7 +71,7 @@ function cardHTML(id, c, opts = {}) {
       <div class="nm">${c.name}</div>
       ${st.length ? `<div class="stats">${st.map(([t, d]) => `<span class="st" title="${d}">${t}</span>`).join('')}</div>` : ''}
       ${matchupHTML(c)}
-      ${c.text ? `<div class="tx">${c.text}</div>` : ''}
+      ${c.text ? `<div class="tx"${c.rule ? ` title="${c.rule.replace(/"/g, '&quot;')}"` : ''}>${c.text}</div>` : ''}
       ${c.flavor ? `<div class="fl" title="${c.flavor.replace(/"/g, '&quot;')}">«${c.flavor}»</div>` : ''}
     </div>
     ${opts.buttons ? `<div class="cbar">${opts.buttons}</div>` : ''}
