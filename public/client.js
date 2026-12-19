@@ -643,7 +643,7 @@ let graveOpen = false;
 function renderPiles() {
   const box = $('#piles'), P = S.pile; if (!P) { box.innerHTML = ''; return; }
   const top = P.recent[0];
-  box.innerHTML = `<div class="sec-sub">札 Carte <small>· peschi ${P.draw} ${P.draw > 1 ? 'carte' : 'carta'} a ogni turno · il mazzo si rimescola dal cimitero quando finisce</small></div>
+  box.innerHTML = `<div class="sec-sub">札 Carte <small>· peschi ${P.drawText || P.draw + ' carta a ogni turno'} · il mazzo si rimescola dal cimitero quando finisce</small></div>
     <div class="pile-row">
       <div class="pile deck" title="Mazzo di pesca: ${P.deck} carte"><div class="pile-stack">${'<i></i>'.repeat(Math.min(4, Math.ceil(P.deck / 12)))}<div class="card-back"><span>将</span></div></div><div class="pile-lbl"><b>山</b> Mazzo <em>${P.deck}</em></div></div>
       <div class="pile grave ${graveOpen ? 'open' : ''}" title="Cimitero: carte giocate e scartate (clic per vederle)"><div class="pile-stack">${P.discard ? '<i></i>'.repeat(Math.min(4, Math.ceil(P.discard / 12))) : ''}<div class="pile-top"></div></div><div class="pile-lbl"><b>墓</b> Cimitero <em>${P.discard}</em></div></div>

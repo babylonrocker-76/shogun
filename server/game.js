@@ -190,6 +190,8 @@ class Game {
     return this.deck.pop() || 'tributo';
   }
   owned(p) { if (!this.terr) return []; return this.terr.map((t, i) => (t.owner === p.token ? i : -1)).filter(i => i >= 0); }
+  // gli Asagiri pescano 2 carte nei round dispari, 1 nei pari (2 a ogni turno valevano quasi il doppio delle vittorie degli altri clan)
+  drawCount(p) { return p.faction === 'asagiri' && this.round % 2 ? 2 : 1; }
   handLimit(p) { return p.faction === 'asagiri' ? 7 : 5; }
   heroSlots(p) { return FACTIONS[p.faction].hero.slots || 5; }
   armySlots() { return 8; }
@@ -251,7 +253,7 @@ class Game {
     const mats = Object.keys(RESOURCES).filter(k => gather[k]).map(k => `+${gather[k]} ${RESOURCES[k][0]}`).join(' ');
     const glory = Math.floor(terrs.length / 6) + (this.terr[MAP.kyoto].owner === p.token ? 1 : 0);
     p.prestige += glory;
-    const n = p.faction === 'asagiri' ? 2 : 1;
+    const n = this.drawCount(p);
     for (let i = 0; i < n; i++) p.hand.push(this.draw());
     this.addLog(`— Turno di ${p.name} (round ${this.round}): +${Math.max(0, income)} koku${mats ? ' ' + mats : ''}${glory ? `, +${glory} prestigio` : ''}, pesca ${n} carta/e.`);
     if (this.terr[MAP.kyoto].owner === p.token && p.prestige >= SHOGUN_PRESTIGE) {
@@ -775,10 +777,9 @@ class Game {
     this.addLog(`${p.name} arruola nel castello di ${HEX[hex].name}: la carta «${CARDS[id].name}» entra nella mano.`);
   }
 
-  // ogni castello già posseduto rende il successivo più caro del 50% (i Kurogane, maestri costruttori, pagano un quarto in meno)
+  // il castello ha un costo fisso e alto (i Kurogane, maestri costruttori, pagano un quarto in meno)
   castleCost(p) {
-    const n = this.owned(p).filter(h => this.terr[h].castle).length;
-    const mult = (1 + 0.5 * n) * (p.faction === 'kurogane' ? 0.75 : 1);
+    const mult = p.faction === 'kurogane' ? 0.75 : 1;
     return Object.fromEntries(Object.entries(CASTLE_BUILD).map(([k, v]) => [k, Math.ceil(v * mult)]));
   }
   do_castle(p, { hex }) {
@@ -984,7 +985,7 @@ class Game {
     base.domains = this.terr.map((t, i) => (t.owner && t.owner !== 'ninja' ? [i, idx(t.owner)] : null)).filter(Boolean);
     base.offers = (this.offers || []).filter(o => o.from === me || o.to === me).map(o => ({ id: o.id, from: idx(o.from), to: idx(o.to), give: o.give, giveKoku: o.giveKoku, askKoku: o.askKoku, ask: o.ask }));
     if (meP && this.current() === meP) {
-      base.pile = { deck: this.deck.length, discard: this.discard.length, recent: this.discard.slice(-15).reverse(), draw: meP.faction === 'asagiri' ? 2 : 1 };
+      base.pile = { deck: this.deck.length, discard: this.discard.length, recent: this.discard.slice(-15).reverse(), draw: this.drawCount(meP), drawText: meP.faction === 'asagiri' ? '1 carta a ogni turno, 2 nei round dispari' : '1 carta a ogni turno' };
       base.reach = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachable(meP, x)]));
       base.reachFree = Object.fromEntries(this.pawns.filter(x => x.owner === me && !x.moved).map(x => [x.id, this.reachFree(meP, x)]));
       base.submitCosts = Object.fromEntries(this.terr.map((t, i) => [i, t.owner === null && HEX[i].land && !HEX[i].capital ? this.submitCost(meP, i) : null]).filter(e => e[1] !== null && explored.has(+e[0])));

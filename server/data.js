@@ -28,7 +28,7 @@ const FACTIONS = {
   asagiri: {
     name: 'Clan Asagiri', motto: 'Chi controlla il riso controlla gli uomini', color: '#8e44ad', mon: '霧',
     home: [130.5, 33.5], // Chikuzen
-    desc: 'Mercanti e diplomatici del Kyūshū. +2 koku a ogni turno e pescano 2 carte invece di 1.',
+    desc: 'Mercanti e diplomatici del Kyūshū. +2 koku a ogni turno; nei round dispari pescano 2 carte invece di 1.',
     hero: { name: 'Dama Hanae, Tessitrice di Intrighi', power: 1, handLimit: 7, desc: 'Vende le merci ai 3/4 del prezzo invece che a metà; limite di mano 7.' },
   },
   onikuma: {
@@ -174,7 +174,7 @@ const CAPITAL_YIELD = { oro: 2 };    // Kyōto: tributi della corte
 // mercato delle merci: prezzo base in koku; comprare alza il prezzo, vendere lo abbassa, poi a ogni round torna verso la base
 const GOODS_BASE = { legna: 2, pietra: 3, ferro: 4, oro: 6 };
 const START_RES = { legna: 2, pietra: 0, ferro: 1, oro: 0 };
-const CASTLE_BUILD = { koku: 10, pietra: 8, legna: 6, oro: 3 }; // alla portata solo di un clan già un po' sviluppato
+const CASTLE_BUILD = { koku: 20, pietra: 15, legna: 12, oro: 6 }; // costo fisso e alto: alla portata solo di un clan ben avviato
 // reclutare nel castello: 1 truppa (2 Onikuma) in una nuova armata o in quella presente
 const RECRUIT_COST = { koku: 2, ferro: 1 };
 // Caserma del castello: costo di una carta truppa di ogni tipo (1 truppa di guarnigione costa la metà, arrotondata per eccesso) e prerequisiti

@@ -37,7 +37,7 @@ Nella scheda 市 Merci della barra laterale si comprano e vendono i materiali in
 ### Costi di produzione
 | Cosa | Costo | Prerequisiti |
 |---|---|---|
-| Castello | 10 koku, 8 pietra, 6 legname, 3 oro (+50% per ogni castello che già possiedi; −25% per i Kurogane) | tuo territorio |
+| Castello | 20 koku, 15 pietra, 12 legname, 6 oro, sempre uguale (−25% per i Kurogane) | tuo territorio |
 | Recluta armata (+1 truppa) | 2 koku, 1 ferro | tuo castello |
 | Milizia | 1 koku, 1 legname | — |
 | Ashigaru | 2 koku, 1 legname, 1 ferro | — |
@@ -70,7 +70,7 @@ Nella caserma il costo indicato è quello della carta truppa in mano; 1 truppa d
 | Sottometti | indipendente, confinante con te | paghi valore×2 + guarnigione; +1 prestigio |
 | Conquista | adiacente alla pedina | al meglio di 3 assalti (5 se c'è un castello): attacco + d6 contro difesa + d6 (vedi «Battaglie»); vittoria = +2 prestigio (+1 se nemico, +3 Kyōto) |
 | Recluta (senza azioni) | tuo territorio con castello, 2 koku e 1 ferro; 1 produzione per castello a turno | +1 truppa (o nuova armata, max 4 pedine) |
-| Castello | tuo territorio, 10 koku + 8 pietra + 6 legname + 3 oro, +50% per ogni castello già posseduto | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
+| Castello | tuo territorio, 20 koku + 15 pietra + 12 legname + 6 oro (costo fisso) | +3 mura e +50% ai difensori, guarnigione di 2 ashigaru, punto di reclutamento, +1 koku a turno, +1 prestigio |
 | Addestra guarnigione (senza azioni) | tuo castello non assediato; 1 produzione per castello a turno | +1 truppa di guarnigione del tipo scelto (metà del costo della carta); massimo 10 truppe |
 | Forgia carta truppa | tuo castello non assediato | la carta truppa scelta entra in mano (costi in «Costi di produzione»): milizia, ashigaru, naginata, arcieri, cavalleria leggera, samurai, arcieri a cavallo, samurai a cavallo, rōnin |
 
@@ -141,7 +141,7 @@ Ogni partita viene salvata automaticamente su disco dopo ogni mossa (al massimo 
 | Hayabusa | 隼 | Musashi | movimento 3; razzie +2 koku | Akane, Freccia del Vento: movimento 4, immune alle imboscate |
 | Shiranami | 波 | Aki | in mare muovono a metà costo, si fermano e attaccano dal mare; razzie costiere +1 | Ryūji, Re delle Maree: +2 forza sulle coste |
 | Kitsune-in | 狐 | Kaga | sottomettere costa metà, +1 prestigio extra | Abate Genshin: +3 forza, immune ai ninja |
-| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte | Dama Hanae: vende le merci ai 3/4 del prezzo, mano 7 |
+| Asagiri | 霧 | Chikuzen | +2 koku/turno, pesca 2 carte nei round dispari | Dama Hanae: vende le merci ai 3/4 del prezzo, mano 7 |
 | Onikuma | 熊 | Rikuchū | reclutamento 2 truppe; razzie senza disonore; +1 forza | Gorō lo Spezzaossa: +4 forza |
 
 L'eroe sconfitto e rimasto senza truppe fugge in un territorio del proprio clan confinante e libero da nemici (preferendo un castello; l'attaccante può anche restare dov'è se il territorio è suo). Se non ha via di fuga, un dado decide il suo destino:
@@ -155,7 +155,7 @@ Esplorare vicino a loro rischia imboscate. Chi conquista un villaggio ottiene un
 **Le regole complete sono da definire insieme** (es. ninja ingaggiabili come mercenari, assassinii, missioni).
 
 ## Carte (49 in totale, tutte visibili nel Compendio: http://localhost:3000/carte.html)
-Non c'è un mercato delle carte. Si ottengono **pescando dal mazzo** a inizio turno (1 carta, 2 per gli Asagiri), esplorando, conquistando i villaggi ninja, **forgiando** le carte truppa nel castello e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
+Non c'è un mercato delle carte. Si ottengono **pescando dal mazzo** a inizio turno (1 carta; 2 per gli Asagiri nei round dispari), esplorando, conquistando i villaggi ninja, **forgiando** le carte truppa nel castello e **scambiandole con gli altri daimyo**. Scartare una carta dà 1 koku.
 
 **Mazzo e cimitero**: le carte giocate, congedate o scartate finiscono nel **cimitero**; quando il mazzo finisce, il cimitero viene rimescolato e diventa il nuovo mazzo. I tesori rari e leggendari non sono nel mazzo e, una volta usati, escono dal gioco. Nella scheda 手 Mano della barra laterale si vedono la mano (5 carte per riga), il mazzo con le carte rimaste e il cimitero, che si apre con un clic per vedere le ultime carte scartate.
 
@@ -179,6 +179,9 @@ Non c'è un mercato delle carte. Si ottengono **pescando dal mazzo** a inizio tu
 
 ## Scambi
 In qualsiasi momento della partita, anche fuori dal proprio turno e senza spendere azioni: si offrono carte della mano e/o koku a un altro daimyo, chiedendo koku e/o una carta precisa (o facendo un dono). Il destinatario accetta o rifiuta.
+
+## Bilanciamento
+Simulazioni fra clan dell'IA con `npm run simula` (vedi [docs/bilanciamento.md](docs/bilanciamento.md)): le abilità dei clan sono in equilibrio, mentre la distanza della capitale da Kyōto pesa ancora molto.
 
 ## Prossimi passi proposti
 Regole ninja complete, diplomazia e alleanze fra giocatori, eventi stagionali (tifoni, carestie), bilanciamento dei numeri dopo le prime partite, grafica delle carte, suoni.

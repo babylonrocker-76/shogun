@@ -28,6 +28,24 @@ function aiStep(g, p, HEX, MAP) {
       if (tryAct({ type: 'play', idx: i, pawnId: hero?.id })) return true;
     }
   }
+  // produzione dei castelli (non costa azioni, una truppa per castello a turno): prima delle azioni, così non si perde
+  const castles = g.owned(p).filter(h => g.terr[h].castle);
+  const { UNIT_COST } = require('./data');
+  const reserve = 6; // koku tenuti da parte per sottomettere e per gli imprevisti
+  // sceglie il tipo migliore che può permettersi (dall'ultimo, il più forte), lasciando la riserva
+  const best = list => [...list].reverse().find(u => !g.unitReq(p, u).length && g.canPay(p, Object.fromEntries(Object.entries(UNIT_COST[u].cost).map(([k, v]) => [k, k === 'koku' ? v + reserve : v]))));
+  for (const h of castles) {
+    if ((p.flags.prod || []).includes(h) || g.enemyPawnsAt(h, p.token).length) continue;
+    // guarnigione dei castelli sguarniti
+    if (g.terr[h].garrison < (g.difficulty === 'facile' ? 3 : 5)) { const u = best(['milizia', 'arcieri', 'fanteria', 'naginata', 'samurai']); if (u && tryAct({ type: 'train', hex: h, unit: u })) return true; }
+    // carte truppa per l'esercito dell'eroe
+    if (hero && p.army.length < D.army && p.koku >= 8 + (D.buy === Infinity ? 6 : 0)) {
+      const u = best(['fanteria', 'arcieri', 'naginata', 'cavleggera', 'samurai', 'yabusame', 'samcavallo']);
+      if (u && tryAct({ type: 'forge', hex: h, unit: u })) return true;
+    }
+    // truppe semplici: rinforzano la pedina nel castello o formano una nuova armata
+    if (p.koku >= 10 + reserve && tryAct({ type: 'recruit', hex: h })) return true;
+  }
   if (p.ap <= 0) return finish(g, p, tryAct);
 
   // 2) per ogni pedina: conquista vantaggiosa, sottomissione, esplorazione
@@ -54,9 +72,7 @@ function aiStep(g, p, HEX, MAP) {
     const fog = adj.find(h => !p.explored.has(h));
     if (fog != null && tryAct({ type: 'explore', pawnId: pw.id, hex: fog })) return true;
   }
-  // 3) recluta o costruisci
-  const castles = g.owned(p).filter(h => g.terr[h].castle);
-  if (p.koku >= 8 && hero && castles.includes(hero.hex) && tryAct({ type: 'recruit', hex: hero.hex })) return true;
+  // 3) mercato e castelli
   // mercato delle merci: vende i materiali in eccesso, compra ciò che manca per un castello se è ricco
   // castelli: al massimo 1 ogni 6 territori (minimo 1), e solo se c'è un territorio di valore dove costruirlo
   const castleCap = Math.max(1, Math.floor(g.owned(p).length / 6)), CB = g.castleCost(p);
@@ -64,17 +80,6 @@ function aiStep(g, p, HEX, MAP) {
     for (const k of Object.keys(GOODS_BASE)) if (r[k] > 25 && tryAct({ type: 'goods', res: k, qty: 5, side: 'sell' })) return true;
     if (p.koku >= 30 && castles.length < castleCap) for (const k of Object.keys(GOODS_BASE)) { const need = (CASTLE_BUILD[k] || 0) - r[k]; if (need > 0 && g.goodsQuote(k, Math.min(5, need), 'buy') <= p.koku - CASTLE_BUILD.koku - 4) { if (tryAct({ type: 'goods', res: k, qty: Math.min(5, need), side: 'buy' })) return true; } } }
   if (castles.length < castleCap && g.canPay(p, CB)) { const h = g.owned(p).find(h => !g.terr[h].castle && HEX[h].value >= 2); if (h != null && tryAct({ type: 'castle', hex: h })) return true; }
-  // caserma: rinforza la guarnigione dei castelli sguarniti e forgia carte truppa per l'eroe
-  // sceglie il tipo migliore che può permettersi (dall'ultimo, il più forte), lasciando qualche koku di riserva
-  const best = list => [...list].reverse().find(u => !g.unitReq(p, u).length && g.canPay(p, Object.fromEntries(Object.entries(require('./data').UNIT_COST[u].cost).map(([k, v]) => [k, k === 'koku' ? v + 3 : v]))));
-  const weakCastle = castles.find(h => g.terr[h].garrison < (g.difficulty === 'facile' ? 3 : 5));
-  if (weakCastle != null) { const u = best(['milizia', 'arcieri', 'fanteria', 'naginata', 'samurai']); if (u && tryAct({ type: 'train', hex: weakCastle, unit: u })) return true; }
-  if (hero && castles.length && p.army.length < D.army && p.koku >= 8 + (D.buy === Infinity ? 6 : 0)) {
-    const u = best(['fanteria', 'arcieri', 'naginata', 'cavleggera', 'samurai', 'yabusame', 'samcavallo']);
-    if (u && tryAct({ type: 'forge', hex: castles[0], unit: u })) return true;
-  }
-  if (p.koku >= 7 && myPawns().length < 2 && castles.length && tryAct({ type: 'recruit', hex: castles[0] })) return true;
-
   // 4) movimento: verso Kyōto se forte, altrimenti verso terre da prendere
   for (const pw of myPawns().filter(x => !x.moved)) {
     const reach = g.reachable(p, pw);
