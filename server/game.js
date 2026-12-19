@@ -75,6 +75,8 @@ class Game {
     Object.assign(g, o);
     g.players = o.players.map(p => ({ ...p, connected: !!p.ai, explored: new Set(p.explored) }));
     for (const p of g.players) if (p.ai) g.handicap(p);
+    // vecchi salvataggi: Kyōto è sempre visibile a tutti
+    if (g.phase !== 'lobby') for (const p of g.players) p.explored.add(MAP.kyoto);
     // vecchi salvataggi: le carte rimaste sul banco del mercato tornano nel cimitero
     if (g.market?.length) { g.discard = [...(g.discard || []), ...g.market]; g.market = []; }
     return g;
@@ -145,7 +147,7 @@ class Game {
   setupBoard() {
     // guarnigioni indipendenti: 2-4 truppe secondo il valore (+1 in montagna), di un tipo che dipende dal terreno
     this.terr = HEX.map(h => ({ owner: null, garrison: !h.land ? 0 : 1 + (h.value || 1) + (h.terrain === 'montagna' ? 1 : 0), gtype: h.land ? GARRISON_BY_TERRAIN[h.terrain]?.[h.id % 3] || 'milizia' : null, castle: false, devastated: 0 }));
-    const always = HEX.filter(h => !h.land).map(h => h.id); // mare e continente sono sempre visibili
+    const always = [...HEX.filter(h => !h.land).map(h => h.id), MAP.kyoto]; // mare, continente e la capitale Kyōto sono sempre visibili
     const k = this.terr[MAP.kyoto]; k.garrison = 6; k.gtype = 'samurai'; k.castle = true;
     // Mazzo
     this.deck = shuffle(Object.entries(CARDS).flatMap(([id, c]) => Array(c.copies).fill(id)));
